@@ -1,0 +1,357 @@
+<?php
+/*
+Plugin Name: Simple Backup for WP (DB Only - Minimal)
+Description: シンプルなデータベースバックアップ（SQL）プラグイン。ファイル名テンプレート、圧縮形式、保存先を設定可能。
+Version: 0.1.0
+Author: Your Name
+*/
+
+if (!defined('ABSPATH')) {
+	exit;
+}
+
+class Simple_Backup_for_WP_DB_Only {
+	const OPTION_KEY = 'sbwp_settings';
+	const NONCE_ACTION = 'sbwp_backup_now';
+	const NONCE_NAME = 'sbwp_backup_now_nonce';
+
+	public static function init() {
+		add_action('admin_menu', [__CLASS__, 'add_menu']);
+		add_action('admin_init', [__CLASS__, 'register_settings']);
+		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
+		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
+	}
+
+	public static function defaults() {
+		$upload = wp_upload_dir();
+		$default_dir = trailingslashit($upload['basedir']) . 'simple-backup-for-wp';
+		return [
+			'filename_template' => '{site}-{date}-db.sql',
+			'compression' => 'none', // none|zip|gzip
+			'target_dir' => $default_dir,
+		];
+	}
+
+	public static function on_activate() {
+		$defaults = self::defaults();
+		$opts = get_option(self::OPTION_KEY);
+		if (!is_array($opts)) {
+			$opts = [];
+		}
+		$opts = wp_parse_args($opts, $defaults);
+		update_option(self::OPTION_KEY, $opts);
+		// Ensure directory exists
+		if (!empty($opts['target_dir'])) {
+			wp_mkdir_p($opts['target_dir']);
+		}
+	}
+
+	public static function add_menu() {
+		add_management_page(
+			'Simple Backup for WP',
+			'DB Backup',
+			'manage_options',
+			'sbwp-db-backup',
+			[__CLASS__, 'render_page']
+		);
+	}
+
+	public static function register_settings() {
+		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
+		add_settings_section('sbwp_main', '設定', '__return_false', 'sbwp-db-backup');
+
+		add_settings_field('filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_filename_template'], 'sbwp-db-backup', 'sbwp_main');
+		add_settings_field('compression', '圧縮形式', [__CLASS__, 'field_compression'], 'sbwp-db-backup', 'sbwp_main');
+		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_main');
+	}
+
+	public static function sanitize_settings($input) {
+		$defaults = self::defaults();
+		$output = [];
+		$output['filename_template'] = isset($input['filename_template']) ? sanitize_text_field($input['filename_template']) : $defaults['filename_template'];
+		$compression = isset($input['compression']) ? sanitize_text_field($input['compression']) : $defaults['compression'];
+		$output['compression'] = in_array($compression, ['none', 'zip', 'gzip'], true) ? $compression : 'none';
+		$dir = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : $defaults['target_dir'];
+		$dir = wp_normalize_path($dir);
+		$output['target_dir'] = $dir;
+		return $output;
+	}
+
+	public static function field_filename_template() {
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		?>
+		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[filename_template]" value="<?php echo esc_attr($opts['filename_template']); ?>" class="regular-text" />
+		<p class="description">使用可能な変数: {date} (Ymd-His), {site}, {db}</p>
+		<?php
+	}
+
+	public static function field_compression() {
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		?>
+		<select name="<?php echo esc_attr(self::OPTION_KEY); ?>[compression]">
+			<option value="none" <?php selected($opts['compression'], 'none'); ?>>なし (.sql)</option>
+			<option value="gzip" <?php selected($opts['compression'], 'gzip'); ?>>GZip (.gz)</option>
+			<option value="zip" <?php selected($opts['compression'], 'zip'); ?>>ZIP (.zip)</option>
+		</select>
+		<?php
+	}
+
+	public static function field_target_dir() {
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		?>
+		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($opts['target_dir']); ?>" class="regular-text code" />
+		<p class="description">例: wp-content/uploads/simple-backup-for-wp</p>
+		<?php
+	}
+
+	public static function render_page() {
+		if (!current_user_can('manage_options')) {
+			return;
+		}
+		$screen = get_current_screen();
+		?>
+		<div class="wrap">
+			<h1>データベースバックアップ</h1>
+			<?php if (!empty($_GET['sbwp_message'])): ?>
+				<div class="notice notice-success"><p><?php echo esc_html(wp_unslash($_GET['sbwp_message'])); ?></p></div>
+			<?php endif; ?>
+			<?php if (!empty($_GET['sbwp_error'])): ?>
+				<div class="notice notice-error"><p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p></div>
+			<?php endif; ?>
+
+			<form method="post" action="options.php" style="margin-top:1em;">
+				<?php settings_fields('sbwp_settings_group'); ?>
+				<?php do_settings_sections('sbwp-db-backup'); ?>
+				<?php submit_button('設定を保存'); ?>
+			</form>
+
+			<hr />
+			<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
+				<input type="hidden" name="action" value="sbwp_backup_now" />
+				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
+				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
+			</form>
+		</div>
+		<?php
+	}
+
+	public static function handle_backup_now() {
+		if (!current_user_can('manage_options')) {
+			wp_die(__('権限がありません。'));
+		}
+		check_admin_referer(self::NONCE_ACTION, self::NONCE_NAME);
+
+		$result = self::perform_backup();
+		$redirect = add_query_arg(['page' => 'sbwp-db-backup'], admin_url('tools.php'));
+		if (is_wp_error($result)) {
+			$redirect = add_query_arg('sbwp_error', rawurlencode($result->get_error_message()), $redirect);
+		} else {
+			$redirect = add_query_arg('sbwp_message', rawurlencode('バックアップ完了: ' . $result), $redirect);
+		}
+		wp_safe_redirect($redirect);
+		exit;
+	}
+
+	protected static function replace_template_vars($template) {
+		$site = sanitize_title(get_bloginfo('name'));
+		$date = date_i18n('Ymd-HiS');
+		$db = defined('DB_NAME') ? DB_NAME : 'wp';
+		$replaced = strtr($template, [
+			'{site}' => $site,
+			'{date}' => $date,
+			'{db}' => $db,
+		]);
+		return $replaced;
+	}
+
+	protected static function ensure_directory($dir) {
+		if (!file_exists($dir)) {
+			wp_mkdir_p($dir);
+		}
+		if (!is_dir($dir) || !is_writable($dir)) {
+			return new WP_Error('sbwp_dir', '保存先ディレクトリに書き込みできません: ' . $dir);
+		}
+		return true;
+	}
+
+	public static function perform_backup() {
+		global $wpdb;
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$dir_check = self::ensure_directory($opts['target_dir']);
+		if (is_wp_error($dir_check)) {
+			return $dir_check;
+		}
+
+		$base_filename = self::replace_template_vars($opts['filename_template']);
+		$base_path = trailingslashit($opts['target_dir']);
+		$sql_path = $base_path . $base_filename;
+
+		// 1) export SQL via mysqldump if available, fallback to PHP dumper
+		$dump_result = self::dump_database_with_mysqldump($sql_path);
+		if (is_wp_error($dump_result)) {
+			$php_dump = self::dump_database_with_php($sql_path);
+			if (is_wp_error($php_dump)) {
+				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
+			}
+		}
+
+		$final_path = $sql_path;
+		$compression = $opts['compression'];
+		if ($compression === 'gzip') {
+			$gz_path = $sql_path . '.gz';
+			$gz = gzopen($gz_path, 'wb9');
+			if (!$gz) {
+				@unlink($sql_path);
+				return new WP_Error('sbwp_gzip', 'GZipファイルを作成できませんでした');
+			}
+			$in = fopen($sql_path, 'rb');
+			if (!$in) {
+				gzclose($gz);
+				@unlink($sql_path);
+				return new WP_Error('sbwp_gzip_read', '一時SQLファイルを開けませんでした');
+			}
+			while (!feof($in)) {
+				$data = fread($in, 1024 * 512);
+				if ($data === false) break;
+				gzwrite($gz, $data);
+			}
+			fclose($in);
+			gzclose($gz);
+			@unlink($sql_path);
+			$final_path = $gz_path;
+		} elseif ($compression === 'zip') {
+			if (!class_exists('ZipArchive')) {
+				@unlink($sql_path);
+				return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
+			}
+			$zip_path = preg_replace('/\.sql$/', '', $sql_path) . '.zip';
+			$zip = new ZipArchive();
+			if ($zip->open($zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+				@unlink($sql_path);
+				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
+			}
+			$zip->addFile($sql_path, basename($sql_path));
+			$zip->close();
+			@unlink($sql_path);
+			$final_path = $zip_path;
+		}
+
+		return $final_path;
+	}
+
+	/**
+	 * PHPのみでDBをダンプ（mysqldumpが使えない環境向けフォールバック）
+	 */
+	protected static function dump_database_with_php($sql_path) {
+		global $wpdb;
+		$handle = @fopen($sql_path, 'wb');
+		if (!$handle) {
+			return new WP_Error('sbwp_phpdump_open', 'SQLファイルを書き出せませんでした');
+		}
+		$site = site_url();
+		$header = "-- Simple Backup for WP PHP dump\n";
+		$header .= "-- Site: {$site}\n";
+		$header .= "-- Generation Time: " . date_i18n('Y-m-d H:i:s') . "\n\n";
+		fwrite($handle, $header);
+
+		$tables = $wpdb->get_col('SHOW TABLES');
+		if (empty($tables)) {
+			fclose($handle);
+			return new WP_Error('sbwp_phpdump_tables', 'テーブルが見つかりませんでした');
+		}
+
+		foreach ($tables as $table) {
+			// DROP + CREATE
+			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
+			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
+			$create = $wpdb->get_row("SHOW CREATE TABLE `{$table}`", ARRAY_N);
+			if (!empty($create[1])) {
+				fwrite($handle, $create[1] . ";\n\n");
+			}
+
+			// Data
+			fwrite($handle, "--\n-- Dumping data for table `{$table}`\n--\n");
+			$batch_size = 500;
+			$offset = 0;
+			$columns = $wpdb->get_col("SHOW COLUMNS FROM `{$table}`", 0);
+			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
+			while (true) {
+				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `{$table}` LIMIT %d OFFSET %d", $batch_size, $offset), ARRAY_A);
+				if (empty($rows)) {
+					break;
+				}
+				$values_sql_parts = [];
+				foreach ($rows as $row) {
+					$vals = [];
+					foreach ($columns as $col) {
+						$val = array_key_exists($col, $row) ? $row[$col] : null;
+						if (is_null($val)) {
+							$vals[] = 'NULL';
+						} elseif (is_numeric($val) && !preg_match('/^0[0-9]+$/', (string) $val)) {
+							$vals[] = (string) $val;
+						} else {
+							$vals[] = "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string) $val) . "'";
+						}
+					}
+					$values_sql_parts[] = '(' . implode(', ', $vals) . ')';
+				}
+				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode(",\n", $values_sql_parts) . ";\n";
+				fwrite($handle, $insert_sql);
+				$offset += $batch_size;
+			}
+		}
+
+		fclose($handle);
+		if (!file_exists($sql_path) || filesize($sql_path) === 0) {
+			return new WP_Error('sbwp_phpdump_empty', 'PHPダンプに失敗しました（空ファイル）');
+		}
+		return true;
+	}
+
+	protected static function dump_database_with_mysqldump($sql_path) {
+		// Validate exec availability
+		if (!function_exists('escapeshellarg') || !function_exists('exec')) {
+			return new WP_Error('sbwp_exec', 'サーバーでコマンド実行が許可されていません');
+		}
+		// Build mysqldump command
+		$db_host = defined('DB_HOST') ? DB_HOST : 'localhost';
+		$db_name = defined('DB_NAME') ? DB_NAME : '';
+		$db_user = defined('DB_USER') ? DB_USER : '';
+		$db_pass = defined('DB_PASSWORD') ? DB_PASSWORD : '';
+
+		$host = $db_host;
+		$port = '';
+		if (strpos($db_host, ':') !== false) {
+			list($host_part, $port_part) = explode(':', $db_host, 2);
+			$host = $host_part;
+			$port = $port_part;
+		}
+
+		$cmd = 'mysqldump';
+		$parts = [];
+		$parts[] = $cmd;
+		$parts[] = '-h' . escapeshellarg($host);
+		if ($port !== '') {
+			$parts[] = '-P' . escapeshellarg($port);
+		}
+		$parts[] = '-u' . escapeshellarg($db_user);
+		if ($db_pass !== '') {
+			$parts[] = '-p' . escapeshellarg($db_pass);
+		}
+		$parts[] = '--single-transaction';
+		$parts[] = '--quick';
+		$parts[] = '--hex-blob';
+		$parts[] = escapeshellarg($db_name);
+		$command = implode(' ', $parts) . ' > ' . escapeshellarg($sql_path);
+
+		@exec($command . ' 2>&1', $output, $code);
+		if ((int) $code !== 0 || !file_exists($sql_path) || filesize($sql_path) === 0) {
+			return new WP_Error('sbwp_dump', 'mysqldumpに失敗しました: ' . implode("\n", (array) $output));
+		}
+		return true;
+	}
+}
+
+Simple_Backup_for_WP_DB_Only::init();
+
+

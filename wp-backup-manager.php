@@ -26,7 +26,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$upload = wp_upload_dir();
 		$default_dir = trailingslashit($upload['basedir']) . 'simple-backup-for-wp';
 		return [
-			'filename_template' => '{site}-{date}-db.sql',
+			'filename_template' => '{db}-{date}',
 			'compression' => 'none', // none|zip|gzip
 			'target_dir' => $default_dir,
 		];
@@ -68,10 +68,18 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function sanitize_settings($input) {
 		$defaults = self::defaults();
 		$output = [];
-		$output['filename_template'] = isset($input['filename_template']) ? sanitize_text_field($input['filename_template']) : $defaults['filename_template'];
+		$fname = isset($input['filename_template']) ? sanitize_text_field($input['filename_template']) : $defaults['filename_template'];
+		$fname = trim($fname);
+		if ($fname === '') {
+			$fname = $defaults['filename_template'];
+		}
+		$output['filename_template'] = $fname;
 		$compression = isset($input['compression']) ? sanitize_text_field($input['compression']) : $defaults['compression'];
 		$output['compression'] = in_array($compression, ['none', 'zip', 'gzip'], true) ? $compression : 'none';
 		$dir = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : $defaults['target_dir'];
+		if ($dir === '') {
+			$dir = $defaults['target_dir'];
+		}
 		$dir = wp_normalize_path($dir);
 		$output['target_dir'] = $dir;
 		return $output;
@@ -80,15 +88,16 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function field_filename_template() {
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		?>
-		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[filename_template]" value="<?php echo esc_attr($opts['filename_template']); ?>" class="regular-text" />
-		<p class="description">使用可能な変数: {date} (Ymd-His), {site}, {db}</p>
+		<input id="sbwp_filename_template" type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[filename_template]" value="<?php echo esc_attr($opts['filename_template']); ?>" class="regular-text" />
+		<span id="sbwp_filename_suffix" style="margin-left:6px;color:#666;">.sql</span>
+		<p class="description">使用可能な変数: <br><b>{db}</b> ... データベース名, <br><b>{date}</b> ... 日時(Ymd-His)<br>例: {db}-{date}-db → mydb-20251003-123045-db.sql</p>
 		<?php
 	}
 
 	public static function field_compression() {
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		?>
-		<select name="<?php echo esc_attr(self::OPTION_KEY); ?>[compression]">
+		<select id="sbwp_compression" name="<?php echo esc_attr(self::OPTION_KEY); ?>[compression]">
 			<option value="none" <?php selected($opts['compression'], 'none'); ?>>なし (.sql)</option>
 			<option value="gzip" <?php selected($opts['compression'], 'gzip'); ?>>GZip (.gz)</option>
 			<option value="zip" <?php selected($opts['compression'], 'zip'); ?>>ZIP (.zip)</option>
@@ -125,6 +134,23 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php submit_button('設定を保存'); ?>
 			</form>
 
+			<script>
+			(function(){
+				function updateSuffix(){
+					var sel = document.getElementById('sbwp_compression');
+					var span = document.getElementById('sbwp_filename_suffix');
+					if(!sel || !span) return;
+					var ext = '.sql';
+					if (sel.value === 'gzip') ext = '.sql.gz';
+					if (sel.value === 'zip') ext = '.zip';
+					span.textContent = ext;
+				}
+				document.addEventListener('DOMContentLoaded', updateSuffix);
+				var selEl = document.getElementById('sbwp_compression');
+				if (selEl) selEl.addEventListener('change', updateSuffix);
+			})();
+			</script>
+
 			<hr />
 			<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
@@ -153,11 +179,9 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	protected static function replace_template_vars($template) {
-		$site = sanitize_title(get_bloginfo('name'));
-		$date = date_i18n('Ymd-HiS');
+		$date = date_i18n('Ymd-His');
 		$db = defined('DB_NAME') ? DB_NAME : 'wp';
 		$replaced = strtr($template, [
-			'{site}' => $site,
 			'{date}' => $date,
 			'{db}' => $db,
 		]);
@@ -183,8 +207,10 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 
 		$base_filename = self::replace_template_vars($opts['filename_template']);
+		// remove known extensions if user accidentally included them
+		$base_filename = preg_replace('/\.(sql|sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($opts['target_dir']);
-		$sql_path = $base_path . $base_filename;
+		$sql_path = $base_path . $base_filename . '.sql';
 
 		// 1) export SQL via mysqldump if available, fallback to PHP dumper
 		$dump_result = self::dump_database_with_mysqldump($sql_path);
@@ -198,7 +224,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$final_path = $sql_path;
 		$compression = $opts['compression'];
 		if ($compression === 'gzip') {
-			$gz_path = $sql_path . '.gz';
+			$gz_path = $base_path . $base_filename . '.sql.gz';
 			$gz = gzopen($gz_path, 'wb9');
 			if (!$gz) {
 				@unlink($sql_path);
@@ -224,7 +250,7 @@ class Simple_Backup_for_WP_DB_Only {
 				@unlink($sql_path);
 				return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 			}
-			$zip_path = preg_replace('/\.sql$/', '', $sql_path) . '.zip';
+			$zip_path = $base_path . $base_filename . '.zip';
 			$zip = new ZipArchive();
 			if ($zip->open($zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
 				@unlink($sql_path);

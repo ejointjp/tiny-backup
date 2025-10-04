@@ -118,12 +118,25 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	/**
+	 * 設定オプションを取得する（キャッシュ付き）
+	 *
+	 * @return array 設定オプションの配列
+	 */
+	private static function get_options() {
+		static $opts = null;
+		if ($opts === null) {
+			$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		}
+		return $opts;
+	}
+
+	/**
 	 * ファイル名テンプレート設定フィールドを出力する
 	 *
 	 * @return void
 	 */
 	public static function field_filename_template() {
-		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$opts = self::get_options();
 		?>
 		<input id="sbwp_filename_template" type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[filename_template]" value="<?php echo esc_attr($opts['filename_template']); ?>" class="regular-text" />
 		<span id="sbwp_filename_suffix" style="margin-left:6px;color:#666;">.sql</span>
@@ -137,7 +150,7 @@ class Simple_Backup_for_WP_DB_Only {
 	 * @return void
 	 */
 	public static function field_compression() {
-		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$opts = self::get_options();
 		?>
 		<select id="sbwp_compression" name="<?php echo esc_attr(self::OPTION_KEY); ?>[compression]">
 			<option value="none" <?php selected($opts['compression'], 'none'); ?>>なし (.sql)</option>
@@ -153,7 +166,7 @@ class Simple_Backup_for_WP_DB_Only {
 	 * @return void
 	 */
 	public static function field_target_dir() {
-		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$opts = self::get_options();
 		?>
 		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($opts['target_dir']); ?>" class="regular-text code" />
 		<p class="description">例: wp-content/uploads/simple-backup-for-wp</p>
@@ -169,7 +182,6 @@ class Simple_Backup_for_WP_DB_Only {
 		if (!current_user_can('manage_options')) {
 			return;
 		}
-		$screen = get_current_screen();
 		?>
 		<div class="wrap">
 			<h1>データベースバックアップ</h1>
@@ -227,20 +239,23 @@ class Simple_Backup_for_WP_DB_Only {
 					if ($can_exec): 
 					?>
 					<p><strong>mysqldumpコマンド確認:</strong> <?php 
-						$mysqldump_check = @exec('which mysqldump 2>&1', $check_output, $check_code);
-						echo ($check_code === 0 && !empty($mysqldump_check)) ? '✅ 見つかりました: ' . esc_html($mysqldump_check) : '❌ 見つかりません';
+						$mysqldump_check = get_transient('sbwp_mysqldump_check');
+						if ($mysqldump_check === false) {
+							$mysqldump_check = @exec('which mysqldump 2>&1', $check_output, $check_code);
+							$result = ($check_code === 0 && !empty($mysqldump_check)) ? '✅ 見つかりました: ' . esc_html($mysqldump_check) : '❌ 見つかりません';
+							set_transient('sbwp_mysqldump_check', $result, 300); // 5分間キャッシュ
+							echo $result;
+						} else {
+							echo esc_html($mysqldump_check);
+						}
 					?></p>
 					<?php endif; ?>
 					<?php 
 					$last_dump_method = get_transient('sbwp_last_dump_method');
 					$last_dump_error = get_transient('sbwp_last_dump_error');
-					$last_dump_command = get_transient('sbwp_last_dump_command');
 					if ($last_dump_method): 
 					?>
 					<p><strong>最後に使用した方法:</strong> <span style="color: #0073aa; font-weight: bold;"><?php echo esc_html($last_dump_method); ?></span></p>
-					<?php if ($last_dump_command): ?>
-					<p><strong>使用されたコマンド:</strong> <code><?php echo esc_html($last_dump_command); ?></code></p>
-					<?php endif; ?>
 					<?php if ($last_dump_error): ?>
 					<p><strong>mysqldumpエラー:</strong></p>
 					<div style="background: #fef2f2; padding: 8px; border-left: 3px solid #d63638; margin: 5px 0; font-size: 11px; white-space: pre-wrap; max-height: 200px; overflow-y: auto;"><?php echo esc_html($last_dump_error); ?></div>
@@ -346,22 +361,14 @@ class Simple_Backup_for_WP_DB_Only {
 			if (is_wp_error($php_dump)) {
 				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
 			}
-			$dump_method = 'PHPダンプ';
+			$dump_method = 'PHPdump';
 		} else {
 			$dump_method = 'mysqldump';
 		}
 
 		// ダンプ方法とエラー情報を一時的に保存（リダイレクト後に表示するため）
 		set_transient('sbwp_last_dump_method', $dump_method, 300); // 5分間保存
-		if ($dump_error) {
-			set_transient('sbwp_last_dump_error', $dump_error, 300); // 5分間保存
-		}
-		// 使用されたコマンドも保存
-		if ($dump_method === 'mysqldump') {
-			set_transient('sbwp_last_dump_command', 'mysqldump', 300);
-		} else {
-			set_transient('sbwp_last_dump_command', 'PHPダンプ', 300);
-		}
+		set_transient('sbwp_last_dump_error', $dump_error, 300); // 5分間保存（空文字列でも保存）
 
 		$final_path = $sql_path;
 		$compression = $opts['compression'];

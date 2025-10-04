@@ -15,6 +15,11 @@ class Simple_Backup_for_WP_DB_Only {
 	const NONCE_ACTION = 'sbwp_backup_now';
 	const NONCE_NAME = 'sbwp_backup_now_nonce';
 
+	/**
+	 * プラグインを初期化し、必要なフックを登録する
+	 *
+	 * @return void
+	 */
 	public static function init() {
 		add_action('admin_menu', [__CLASS__, 'add_menu']);
 		add_action('admin_init', [__CLASS__, 'register_settings']);
@@ -22,6 +27,11 @@ class Simple_Backup_for_WP_DB_Only {
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
+	/**
+	 * プラグインのデフォルト設定値を取得する
+	 *
+	 * @return array デフォルト設定の配列
+	 */
 	public static function defaults() {
 		$upload = wp_upload_dir();
 		$default_dir = trailingslashit($upload['basedir']) . 'simple-backup-for-wp';
@@ -32,6 +42,12 @@ class Simple_Backup_for_WP_DB_Only {
 		];
 	}
 
+	/**
+	 * プラグイン有効化時の処理
+	 * デフォルト設定を保存し、保存先ディレクトリを作成する
+	 *
+	 * @return void
+	 */
 	public static function on_activate() {
 		$defaults = self::defaults();
 		$opts = get_option(self::OPTION_KEY);
@@ -46,16 +62,26 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 	}
 
+	/**
+	 * 管理画面にメニューページを追加する
+	 *
+	 * @return void
+	 */
 	public static function add_menu() {
 		add_management_page(
 			'Simple Backup for WP',
-			'DB Backup',
+			'Simple Backup for WP',
 			'manage_options',
 			'sbwp-db-backup',
 			[__CLASS__, 'render_page']
 		);
 	}
 
+	/**
+	 * 設定フィールドを登録する
+	 *
+	 * @return void
+	 */
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
 		add_settings_section('sbwp_main', '設定', '__return_false', 'sbwp-db-backup');
@@ -65,6 +91,12 @@ class Simple_Backup_for_WP_DB_Only {
 		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_main');
 	}
 
+	/**
+	 * 設定値をサニタイズして検証する
+	 *
+	 * @param array $input 入力された設定値
+	 * @return array サニタイズされた設定値
+	 */
 	public static function sanitize_settings($input) {
 		$defaults = self::defaults();
 		$output = [];
@@ -85,6 +117,11 @@ class Simple_Backup_for_WP_DB_Only {
 		return $output;
 	}
 
+	/**
+	 * ファイル名テンプレート設定フィールドを出力する
+	 *
+	 * @return void
+	 */
 	public static function field_filename_template() {
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		?>
@@ -94,6 +131,11 @@ class Simple_Backup_for_WP_DB_Only {
 		<?php
 	}
 
+	/**
+	 * 圧縮形式設定フィールドを出力する
+	 *
+	 * @return void
+	 */
 	public static function field_compression() {
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		?>
@@ -105,6 +147,11 @@ class Simple_Backup_for_WP_DB_Only {
 		<?php
 	}
 
+	/**
+	 * 保存先ディレクトリ設定フィールドを出力する
+	 *
+	 * @return void
+	 */
 	public static function field_target_dir() {
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		?>
@@ -113,6 +160,11 @@ class Simple_Backup_for_WP_DB_Only {
 		<?php
 	}
 
+	/**
+	 * 管理画面のメインページをレンダリングする
+	 *
+	 * @return void
+	 */
 	public static function render_page() {
 		if (!current_user_can('manage_options')) {
 			return;
@@ -161,6 +213,12 @@ class Simple_Backup_for_WP_DB_Only {
 		<?php
 	}
 
+	/**
+	 * バックアップ実行リクエストを処理する
+	 * 権限チェック、nonce検証、バックアップ実行、リダイレクトを行う
+	 *
+	 * @return void
+	 */
 	public static function handle_backup_now() {
 		if (!current_user_can('manage_options')) {
 			wp_die(__('権限がありません。'));
@@ -178,6 +236,12 @@ class Simple_Backup_for_WP_DB_Only {
 		exit;
 	}
 
+	/**
+	 * ファイル名テンプレート内の変数を実際の値に置換する
+	 *
+	 * @param string $template テンプレート文字列
+	 * @return string 置換された文字列
+	 */
 	protected static function replace_template_vars($template) {
 		$date = date_i18n('Ymd-His');
 		$db = defined('DB_NAME') ? DB_NAME : 'wp';
@@ -188,6 +252,13 @@ class Simple_Backup_for_WP_DB_Only {
 		return $replaced;
 	}
 
+	/**
+	 * 指定されたディレクトリが存在し、書き込み可能かチェックする
+	 * 存在しない場合は作成を試行する
+	 *
+	 * @param string $dir チェックするディレクトリパス
+	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
+	 */
 	protected static function ensure_directory($dir) {
 		if (!file_exists($dir)) {
 			wp_mkdir_p($dir);
@@ -198,6 +269,12 @@ class Simple_Backup_for_WP_DB_Only {
 		return true;
 	}
 
+	/**
+	 * データベースのバックアップを実行する
+	 * mysqldumpまたはPHPによるダンプを実行し、指定された圧縮形式で保存する
+	 *
+	 * @return string|WP_Error 成功時はファイルパス、失敗時はWP_Error
+	 */
 	public static function perform_backup() {
 		global $wpdb;
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
@@ -266,7 +343,10 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	/**
-	 * PHPのみでDBをダンプ（mysqldumpが使えない環境向けフォールバック）
+	 * PHPのみでデータベースをダンプする（mysqldumpが使えない環境向けフォールバック）
+	 *
+	 * @param string $sql_path 出力先SQLファイルパス
+	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
 	 */
 	protected static function dump_database_with_php($sql_path) {
 		global $wpdb;
@@ -334,6 +414,12 @@ class Simple_Backup_for_WP_DB_Only {
 		return true;
 	}
 
+	/**
+	 * mysqldumpコマンドを使用してデータベースをダンプする
+	 *
+	 * @param string $sql_path 出力先SQLファイルパス
+	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
+	 */
 	protected static function dump_database_with_mysqldump($sql_path) {
 		// Validate exec availability
 		if (!function_exists('escapeshellarg') || !function_exists('exec')) {

@@ -231,35 +231,11 @@ class Simple_Backup_for_WP_DB_Only {
 					<p><strong>GMTオフセット:</strong> <?php echo esc_html(get_option('gmt_offset', '0')); ?> 時間</p>
 					<p><strong>現在時刻 (WordPress):</strong> <?php echo esc_html(current_time('Y-m-d H:i:s T')); ?></p>
 					<p><strong>現在時刻 (サーバー):</strong> <?php echo esc_html(date('Y-m-d H:i:s T')); ?></p>
-					<hr style="margin: 10px 0;">
-					<p><strong>mysqldump利用可能:</strong> <?php echo function_exists('exec') && !in_array('exec', explode(',', ini_get('disable_functions'))) ? '✅ はい' : '❌ いいえ'; ?></p>
-					<p><strong>推奨ダンプ方法:</strong> <?php echo function_exists('exec') && !in_array('exec', explode(',', ini_get('disable_functions'))) ? 'mysqldump' : 'PHPダンプ'; ?></p>
-					<?php 
-					$can_exec = function_exists('exec') && !in_array('exec', explode(',', ini_get('disable_functions')));
-					if ($can_exec): 
-					?>
-					<p><strong>mysqldumpコマンド確認:</strong> <?php 
-						$mysqldump_check = get_transient('sbwp_mysqldump_check');
-						if ($mysqldump_check === false) {
-							$mysqldump_check = @exec('which mysqldump 2>&1', $check_output, $check_code);
-							$result = ($check_code === 0 && !empty($mysqldump_check)) ? '✅ 見つかりました: ' . esc_html($mysqldump_check) : '❌ 見つかりません';
-							set_transient('sbwp_mysqldump_check', $result, 300); // 5分間キャッシュ
-							echo $result;
-						} else {
-							echo esc_html($mysqldump_check);
-						}
-					?></p>
-					<?php endif; ?>
 					<?php 
 					$last_dump_method = get_transient('sbwp_last_dump_method');
-					$last_dump_error = get_transient('sbwp_last_dump_error');
 					if ($last_dump_method): 
 					?>
-					<p><strong>最後に使用した方法:</strong> <span style="color: #0073aa; font-weight: bold;"><?php echo esc_html($last_dump_method); ?></span></p>
-					<?php if ($last_dump_error): ?>
-					<p><strong>mysqldumpエラー:</strong></p>
-					<div style="background: #fef2f2; padding: 8px; border-left: 3px solid #d63638; margin: 5px 0; font-size: 11px; white-space: pre-wrap; max-height: 200px; overflow-y: auto;"><?php echo esc_html($last_dump_error); ?></div>
-					<?php endif; ?>
+						<p><strong>最後に使用した方法:</strong> <span style="color: #0073aa; font-weight: bold;"><?php echo esc_html($last_dump_method); ?></span></p>
 					<?php endif; ?>
 				</div>
 			</div>
@@ -368,7 +344,6 @@ class Simple_Backup_for_WP_DB_Only {
 
 		// ダンプ方法とエラー情報を一時的に保存（リダイレクト後に表示するため）
 		set_transient('sbwp_last_dump_method', $dump_method, 300); // 5分間保存
-		set_transient('sbwp_last_dump_error', $dump_error, 300); // 5分間保存（空文字列でも保存）
 
 		$final_path = $sql_path;
 		$compression = $opts['compression'];

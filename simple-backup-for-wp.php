@@ -179,6 +179,14 @@ class Simple_Backup_for_WP_DB_Only {
 			<?php if (!empty($_GET['sbwp_error'])): ?>
 				<div class="notice notice-error"><p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p></div>
 			<?php endif; ?>
+			
+			<!-- タイムゾーン情報表示 -->
+			<div class="notice notice-info">
+				<p><strong>現在のタイムゾーン設定:</strong> <?php echo esc_html(get_option('timezone_string', 'UTC')); ?> 
+				<span style="margin-left: 10px; color: #666;">
+					(現在時刻: <?php echo esc_html(current_time('Y-m-d H:i:s T')); ?>)
+				</span></p>
+			</div>
 
 			<form method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>
@@ -236,14 +244,17 @@ class Simple_Backup_for_WP_DB_Only {
 		exit;
 	}
 
+
 	/**
 	 * ファイル名テンプレート内の変数を実際の値に置換する
+	 * WordPressのcurrent_time()関数を使用してタイムゾーン設定を確実に適用
 	 *
 	 * @param string $template テンプレート文字列
 	 * @return string 置換された文字列
 	 */
 	protected static function replace_template_vars($template) {
-		$date = date_i18n('Ymd-His');
+		// WordPressのcurrent_time()関数を使用（タイムゾーン設定を自動適用）
+		$date = current_time('Ymd-His');
 		$db = defined('DB_NAME') ? DB_NAME : 'wp';
 		$replaced = strtr($template, [
 			'{date}' => $date,
@@ -357,7 +368,8 @@ class Simple_Backup_for_WP_DB_Only {
 		$site = site_url();
 		$header = "-- Simple Backup for WP PHP dump\n";
 		$header .= "-- Site: {$site}\n";
-		$header .= "-- Generation Time: " . date_i18n('Y-m-d H:i:s') . "\n\n";
+		$header .= "-- Generation Time: " . current_time('Y-m-d H:i:s') . "\n";
+		$header .= "-- Timezone: " . get_option('timezone_string', 'UTC') . "\n\n";
 		fwrite($handle, $header);
 
 		$tables = $wpdb->get_col('SHOW TABLES');

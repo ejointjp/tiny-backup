@@ -180,13 +180,6 @@ class Simple_Backup_for_WP_DB_Only {
 				<div class="notice notice-error"><p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p></div>
 			<?php endif; ?>
 			
-			<!-- タイムゾーン情報表示 -->
-			<div class="notice notice-info">
-				<p><strong>現在のタイムゾーン設定:</strong> <?php echo esc_html(get_option('timezone_string', 'UTC')); ?> 
-				<span style="margin-left: 10px; color: #666;">
-					(現在時刻: <?php echo esc_html(current_time('Y-m-d H:i:s T')); ?>)
-				</span></p>
-			</div>
 
 			<form method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>
@@ -217,6 +210,44 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
 			</form>
+
+			<!-- デバッグエリア（ページ下部） -->
+			<div style="margin-top: 40px;">
+				<h3>🔧 デバッグ情報</h3>
+				<div style="font-family: monospace; font-size: 12px;">
+					<p><strong>タイムゾーン設定:</strong> <?php echo esc_html(get_option('timezone_string', 'UTC')); ?></p>
+					<p><strong>GMTオフセット:</strong> <?php echo esc_html(get_option('gmt_offset', '0')); ?> 時間</p>
+					<p><strong>現在時刻 (WordPress):</strong> <?php echo esc_html(current_time('Y-m-d H:i:s T')); ?></p>
+					<p><strong>現在時刻 (サーバー):</strong> <?php echo esc_html(date('Y-m-d H:i:s T')); ?></p>
+					<hr style="margin: 10px 0;">
+					<p><strong>mysqldump利用可能:</strong> <?php echo function_exists('exec') && !in_array('exec', explode(',', ini_get('disable_functions'))) ? '✅ はい' : '❌ いいえ'; ?></p>
+					<p><strong>推奨ダンプ方法:</strong> <?php echo function_exists('exec') && !in_array('exec', explode(',', ini_get('disable_functions'))) ? 'mysqldump' : 'PHPダンプ'; ?></p>
+					<?php 
+					$can_exec = function_exists('exec') && !in_array('exec', explode(',', ini_get('disable_functions')));
+					if ($can_exec): 
+					?>
+					<p><strong>mysqldumpコマンド確認:</strong> <?php 
+						$mysqldump_check = @exec('which mysqldump 2>&1', $check_output, $check_code);
+						echo ($check_code === 0 && !empty($mysqldump_check)) ? '✅ 見つかりました: ' . esc_html($mysqldump_check) : '❌ 見つかりません';
+					?></p>
+					<?php endif; ?>
+					<?php 
+					$last_dump_method = get_transient('sbwp_last_dump_method');
+					$last_dump_error = get_transient('sbwp_last_dump_error');
+					$last_dump_command = get_transient('sbwp_last_dump_command');
+					if ($last_dump_method): 
+					?>
+					<p><strong>最後に使用した方法:</strong> <span style="color: #0073aa; font-weight: bold;"><?php echo esc_html($last_dump_method); ?></span></p>
+					<?php if ($last_dump_command): ?>
+					<p><strong>使用されたコマンド:</strong> <code><?php echo esc_html($last_dump_command); ?></code></p>
+					<?php endif; ?>
+					<?php if ($last_dump_error): ?>
+					<p><strong>mysqldumpエラー:</strong></p>
+					<div style="background: #fef2f2; padding: 8px; border-left: 3px solid #d63638; margin: 5px 0; font-size: 11px; white-space: pre-wrap; max-height: 200px; overflow-y: auto;"><?php echo esc_html($last_dump_error); ?></div>
+					<?php endif; ?>
+					<?php endif; ?>
+				</div>
+			</div>
 		</div>
 		<?php
 	}
@@ -238,7 +269,10 @@ class Simple_Backup_for_WP_DB_Only {
 		if (is_wp_error($result)) {
 			$redirect = add_query_arg('sbwp_error', rawurlencode($result->get_error_message()), $redirect);
 		} else {
-			$redirect = add_query_arg('sbwp_message', rawurlencode('バックアップ完了: ' . $result), $redirect);
+			// 使用したダンプ方法を取得してメッセージに含める
+			$dump_method = get_transient('sbwp_last_dump_method');
+			$method_text = $dump_method ? " ({$dump_method}使用)" : '';
+			$redirect = add_query_arg('sbwp_message', rawurlencode('バックアップ完了: ' . $result . $method_text), $redirect);
 		}
 		wp_safe_redirect($redirect);
 		exit;
@@ -300,13 +334,33 @@ class Simple_Backup_for_WP_DB_Only {
 		$base_path = trailingslashit($opts['target_dir']);
 		$sql_path = $base_path . $base_filename . '.sql';
 
+		// 使用したダンプ方法を記録
+		$dump_method = '';
+		$dump_error = '';
+
 		// 1) export SQL via mysqldump if available, fallback to PHP dumper
 		$dump_result = self::dump_database_with_mysqldump($sql_path);
 		if (is_wp_error($dump_result)) {
+			$dump_error = $dump_result->get_error_message();
 			$php_dump = self::dump_database_with_php($sql_path);
 			if (is_wp_error($php_dump)) {
 				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
 			}
+			$dump_method = 'PHPダンプ';
+		} else {
+			$dump_method = 'mysqldump';
+		}
+
+		// ダンプ方法とエラー情報を一時的に保存（リダイレクト後に表示するため）
+		set_transient('sbwp_last_dump_method', $dump_method, 300); // 5分間保存
+		if ($dump_error) {
+			set_transient('sbwp_last_dump_error', $dump_error, 300); // 5分間保存
+		}
+		// 使用されたコマンドも保存
+		if ($dump_method === 'mysqldump') {
+			set_transient('sbwp_last_dump_command', 'mysqldump', 300);
+		} else {
+			set_transient('sbwp_last_dump_command', 'PHPダンプ', 300);
 		}
 
 		$final_path = $sql_path;

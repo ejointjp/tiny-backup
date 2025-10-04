@@ -336,7 +336,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$compression = $opts['compression'];
 		if ($compression === 'gzip') {
 			$gz_path = $base_path . $base_filename . '.sql.gz';
-			$gz = gzopen($gz_path, 'wb');
+			$gz = gzopen($gz_path, 'wb9');
 			if (!$gz) {
 				@unlink($sql_path);
 				return new WP_Error('sbwp_gzip', 'GZipファイルを作成できませんでした');
@@ -368,6 +368,7 @@ class Simple_Backup_for_WP_DB_Only {
 				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 			}
 			$zip->addFile($sql_path, basename($sql_path));
+			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, 9);
 			$zip->close();
 			@unlink($sql_path);
 			$final_path = $zip_path;

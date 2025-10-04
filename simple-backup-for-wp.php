@@ -24,6 +24,7 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_menu', [__CLASS__, 'add_menu']);
 		add_action('admin_init', [__CLASS__, 'register_settings']);
 		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
+		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
@@ -185,12 +186,6 @@ class Simple_Backup_for_WP_DB_Only {
 		?>
 		<div class="wrap">
 			<h1>データベースバックアップ</h1>
-			<?php if (!empty($_GET['sbwp_message'])): ?>
-				<div class="notice notice-success"><p><?php echo esc_html(wp_unslash($_GET['sbwp_message'])); ?></p></div>
-			<?php endif; ?>
-			<?php if (!empty($_GET['sbwp_error'])): ?>
-				<div class="notice notice-error"><p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p></div>
-			<?php endif; ?>
 			
 
 			<form method="post" action="options.php" style="margin-top:1em;">
@@ -231,12 +226,6 @@ class Simple_Backup_for_WP_DB_Only {
 					<p><strong>GMTオフセット:</strong> <?php echo esc_html(get_option('gmt_offset', '0')); ?> 時間</p>
 					<p><strong>現在時刻 (WordPress):</strong> <?php echo esc_html(current_time('Y-m-d H:i:s T')); ?></p>
 					<p><strong>現在時刻 (サーバー):</strong> <?php echo esc_html(date('Y-m-d H:i:s T')); ?></p>
-					<?php 
-					$last_dump_method = get_transient('sbwp_last_dump_method');
-					if ($last_dump_method): 
-					?>
-						<p><strong>最後に使用した方法:</strong> <span style="color: #0073aa; font-weight: bold;"><?php echo esc_html($last_dump_method); ?></span></p>
-					<?php endif; ?>
 				</div>
 			</div>
 		</div>
@@ -262,7 +251,7 @@ class Simple_Backup_for_WP_DB_Only {
 		} else {
 			// 使用したダンプ方法を取得してメッセージに含める
 			$dump_method = get_transient('sbwp_last_dump_method');
-			$method_text = $dump_method ? " ({$dump_method}使用)" : '';
+			$method_text = $dump_method ? " ({$dump_method})" : '';
 			$redirect = add_query_arg('sbwp_message', rawurlencode('バックアップ完了: ' . $result . $method_text), $redirect);
 		}
 		wp_safe_redirect($redirect);
@@ -272,13 +261,11 @@ class Simple_Backup_for_WP_DB_Only {
 
 	/**
 	 * ファイル名テンプレート内の変数を実際の値に置換する
-	 * WordPressのcurrent_time()関数を使用してタイムゾーン設定を確実に適用
 	 *
 	 * @param string $template テンプレート文字列
 	 * @return string 置換された文字列
 	 */
 	protected static function replace_template_vars($template) {
-		// WordPressのcurrent_time()関数を使用（タイムゾーン設定を自動適用）
 		$date = current_time('Ymd-His');
 		$db = defined('DB_NAME') ? DB_NAME : 'wp';
 		$replaced = strtr($template, [
@@ -327,12 +314,10 @@ class Simple_Backup_for_WP_DB_Only {
 
 		// 使用したダンプ方法を記録
 		$dump_method = '';
-		$dump_error = '';
 
 		// 1) export SQL via mysqldump if available, fallback to PHP dumper
 		$dump_result = self::dump_database_with_mysqldump($sql_path);
 		if (is_wp_error($dump_result)) {
-			$dump_error = $dump_result->get_error_message();
 			$php_dump = self::dump_database_with_php($sql_path);
 			if (is_wp_error($php_dump)) {
 				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
@@ -342,7 +327,7 @@ class Simple_Backup_for_WP_DB_Only {
 			$dump_method = 'mysqldump';
 		}
 
-		// ダンプ方法とエラー情報を一時的に保存（リダイレクト後に表示するため）
+		// ダンプ方法を一時的に保存（リダイレクト後に表示するため）
 		set_transient('sbwp_last_dump_method', $dump_method, 300); // 5分間保存
 
 		$final_path = $sql_path;
@@ -509,6 +494,45 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_dump', 'mysqldumpに失敗しました: ' . implode("\n", (array) $output));
 		}
 		return true;
+	}
+
+	/**
+	 * 管理画面に通知メッセージを表示する
+	 *
+	 * @return void
+	 */
+	public static function show_admin_notices() {
+		$screen = get_current_screen();
+		if ($screen->id !== 'tools_page_sbwp-db-backup') {
+			return;
+		}
+
+		if (!empty($_GET['sbwp_message'])): ?>
+			<div class="notice notice-success is-dismissible" id="sbwp-message">
+				<p><?php echo esc_html(wp_unslash($_GET['sbwp_message'])); ?></p>
+				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-message').style.display='none';">
+					<span class="screen-reader-text">この通知を非表示にする</span>
+				</button>
+			</div>
+		<?php endif; ?>
+
+		<?php if (!empty($_GET['sbwp_error'])): ?>
+			<div class="notice notice-error is-dismissible" id="sbwp-error">
+				<p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p>
+				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-error').style.display='none';">
+					<span class="screen-reader-text">この通知を非表示にする</span>
+				</button>
+			</div>
+		<?php endif; ?>
+
+		<?php if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
+			<div class="notice notice-success is-dismissible" id="sbwp-settings-saved">
+				<p>設定が保存されました。</p>
+				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-settings-saved').style.display='none';">
+					<span class="screen-reader-text">この通知を非表示にする</span>
+				</button>
+			</div>
+		<?php endif;
 	}
 }
 

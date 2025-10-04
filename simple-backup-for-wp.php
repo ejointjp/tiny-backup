@@ -24,6 +24,8 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_menu', [__CLASS__, 'add_menu']);
 		add_action('admin_init', [__CLASS__, 'register_settings']);
 		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
+		add_action('admin_post_sbwp_download_backup', [__CLASS__, 'handle_download_backup']);
+		add_action('admin_post_sbwp_delete_backup', [__CLASS__, 'handle_delete_backup']);
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
@@ -183,6 +185,7 @@ class Simple_Backup_for_WP_DB_Only {
 		if (!current_user_can('manage_options')) {
 			return;
 		}
+
 		?>
 		<div class="wrap">
 			<h1>データベースバックアップ</h1>
@@ -218,16 +221,12 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
 			</form>
 
-			<!-- デバッグエリア（ページ下部） -->
+			<!-- バックアップファイル一覧 -->
 			<div style="margin-top: 40px;">
-				<h3>🔧 デバッグ情報</h3>
-				<div style="font-family: monospace; font-size: 12px;">
-					<p><strong>タイムゾーン設定:</strong> <?php echo esc_html(get_option('timezone_string', 'UTC')); ?></p>
-					<p><strong>GMTオフセット:</strong> <?php echo esc_html(get_option('gmt_offset', '0')); ?> 時間</p>
-					<p><strong>現在時刻 (WordPress):</strong> <?php echo esc_html(current_time('Y-m-d H:i:s T')); ?></p>
-					<p><strong>現在時刻 (サーバー):</strong> <?php echo esc_html(date('Y-m-d H:i:s T')); ?></p>
-				</div>
+				<h3>📁 バックアップファイル一覧</h3>
+				<?php self::render_backup_list(); ?>
 			</div>
+
 		</div>
 		<?php
 	}
@@ -245,6 +244,8 @@ class Simple_Backup_for_WP_DB_Only {
 		check_admin_referer(self::NONCE_ACTION, self::NONCE_NAME);
 
 		$result = self::perform_backup();
+		
+		
 		$redirect = add_query_arg(['page' => 'sbwp-db-backup'], admin_url('tools.php'));
 		if (is_wp_error($result)) {
 			$redirect = add_query_arg('sbwp_error', rawurlencode($result->get_error_message()), $redirect);
@@ -311,6 +312,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$base_filename = preg_replace('/\.(sql|sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($opts['target_dir']);
 		$sql_path = $base_path . $base_filename . '.sql';
+		
 
 		// 使用したダンプ方法を記録
 		$dump_method = '';
@@ -334,7 +336,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$compression = $opts['compression'];
 		if ($compression === 'gzip') {
 			$gz_path = $base_path . $base_filename . '.sql.gz';
-			$gz = gzopen($gz_path, 'wb9');
+			$gz = gzopen($gz_path, 'wb');
 			if (!$gz) {
 				@unlink($sql_path);
 				return new WP_Error('sbwp_gzip', 'GZipファイルを作成できませんでした');
@@ -534,6 +536,255 @@ class Simple_Backup_for_WP_DB_Only {
 			</div>
 		<?php endif;
 	}
+
+	/**
+	 * バックアップファイル一覧を表示する
+	 *
+	 * @return void
+	 */
+	public static function render_backup_list() {
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$backup_dir = $opts['target_dir'];
+		
+		if (!is_dir($backup_dir)) {
+			echo '<p>バックアップディレクトリが存在しません。</p>';
+			return;
+		}
+
+		// 複数のパターンでファイルを検索
+		$files = [];
+		$files = array_merge($files, glob($backup_dir . '/*.sql'));
+		$files = array_merge($files, glob($backup_dir . '/*.sql.gz'));
+		$files = array_merge($files, glob($backup_dir . '/*.zip'));
+		
+		if (empty($files)) {
+			echo '<p>バックアップファイルが見つかりません。</p>';
+			return;
+		}
+
+
+		// ファイルを更新日時でソート（新しい順）
+		usort($files, function($a, $b) {
+			return filemtime($b) - filemtime($a);
+		});
+
+		echo '<table class="wp-list-table widefat fixed striped">';
+		echo '<thead><tr>';
+		echo '<th>ファイル名</th>';
+		echo '<th>更新日時</th>';
+		echo '<th>サイズ</th>';
+		echo '<th>ダウンロード</th>';
+		echo '<th>削除</th>';
+		echo '</tr></thead>';
+		echo '<tbody>';
+
+		foreach ($files as $file) {
+			$filename = basename($file);
+			$filesize = self::format_file_size(filesize($file));
+			$filetime = wp_date('Y-m-d H:i:s', filemtime($file));
+			$download_url = wp_nonce_url(
+				admin_url('admin-post.php?action=sbwp_download_backup&file=' . rawurlencode($filename)),
+				'sbwp_download_backup',
+				'sbwp_download_nonce'
+			);
+			$delete_url = wp_nonce_url(
+				admin_url('admin-post.php?action=sbwp_delete_backup&file=' . rawurlencode($filename)),
+				'sbwp_delete_backup',
+				'sbwp_delete_nonce'
+			);
+			echo '<tr>';
+			echo '<td><code>' . esc_html($filename) . '</code></td>';
+			echo '<td>' . esc_html($filetime) . '</td>';
+			echo '<td>' . esc_html($filesize) . '</td>';
+			echo '<td><a href="' . esc_url($download_url) . '" class="button button-small">ダウンロード</a></td>';
+			echo '<td><a href="' . esc_url($delete_url) . '" class="button button-small button-secondary" onclick="return confirm(\'このファイルを削除しますか？\');">削除</a></td>';
+			echo '</tr>';
+		}
+
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * ファイルサイズを人間が読みやすい形式にフォーマットする
+	 *
+	 * @param int $size ファイルサイズ（バイト）
+	 * @return string フォーマットされたサイズ
+	 */
+	private static function format_file_size($size) {
+		$units = ['B', 'KB', 'MB', 'GB'];
+		$unit_index = 0;
+		
+		while ($size >= 1024 && $unit_index < count($units) - 1) {
+			$size /= 1024;
+			$unit_index++;
+		}
+		
+		return round($size, 2) . ' ' . $units[$unit_index];
+	}
+
+	/**
+	 * バックアップファイルのダウンロードを処理する
+	 *
+	 * @return void
+	 */
+	public static function handle_download_backup() {
+		if (!current_user_can('manage_options')) {
+			wp_die(__('権限がありません。'));
+		}
+
+		$filename = $_GET['file'] ?? '';
+		if (empty($filename)) {
+			wp_die(__('ファイル名が指定されていません。'));
+		}
+
+		// ファイル名の検証
+		if (!self::validate_backup_filename($filename)) {
+			wp_die(__('無効なファイル名です。'));
+		}
+
+		// nonce検証
+		if (!wp_verify_nonce($_GET['sbwp_download_nonce'] ?? '', 'sbwp_download_backup')) {
+			wp_die(__('セキュリティチェックに失敗しました。'));
+		}
+
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$file_path = trailingslashit($opts['target_dir']) . $filename;
+
+		// ファイルの存在確認
+		if (!file_exists($file_path)) {
+			wp_die(__('ファイルが見つかりません。'));
+		}
+
+		// ファイルがバックアップディレクトリ内にあることを確認（ディレクトリトラバーサル攻撃対策）
+		$real_file_path = realpath($file_path);
+		$real_backup_dir = realpath($opts['target_dir']);
+		if (strpos($real_file_path, $real_backup_dir) !== 0) {
+			wp_die(__('不正なファイルパスです。'));
+		}
+
+		// ファイルのダウンロード
+		$file_size = filesize($file_path);
+		$mime_type = self::get_mime_type($filename);
+
+		header('Content-Type: ' . $mime_type);
+		header('Content-Disposition: attachment; filename="' . $filename . '"');
+		header('Content-Length: ' . $file_size);
+		header('Cache-Control: no-cache, must-revalidate');
+		header('Expires: 0');
+
+		readfile($file_path);
+		exit;
+	}
+
+	/**
+	 * ファイル名からMIMEタイプを取得する
+	 *
+	 * @param string $filename ファイル名
+	 * @return string MIMEタイプ
+	 */
+	private static function get_mime_type($filename) {
+		$extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+		
+		switch ($extension) {
+			case 'sql':
+				return 'application/sql';
+			case 'gz':
+				return 'application/gzip';
+			case 'zip':
+				return 'application/zip';
+			default:
+				return 'application/octet-stream';
+		}
+	}
+
+	/**
+	 * バックアップファイルの削除を処理する
+	 *
+	 * @return void
+	 */
+	public static function handle_delete_backup() {
+		if (!current_user_can('manage_options')) {
+			wp_die(__('権限がありません。'));
+		}
+
+		$raw_filename = $_GET['file'] ?? '';
+		
+		// より適切なファイル名検証（sanitize_file_name()の代わり）
+		$filename = self::validate_backup_filename($raw_filename);
+		if (empty($filename)) {
+			wp_die(__('ファイル名が指定されていません。'));
+		}
+
+		// nonce検証
+		if (!wp_verify_nonce($_GET['sbwp_delete_nonce'] ?? '', 'sbwp_delete_backup')) {
+			wp_die(__('セキュリティチェックに失敗しました。'));
+		}
+
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$file_path = trailingslashit($opts['target_dir']) . $filename;
+
+
+		// ファイルの存在確認
+		if (!file_exists($file_path)) {
+			wp_die(__('ファイルが見つかりません。パス: ' . $file_path));
+		}
+
+		// ファイルがバックアップディレクトリ内にあることを確認（ディレクトリトラバーサル攻撃対策）
+		$real_file_path = realpath($file_path);
+		$real_backup_dir = realpath($opts['target_dir']);
+		if (strpos($real_file_path, $real_backup_dir) !== 0) {
+			wp_die(__('不正なファイルパスです。'));
+		}
+
+
+		// ファイルを削除
+		if (unlink($file_path)) {
+			$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_message' => 'ファイルを削除しました: ' . $filename], admin_url('tools.php'));
+		} else {
+			$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_error' => 'ファイルの削除に失敗しました: ' . $filename], admin_url('tools.php'));
+		}
+
+		wp_safe_redirect($redirect);
+		exit;
+	}
+
+	/**
+	 * バックアップファイル名を検証する
+	 *
+	 * @param string $filename ファイル名
+	 * @return string|false 検証されたファイル名、無効な場合はfalse
+	 */
+	private static function validate_backup_filename($filename) {
+		if (empty($filename)) {
+			return false;
+		}
+		
+		// 危険な文字をチェック
+		if (strpos($filename, '..') !== false || 
+			strpos($filename, '/') !== false || 
+			strpos($filename, '\\') !== false ||
+			strpos($filename, chr(0)) !== false) {
+			return false;
+		}
+		
+		// 許可された拡張子のみ
+		$allowed_extensions = ['.sql', '.sql.gz', '.zip'];
+		$has_valid_extension = false;
+		foreach ($allowed_extensions as $ext) {
+			if (substr($filename, -strlen($ext)) === $ext) {
+				$has_valid_extension = true;
+				break;
+			}
+		}
+		
+		if (!$has_valid_extension) {
+			return false;
+		}
+		
+		return $filename;
+	}
+
+
 }
 
 Simple_Backup_for_WP_DB_Only::init();

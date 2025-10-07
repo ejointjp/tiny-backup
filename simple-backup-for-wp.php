@@ -187,7 +187,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{date}-files';
+		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{db}-{date}-files';
 		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
@@ -250,7 +250,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{date}-files';
+		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{db}-{date}-files';
 		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
@@ -328,11 +328,11 @@ class Simple_Backup_for_WP_DB_Only {
 	 */
 	public static function defaults() {
 		return [
-			'filename_template' => self::DEFAULT_FILENAME_TEMPLATE,
+			// filename_template is fixed by code to DEFAULT_FILENAME_TEMPLATE
 			'target_dir' => self::DEFAULT_DIR_SUFFIX,
 			'backup_db' => 1,
 			'backup_files' => 1,
-			'files_filename_template' => '{date}-files',
+			// files filename template is fixed by code to {db}-{date}-files
 		];
 	}
 
@@ -378,18 +378,36 @@ class Simple_Backup_for_WP_DB_Only {
 	 */
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
-		add_settings_section('sbwp_section_db', 'データベース設定', '__return_false', 'sbwp-db-backup');
-		add_settings_section('sbwp_section_files', 'ファイル設定', '__return_false', 'sbwp-db-backup');
-		add_settings_section('sbwp_section_common', '共通設定', '__return_false', 'sbwp-db-backup');
+		// 単一セクション（見出しなし）
+		add_settings_section('sbwp_section_settings', '', '__return_false', 'sbwp-db-backup');
 
-		// データベース設定: ファイル名テンプレート
-		add_settings_field('filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_filename_template'], 'sbwp-db-backup', 'sbwp_section_db');
+		// 最上部: 横並びチェックボックス（DB/ファイル）
+		add_settings_field('backup_toggles', '', [__CLASS__, 'field_backup_toggles'], 'sbwp-db-backup', 'sbwp_section_settings');
 
-		// ファイル設定: ファイル名テンプレート（ZIP）
-		add_settings_field('files_filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_files_filename_template'], 'sbwp-db-backup', 'sbwp_section_files');
+		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
+		add_settings_field('files_selection', 'バックアップファイルの選択', [__CLASS__, 'field_files_selection'], 'sbwp-db-backup', 'sbwp_section_settings');
 
 		// 共通設定: 保存先ディレクトリ
-		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_section_common');
+		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_section_settings');
+	}
+	/**
+	 * 設定の先頭に表示する横並びトグル（DB/ファイル）
+	 */
+	public static function field_backup_toggles() {
+		$opts = self::get_options();
+		$ckDb = !empty($opts['backup_db']);
+		$ckFs = !empty($opts['backup_files']);
+		?>
+		<h3 style="margin: 8px 0 6px;">バックアップする対象</h3>
+		<div style="display:flex; gap:18px; align-items:center;">
+			<label style="display:flex; align-items:center; gap:6px;">
+				<input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> データベースをバックアップ
+			</label>
+			<label style="display:flex; align-items:center; gap:6px;">
+				<input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> ファイルをバックアップ
+			</label>
+		</div>
+		<?php
 	}
 
 	/**
@@ -401,22 +419,13 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function sanitize_settings($input) {
 		$defaults = self::defaults();
 		$output = [];
-		$fname = isset($input['filename_template']) ? sanitize_text_field($input['filename_template']) : $defaults['filename_template'];
-		$fname = trim($fname);
-		if ($fname === '') {
-			$fname = $defaults['filename_template'];
-		}
-		$output['filename_template'] = $fname;
+		// filename_template is fixed; do not accept input
+		$output['filename_template'] = self::DEFAULT_FILENAME_TEMPLATE;
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
 		$rel = ltrim($rel, '/');
 		$output['target_dir'] = ($rel !== '') ? $rel : self::DEFAULT_DIR_SUFFIX;
-		// files filename template (zip base)
-		$ff = isset($input['files_filename_template']) ? sanitize_text_field($input['files_filename_template']) : ($defaults['files_filename_template'] ?? '{date}-files');
-		$ff = trim($ff);
-		if ($ff === '') { $ff = '{date}-files'; }
-		// remove .zip if user added it
-		$ff = preg_replace('/\.zip$/i', '', $ff);
-		$output['files_filename_template'] = $ff;
+		// files filename template fixed
+		$output['files_filename_template'] = '{db}-{date}-files';
 		// backup switches (checkboxes)
 		$output['backup_db'] = !empty($input['backup_db']) ? 1 : 0;
 		$output['backup_files'] = !empty($input['backup_files']) ? 1 : 0;
@@ -424,15 +433,101 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	/**
+	 * ファイルバックアップ対象選択（ツリーUI）
+	 */
+	public static function field_files_selection() {
+		$sbwp_files_nonce = wp_create_nonce('sbwp_files_ops');
+		?>
+		<div id="sbwp-files-ui" style="display:flex; gap:16px; align-items:flex-start;">
+			<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
+				<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
+			</div>
+			<div style="min-width:260px;">
+				<p class="description" style="margin-top:0;">
+					・チェックは保存されません。「今すぐバックアップ」クリック時に反映されます。<br/>
+					・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
+				</p>
+			</div>
+		</div>
+		<script>
+		(function(){
+			var treeEl = document.getElementById('sbwp-files-tree');
+			if (!treeEl) return;
+			var selected = new Set();
+			var formBackup = document.getElementById('sbwp-backup-form');
+
+			function apiList(path){
+				var fd = new FormData();
+				fd.append('action','sbwp_list_wpcontent');
+				fd.append('nonce','<?php echo esc_js($sbwp_files_nonce); ?>');
+				fd.append('path', path || '');
+				return fetch(ajaxurl, { method:'POST', body: fd, credentials:'same-origin' })
+					.then(function(r){ return r.json(); });
+			}
+
+			function makeItemLi(item){
+				var li = document.createElement('li');
+				li.style.margin = '2px 0';
+				var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
+				cb.checked = selected.has(item.rel);
+				cb.addEventListener('change', function(){ if (cb.checked) selected.add(item.rel); else selected.delete(item.rel); });
+				var label = document.createElement('label'); label.style.marginLeft='6px'; label.style.cursor='pointer';
+				label.textContent = item.name + (item.type==='dir'?'/' :'');
+				li.appendChild(cb);
+				li.appendChild(label);
+				return li;
+			}
+
+			function renderTwoLevel(rootItems){
+				treeEl.innerHTML = '';
+				var ulRoot = document.createElement('ul');
+				ulRoot.style.listStyle='none'; ulRoot.style.margin='0'; ulRoot.style.padding='0';
+				rootItems.forEach(function(it){
+					var li = makeItemLi(it);
+					if (it.type === 'dir') {
+						apiList(it.rel).then(function(j){
+							if (!j || !j.success) return;
+							var children = (j.data.items || []).filter(function(c){ return c.type === 'dir'; });
+							if (children.length) {
+								var ulChild = document.createElement('ul');
+								ulChild.style.listStyle='none'; ulChild.style.margin='2px 0 0 14px'; ulChild.style.padding='2px 0 0 10px';
+								children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
+								li.appendChild(ulChild);
+							}
+						});
+					}
+					ulRoot.appendChild(li);
+				});
+				treeEl.appendChild(ulRoot);
+			}
+
+			// 「今すぐバックアップ」送信時に選択内容をhiddenで付与
+			if (formBackup) {
+				formBackup.addEventListener('submit', function(){
+					Array.from(formBackup.querySelectorAll('input[name="sbwp_selected_items[]"]')).forEach(function(n){ n.remove(); });
+					selected.forEach(function(rel){
+						var h = document.createElement('input');
+						h.type = 'hidden';
+						h.name = 'sbwp_selected_items[]';
+						h.value = rel;
+						formBackup.appendChild(h);
+					});
+				});
+			}
+
+			apiList('').then(function(j){ if (j && j.success) { renderTwoLevel(j.data.items||[]); } });
+		})();
+		</script>
+		<?php
+	}
+
+	/**
 	 * ファイルバックアップ用のファイル名テンプレート
 	 */
 	public static function field_files_filename_template() {
-		$opts = self::get_options();
-		$val = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{date}-files';
 		?>
-		<input id="sbwp_files_filename_template" type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[files_filename_template]" value="<?php echo esc_attr($val); ?>" class="regular-text" />
-		<span style="margin-left:6px;color:#666;">.zip</span>
-		<p class="description">使用可能な変数: <b>{date}</b>（例: {date}-files → 20251007-123045-files.zip）</p>
+		<code>{db}-{date}-files.zip</code>
+		<p class="description">固定: {db}-{date}-files.zip</p>
 		<?php
 	}
 
@@ -481,11 +576,9 @@ class Simple_Backup_for_WP_DB_Only {
 	 * @return void
 	 */
 	public static function field_filename_template() {
-		$opts = self::get_options();
 		?>
-		<input id="sbwp_filename_template" type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[filename_template]" value="<?php echo esc_attr($opts['filename_template']); ?>" class="regular-text" />
-		<span id="sbwp_filename_suffix" style="margin-left:6px;color:#666;">.sql</span>
-		<p class="description">使用可能な変数: <br><b>{db}</b> ... データベース名, <br><b>{date}</b> ... 日時(Ymd-His)<br>例: {db}-{date}-db → mydb-20251003-123045-db</p>
+		<code>{db}-{date}-db.zip</code>
+		<p class="description">固定: {db}-{date}-db.zip</p>
 		<?php
 	}
 
@@ -543,21 +636,7 @@ class Simple_Backup_for_WP_DB_Only {
 			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>
 				<?php do_settings_sections('sbwp-db-backup'); ?>
-				<?php $sbwp_files_nonce = wp_create_nonce('sbwp_files_ops'); ?>
-				<div style="margin-top: 12px;">
-					<h3 style="margin: 10px 0 6px;">ファイルバックアップの対象選択</h3>
-					<div id="sbwp-files-ui" style="display:flex; gap:16px; align-items:flex-start;">
-						<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
-							<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
-						</div>
-						<div style="min-width:260px;">
-							<p class="description" style="margin-top:0;">
-								・チェックは保存されません。「今すぐバックアップ」クリック時に反映されます。<br/>
-								・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
-							</p>
-						</div>
-					</div>
-				</div>
+				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
 				<?php submit_button('設定を保存'); ?>
 			</form>
 			<form id="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;">
@@ -649,88 +728,7 @@ class Simple_Backup_for_WP_DB_Only {
 			})();
 			</script>
 
-			<h2>ファイルバックアップの対象選択（wp-content 2階層まで）</h2>
-			<?php $sbwp_files_nonce = wp_create_nonce('sbwp_files_ops'); ?>
-			<div id="sbwp-files-ui" style="margin-top:1em; display:flex; gap:16px; align-items:flex-start;">
-				<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
-					<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
-				</div>
-				<div style="min-width:260px;">
-					<p class="description" style="margin-top:0;">
-						・チェックは保存されません。「今すぐバックアップ」クリック時に反映されます。<br/>
-						・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
-					</p>
-				</div>
-			</div>
-			<script>
-			(function(){
-				var treeEl = document.getElementById('sbwp-files-tree');
-				var selected = new Set();
-				var formBackup = document.getElementById('sbwp-backup-form');
 
-				function apiList(path){
-					var fd = new FormData();
-					fd.append('action','sbwp_list_wpcontent');
-					fd.append('nonce','<?php echo esc_js($sbwp_files_nonce); ?>');
-					fd.append('path', path || '');
-					return fetch(ajaxurl, { method:'POST', body: fd, credentials:'same-origin' })
-						.then(function(r){ return r.json(); });
-				}
-
-				function makeItemLi(item){
-					var li = document.createElement('li');
-					li.style.margin = '2px 0';
-					var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
-					cb.checked = selected.has(item.rel);
-					cb.addEventListener('change', function(){ if (cb.checked) selected.add(item.rel); else selected.delete(item.rel); });
-					var label = document.createElement('label'); label.style.marginLeft='6px'; label.style.cursor='pointer';
-					label.textContent = item.name + (item.type==='dir'?'/' :'');
-					li.appendChild(cb);
-					li.appendChild(label);
-					return li;
-				}
-
-				function renderTwoLevel(rootItems){
-					treeEl.innerHTML = '';
-					var ulRoot = document.createElement('ul');
-					ulRoot.style.listStyle='none'; ulRoot.style.margin='0'; ulRoot.style.padding='0';
-					rootItems.forEach(function(it){
-						var li = makeItemLi(it);
-						if (it.type === 'dir') {
-							apiList(it.rel).then(function(j){
-								if (!j || !j.success) return;
-								var children = (j.data.items || []).filter(function(c){ return c.type === 'dir'; });
-								if (children.length) {
-									var ulChild = document.createElement('ul');
-									ulChild.style.listStyle='none'; ulChild.style.margin='2px 0 0 14px'; ulChild.style.padding='2px 0 0 10px';
-									children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
-									li.appendChild(ulChild);
-								}
-							});
-						}
-						ulRoot.appendChild(li);
-					});
-					treeEl.appendChild(ulRoot);
-				}
-
-				// 「今すぐバックアップ」送信時に選択内容をhiddenで付与
-				if (formBackup) {
-					formBackup.addEventListener('submit', function(){
-						// 既存hiddenクリア
-						Array.from(formBackup.querySelectorAll('input[name="sbwp_selected_items[]"]')).forEach(function(n){ n.remove(); });
-						selected.forEach(function(rel){
-							var h = document.createElement('input');
-							h.type = 'hidden';
-							h.name = 'sbwp_selected_items[]';
-							h.value = rel;
-							formBackup.appendChild(h);
-						});
-					});
-				}
-
-				apiList('').then(function(j){ if (j && j.success) { renderTwoLevel(j.data.items||[]); } });
-			})();
-			</script>
 
 			<!-- バックアップファイル一覧 -->
 			<div style="margin-top: 40px;">
@@ -1529,5 +1527,3 @@ class Simple_Backup_for_WP_DB_Only {
 }
 
 Simple_Backup_for_WP_DB_Only::init();
-
-

@@ -148,12 +148,7 @@ class Simple_Backup_for_WP_DB_Only {
 		?>
 		<input id="sbwp_filename_template" type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[filename_template]" value="<?php echo esc_attr($opts['filename_template']); ?>" class="regular-text" />
 		<span id="sbwp_filename_suffix" style="margin-left:6px;color:#666;">.sql</span>
-		<?php
-			$ext = '.sql';
-			if ($opts['compression'] === 'gzip') { $ext = '.sql.gz'; }
-			elseif ($opts['compression'] === 'zip') { $ext = '.zip'; }
-		?>
-		<p class="description">使用可能な変数: <br><b>{db}</b> ... データベース名, <br><b>{date}</b> ... 日時(Ymd-His)<br>例: {db}-{date}-db → mydb-20251003-123045-db<span id="sbwp_example_ext"><?php echo esc_html($ext); ?></span></p>
+		<p class="description">使用可能な変数: <br><b>{db}</b> ... データベース名, <br><b>{date}</b> ... 日時(Ymd-His)<br>例: {db}-{date}-db → mydb-20251003-123045-db</p>
 		<?php
 	}
 

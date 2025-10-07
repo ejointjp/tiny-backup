@@ -247,6 +247,12 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 			if (!$covered) $compressed[] = $rel;
 		}
+		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
+		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
+		if ($cliOk === true) {
+			self::set_progress(100, '完了', true, null);
+			return $zipPath;
+		}
 		// 進捗・速度ログ用の事前集計
 		$totalFiles = 0; $totalBytes = 0;
 		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes){
@@ -285,6 +291,44 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		self::set_progress(100, '完了', true, isset($avg)?$avg:null);
 		return $zipPath;
+	}
+
+	/**
+	 * 可能ならzipコマンドで高速にZIPを作成（fallbackはZipArchive）
+	 * 選択された targets（wp-content 相対）をまとめてZIPする。
+	 */
+	private static function try_zip_with_cli(array $targets, $destZipPath) {
+		if (!function_exists('exec')) { return false; }
+		@exec('command -v zip 2>/dev/null', $out, $code);
+		if ($code !== 0 || empty($out)) { return false; }
+		$zipBin = trim((string)$out[0]);
+		$dir = WP_CONTENT_DIR;
+		$relTargets = [];
+		foreach ($targets as $rel) {
+			$rel = ltrim((string)$rel, '/');
+			if ($rel === '' || $rel === 'index.php' || basename($rel) === '.DS_Store') continue;
+			$relTargets[] = escapeshellarg($rel);
+		}
+		if (empty($relTargets)) { return false; }
+		$destTmp = $destZipPath . '.part';
+		$parent = dirname($destTmp);
+		if (!is_dir($parent)) { wp_mkdir_p($parent); }
+		// zip -r -9 -q <destTmp> <targets...> (-x で除外)
+		$exclude = [
+			'.DS_Store',
+			trim(str_replace(WP_CONTENT_DIR . '/', '', trailingslashit($parent)), '/').'/*',
+		];
+		$excludeArgs = '';
+		foreach ($exclude as $ex) {
+			$excludeArgs .= ' -x ' . escapeshellarg($ex);
+		}
+		$cmd = 'cd ' . escapeshellarg($dir) . ' && ' . escapeshellarg($zipBin) . ' -r -9 -q ' . escapeshellarg($destTmp) . ' ' . implode(' ', $relTargets) . $excludeArgs;
+		@exec($cmd . ' 2>&1', $o2, $c2);
+		if ((int)$c2 === 0 && file_exists($destTmp) && filesize($destTmp) > 0) {
+			if (@rename($destTmp, $destZipPath)) { return true; }
+			@unlink($destTmp);
+		}
+		return false;
 	}
 
 	/**
@@ -422,7 +466,7 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
 		// 単一セクション（見出しなし）
-		add_settings_section('sbwp_section_settings', '', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_settings', '設定', '__return_false', 'sbwp-db-backup');
 
 		// 最上部: 横並びチェックボックス（DB/ファイル）
 		add_settings_field('backup_toggles', 'バックアップ対象', [__CLASS__, 'field_backup_toggles'], 'sbwp-db-backup', 'sbwp_section_settings');
@@ -748,8 +792,6 @@ class Simple_Backup_for_WP_DB_Only {
 		?>
 		<div class="wrap">
 			<h1>Simple Backup for WP</h1>
-			<h2>設定</h2>
-			
 
 			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>

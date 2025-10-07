@@ -24,8 +24,6 @@ class Simple_Backup_for_WP_DB_Only {
 	const DEFAULT_DIR_SUFFIX = 'simple-backup-for-wp'; // wp-content直下にこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
-	const GZIP_LEVEL = 7; // 1-9（大きいほど高圧縮・低速）
-	const DUMP_READ_CHUNK_BYTES = 2097152; // 2MB
 	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
 	const DUMP_MAX_ALLOWED_PACKET = '256M'; // mysqldump用（空で無効化）
 
@@ -1046,80 +1044,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 		$final_path = $sql_path;
 		$compression = 'zip';
-		if ($compression === 'gzip') {
-			// 長時間処理に備えてタイムアウトと切断影響を無効化
-			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
-			if (function_exists('set_time_limit')) { @set_time_limit(0); }
-			// パイプでの高速圧縮（利用可能なら最優先）
-			$gz_fast_path = $base_path . $base_filename . '.sql.gz';
-			$pipe_ok = self::dump_database_with_pipe_to_gzip($gz_fast_path);
-			if ($pipe_ok === true && file_exists($gz_fast_path) && filesize($gz_fast_path) > 0) {
-				if (file_exists($sql_path)) { @unlink($sql_path); }
-				return $gz_fast_path;
-			}
-			$gz_path = $base_path . $base_filename . '.sql.gz';
-			$tmp_path = $gz_path . '.part';
-			$level = (int) apply_filters('sbwp_gzip_level', self::GZIP_LEVEL);
-			$level = max(1, min(9, $level));
-			$gz = gzopen($tmp_path, 'wb' . $level);
-			if (!$gz) {
-				@unlink($sql_path);
-				return new WP_Error('sbwp_gzip', 'GZipファイルを作成できませんでした');
-			}
-			$in = fopen($sql_path, 'rb');
-			if (!$in) {
-				gzclose($gz);
-				@unlink($sql_path);
-				@unlink($tmp_path);
-				return new WP_Error('sbwp_gzip_read', '一時SQLファイルを開けませんでした');
-			}
-			$chunk = (int) apply_filters('sbwp_dump_read_chunk', self::DUMP_READ_CHUNK_BYTES);
-			$chunk = max(64 * 1024, $chunk); // 最低64KB
-			// Speed logging (MB/s)
-			$speedLog = apply_filters('sbwp_log_speed', true) ? true : false;
-			$startT = microtime(true);
-			$lastT = $startT;
-			$totalBytes = 0;
-			$windowBytes = 0;
-			$interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
-			self::set_progress(1, '圧縮開始', false, null);
-			while (!feof($in)) {
-				$data = fread($in, $chunk);
-				if ($data === false) break;
-				gzwrite($gz, $data);
-				if ($speedLog) {
-					$len = strlen($data);
-					$totalBytes += $len;
-					$windowBytes += $len;
-					$now = microtime(true);
-					if ($now - $lastT >= $interval) {
-						$mbps = ($windowBytes / 1048576) / max(0.001, ($now - $lastT));
-						$error = sprintf('SBWP: gzip speed ~ %.2f MB/s (written %.1f MB)', $mbps, $totalBytes/1048576);
-						@error_log($error);
-						if ($sql_size > 0) {
-							$percent = min(99, (int) floor(($totalBytes / $sql_size) * 100));
-							self::set_progress($percent, '圧縮中', false, $mbps);
-						}
-						$lastT = $now;
-						$windowBytes = 0;
-					}
-				}
-			}
-			fclose($in);
-			gzclose($gz);
-			@unlink($sql_path);
-			if (!@rename($tmp_path, $gz_path)) {
-				@unlink($tmp_path);
-				return new WP_Error('sbwp_gzip_rename', '圧縮ファイルのリネームに失敗しました');
-			}
-			if ($speedLog) {
-				$elapsed = max(0.001, microtime(true) - $startT);
-				$avg = ($totalBytes/1048576) / $elapsed;
-				@error_log(sprintf('SBWP: gzip done avg %.2f MB/s, size %.1f MB, time %.2fs', $avg, $totalBytes/1048576, $elapsed));
-			}
-			self::set_progress(100, '完了', true, isset($avg)?$avg:null);
-			$final_path = $gz_path;
-		} elseif ($compression === 'zip') {
+		if ($compression === 'zip') {
 			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
 			if (function_exists('set_time_limit')) { @set_time_limit(0); }
 			if (!class_exists('ZipArchive')) {
@@ -1280,97 +1205,6 @@ class Simple_Backup_for_WP_DB_Only {
 		return true;
 	}
 
-	/**
-	 * パイプを使用してデータベースをGZip圧縮する
-	 *
-	 * @param string $gz_path 出力先GZipファイルパス
-	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
-	 */
-	protected static function dump_database_with_pipe_to_gzip($dest_gz_path) {
-		// execが使えない場合は不可
-		if (!function_exists('exec')) {
-			return false;
-		}
-		// 利用可能な圧縮コマンドを確認（pigz優先）
-		$compressor = null;
-		@exec('command -v pigz 2>/dev/null', $out1, $code1);
-		if ($code1 === 0 && !empty($out1[0])) {
-			$compressor = 'pigz';
-		} else {
-			$out1 = $code1 = null;
-			@exec('command -v gzip 2>/dev/null', $out2, $code2);
-			if ($code2 === 0 && !empty($out2[0])) {
-				$compressor = 'gzip';
-			}
-		}
-		if ($compressor === null) {
-			return false;
-		}
-		// mysqldump が使えるかを軽く確認
-		@exec('command -v mysqldump 2>/dev/null', $out3, $code3);
-		if ($code3 !== 0) {
-			return false;
-		}
-		// DB接続情報
-		$db_host = defined('DB_HOST') ? DB_HOST : '';
-		$db_name = defined('DB_NAME') ? DB_NAME : '';
-		$db_user = defined('DB_USER') ? DB_USER : '';
-		$db_pass = defined('DB_PASSWORD') ? DB_PASSWORD : '';
-		$host = $db_host;
-		$port = '';
-		if (strpos($db_host, ':') !== false) {
-			list($host_part, $port_part) = explode(':', $db_host, 2);
-			$host = $host_part;
-			$port = $port_part;
-		}
-		$parts = [];
-		$parts[] = 'mysqldump';
-		$parts[] = '-h' . escapeshellarg($host);
-		if ($port !== '') $parts[] = '-P' . escapeshellarg($port);
-		$parts[] = '-u' . escapeshellarg($db_user);
-		if ($db_pass !== '') $parts[] = '-p' . escapeshellarg($db_pass);
-		$parts[] = '--single-transaction';
-		$parts[] = '--quick';
-		$parts[] = '--hex-blob';
-		$parts[] = escapeshellarg($db_name);
-		$level = (int) apply_filters('sbwp_gzip_level', self::GZIP_LEVEL);
-		$level = max(1, min(9, $level));
-		$compress_cmd = $compressor . ' -' . (int) $level;
-		if ($compressor === 'pigz') {
-			// コア数検出（getconf優先、なければnproc）
-			$cores = 0;
-			@exec('getconf _NPROCESSORS_ONLN 2>/dev/null', $c1, $cc1);
-			if ($cc1 === 0 && !empty($c1[0]) && (int)$c1[0] > 0) {
-				$cores = (int) $c1[0];
-			} else {
-				@exec('nproc 2>/dev/null', $c2, $cc2);
-				if ($cc2 === 0 && !empty($c2[0]) && (int)$c2[0] > 0) {
-					$cores = (int) $c2[0];
-				}
-			}
-			if ($cores > 0) {
-				$compress_cmd .= ' -p ' . (int) $cores;
-			}
-		}
-		$tmp = $dest_gz_path . '.part';
-		$cmd = implode(' ', $parts) . ' | ' . $compress_cmd . ' > ' . escapeshellarg($tmp);
-		if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
-		if (function_exists('set_time_limit')) { @set_time_limit(0); }
-		@exec($cmd . ' 2>&1', $out, $code);
-		if ((int) $code === 0) {
-			if (@rename($tmp, $dest_gz_path)) {
-				if (apply_filters('sbwp_log_speed', true)) {
-					$bytes = @filesize($dest_gz_path);
-					@error_log(sprintf('SBWP: pipe gzip done size %.1f MB', $bytes/1048576));
-				}
-				return true;
-			}
-			@unlink($tmp);
-			return false;
-		}
-		@unlink($tmp);
-		return false;
-	}
 
 	/**
 	 * 管理画面に通知メッセージを表示する
@@ -1432,7 +1266,6 @@ class Simple_Backup_for_WP_DB_Only {
 		// 複数のパターンでファイルを検索
 		$files = [];
 		$files = array_merge($files, glob($backup_dir . '/*.sql'));
-		$files = array_merge($files, glob($backup_dir . '/*.sql.gz'));
 		$files = array_merge($files, glob($backup_dir . '/*.zip'));
 		
 		if (empty($files)) {
@@ -1568,8 +1401,6 @@ class Simple_Backup_for_WP_DB_Only {
 		switch ($extension) {
 			case 'sql':
 				return 'application/sql';
-			case 'gz':
-				return 'application/gzip';
 			case 'zip':
 				return 'application/zip';
 			default:
@@ -1679,7 +1510,7 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		
 		// 許可された拡張子のみ
-		$allowed_extensions = ['.sql.gz', '.zip'];
+		$allowed_extensions = ['.zip'];
 		$has_valid_extension = false;
 		foreach ($allowed_extensions as $ext) {
 			if (substr($filename, -strlen($ext)) === $ext) {

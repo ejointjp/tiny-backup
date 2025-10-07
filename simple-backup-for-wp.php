@@ -45,9 +45,8 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
 		add_action('wp_ajax_sbwp_progress', [__CLASS__, 'ajax_progress']);
 		add_action('wp_ajax_sbwp_start_backup', [__CLASS__, 'ajax_start_backup']);
-		// Files backup (wp-content) UI/handlers
+		// Files list endpoint for selection UI
 		add_action('wp_ajax_sbwp_list_wpcontent', [__CLASS__, 'ajax_list_wpcontent']);
-		add_action('wp_ajax_sbwp_create_file_backup', [__CLASS__, 'ajax_create_file_backup']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
@@ -60,7 +59,25 @@ class Simple_Backup_for_WP_DB_Only {
 			wp_send_json_error(['message' => 'bad_nonce'], 403);
 		}
 		self::set_progress(1, 'バックアップ開始', false, null);
-		$result = self::perform_backup();
+		// 設定に応じてDB/ファイルのバックアップを実行
+		$opts = self::get_options();
+		$last_result_path = '';
+		$error = null;
+		if (!empty($opts['backup_db'])) {
+			$res = self::perform_backup();
+			if (is_wp_error($res)) { $error = $res; }
+			else { $last_result_path = $res; }
+		}
+		if (!empty($opts['backup_files'])) {
+			// ユーザーが選択した項目があればそれを優先、なければ自動スキャン
+			$selected = isset($_POST['sbwp_selected_items']) ? (array) $_POST['sbwp_selected_items'] : [];
+			$selected = array_map(function($p){ return ltrim((string) wp_unslash($p), '/'); }, $selected);
+			$selected = array_values(array_filter(array_unique($selected), function($p){ return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; }));
+			$fres = empty($selected) ? self::perform_files_backup_auto() : self::perform_files_backup_selected($selected);
+			if (is_wp_error($fres)) { $error = $error ?: $fres; }
+			else { $last_result_path = $fres; }
+		}
+		$result = $error ? $error : ($last_result_path ?: '');
 		if (is_wp_error($result)) {
 			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'error', 'text' => 'バックアップ失敗: ' . $result->get_error_message()], 60);
 			self::set_progress(100, 'エラー: ' . $result->get_error_message(), true, null);
@@ -153,27 +170,21 @@ class Simple_Backup_for_WP_DB_Only {
 	 * 選択された項目（wp-content配下のファイル/フォルダ）をZIPに固めて保存（AJAX）
 	 */
 	public static function ajax_create_file_backup() {
-		if (!current_user_can('manage_options')) {
-			wp_send_json_error(['message' => 'forbidden'], 403);
-		}
-		$nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
-		if (!wp_verify_nonce($nonce, 'sbwp_files_ops')) {
-			wp_send_json_error(['message' => 'bad_nonce'], 403);
-		}
-		$items = isset($_POST['items']) ? (array) $_POST['items'] : [];
-		$items = array_map(function($p){ return ltrim((string) wp_unslash($p), '/'); }, $items);
-		$items = array_values(array_filter(array_unique($items), function($p){ return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; }));
-		if (empty($items)) {
-			wp_send_json_error(['message' => 'no_items']);
-		}
+		wp_send_json_error(['message' => 'endpoint_removed'], 410);
+	}
+
+	/**
+	 * 設定に従い、wp-content直下のファイル/フォルダ + その直下フォルダのみを自動ZIP
+	 */
+	private static function perform_files_backup_auto() {
 		$opts = self::get_options();
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		$ensure = self::ensure_directory($backup_dir);
 		if (is_wp_error($ensure)) {
-			wp_send_json_error(['message' => $ensure->get_error_message()]);
+			return $ensure;
 		}
 		if (!class_exists('ZipArchive')) {
-			wp_send_json_error(['message' => 'ZipArchive not available']);
+			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
 		$zipBase = self::replace_template_vars('{db}-{date}-files');
@@ -181,7 +192,69 @@ class Simple_Backup_for_WP_DB_Only {
 		$tmp = $zipPath . '.part';
 		$zip = new ZipArchive();
 		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-			wp_send_json_error(['message' => 'zip_open_failed']);
+			return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
+		}
+		$addedAny = false;
+		$dh = @opendir($base);
+		if ($dh) {
+			while (($entry = readdir($dh)) !== false) {
+				if ($entry === '.' || $entry === '..') continue;
+				if ($entry === '.DS_Store') continue;
+				if ($entry === 'index.php') continue;
+				if ($entry === basename(self::DEFAULT_DIR_SUFFIX)) continue; // 保存先配下は除外
+				$abs = $base . $entry;
+				$realBase = realpath($base);
+				$realAbs = realpath($abs);
+				if ($realAbs === false) continue;
+				$realBackupDir = realpath($backup_dir);
+				if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) continue;
+				if (is_file($realAbs)) {
+					self::zip_add_single_file($zip, $realAbs, $base, $addedAny);
+				} elseif (is_dir($realAbs)) {
+					// 第一階層の直下フォルダは自身も選択可能に（空フォルダでも、その中の第二階層フォルダがあれば追加される）
+					// 第二階層はフォルダのみ追加
+					$iter = @opendir($realAbs);
+					if ($iter) {
+						while (($e2 = readdir($iter)) !== false) {
+							if ($e2 === '.' || $e2 === '..') continue;
+							if ($e2 === '.DS_Store') continue;
+							$abs2 = $realAbs . DIRECTORY_SEPARATOR . $e2;
+							if (is_dir($abs2)) {
+								self::zip_add_directory_recursive($zip, $abs2, $base, $addedAny);
+							}
+						}
+						closedir($iter);
+					}
+				}
+			}
+			closedir($dh);
+		}
+		$zip->close();
+		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
+		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
+		return $zipPath;
+	}
+
+	/**
+	 * 選択項目に基づくファイルバックアップ
+	 */
+	private static function perform_files_backup_selected(array $items) {
+		$opts = self::get_options();
+		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+		$ensure = self::ensure_directory($backup_dir);
+		if (is_wp_error($ensure)) {
+			return $ensure;
+		}
+		if (!class_exists('ZipArchive')) {
+			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
+		}
+		$base = trailingslashit(WP_CONTENT_DIR);
+		$zipBase = self::replace_template_vars('{db}-{date}-files');
+		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
+		$tmp = $zipPath . '.part';
+		$zip = new ZipArchive();
+		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+			return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 		}
 		$addedAny = false;
 		foreach ($items as $rel) {
@@ -189,20 +262,18 @@ class Simple_Backup_for_WP_DB_Only {
 			$realBase = realpath($base);
 			$realAbs = realpath($abs);
 			if ($realAbs === false) continue;
-			if ($realBase && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBase)) !== 0) continue; // サンドボックス逸脱防止
-			// 保存先ディレクトリ配下は除外（バックアップ→自身への再帰）
 			$realBackupDir = realpath($backup_dir);
 			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) continue;
-			if (is_dir($realAbs)) {
-				self::zip_add_directory_recursive($zip, $realAbs, $base, $addedAny);
-			} elseif (is_file($realAbs)) {
+			if (is_file($realAbs)) {
 				self::zip_add_single_file($zip, $realAbs, $base, $addedAny);
+			} elseif (is_dir($realAbs)) {
+				self::zip_add_directory_recursive($zip, $realAbs, $base, $addedAny);
 			}
 		}
 		$zip->close();
-		if (!$addedAny) { @unlink($tmp); wp_send_json_error(['message' => 'nothing_added']); }
-		if (!@rename($tmp, $zipPath)) { @unlink($tmp); wp_send_json_error(['message' => 'zip_finalize_failed']); }
-		wp_send_json_success(['path' => $zipPath, 'basename' => basename($zipPath)]);
+		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
+		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
+		return $zipPath;
 	}
 
 	/**
@@ -258,6 +329,8 @@ class Simple_Backup_for_WP_DB_Only {
 			'filename_template' => self::DEFAULT_FILENAME_TEMPLATE,
 			'compression' => self::DEFAULT_COMPRESSION,
 			'target_dir' => self::DEFAULT_DIR_SUFFIX,
+			'backup_db' => 1,
+			'backup_files' => 1,
 		];
 	}
 
@@ -304,10 +377,15 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
 		add_settings_section('sbwp_main', '設定', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_db', 'データベース', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_files', 'ファイル', '__return_false', 'sbwp-db-backup');
 
 		add_settings_field('filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_filename_template'], 'sbwp-db-backup', 'sbwp_main');
 		add_settings_field('compression', '圧縮形式', [__CLASS__, 'field_compression'], 'sbwp-db-backup', 'sbwp_main');
 		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_main');
+
+		add_settings_field('backup_db', 'データベースをバックアップ', [__CLASS__, 'field_backup_db_enabled'], 'sbwp-db-backup', 'sbwp_section_db');
+		add_settings_field('backup_files', 'ファイルをバックアップ', [__CLASS__, 'field_backup_files_enabled'], 'sbwp-db-backup', 'sbwp_section_files');
 	}
 
 	/**
@@ -330,7 +408,36 @@ class Simple_Backup_for_WP_DB_Only {
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
 		$rel = ltrim($rel, '/');
 		$output['target_dir'] = ($rel !== '') ? $rel : self::DEFAULT_DIR_SUFFIX;
+		// backup switches (checkboxes)
+		$output['backup_db'] = !empty($input['backup_db']) ? 1 : 0;
+		$output['backup_files'] = !empty($input['backup_files']) ? 1 : 0;
 		return $output;
+	}
+
+	/**
+	 * データベースバックアップの有効/無効チェックボックス
+	 */
+	public static function field_backup_db_enabled() {
+		$opts = self::get_options();
+		$checked = !empty($opts['backup_db']);
+		?>
+		<label>
+			<input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($checked, true); ?> /> データベースをバックアップ
+		</label>
+		<?php
+	}
+
+	/**
+	 * ファイルバックアップの有効/無効チェックボックス
+	 */
+	public static function field_backup_files_enabled() {
+		$opts = self::get_options();
+		$checked = !empty($opts['backup_files']);
+		?>
+		<label>
+			<input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($checked, true); ?> /> ファイルをバックアップ
+		</label>
+		<?php
 	}
 
 	/**
@@ -415,7 +522,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 		?>
 		<div class="wrap">
-			<h1>データベースバックアップ</h1>
+			<h1>Simple Backup for WP</h1>
 			
 
 			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
@@ -518,29 +625,24 @@ class Simple_Backup_for_WP_DB_Only {
 			})();
 			</script>
 
-			<hr style="margin-block: 2rem;" />
-
-			<h2>ファイルバックアップ（wp-content 配下を選択してZIP保存）</h2>
+			<h2>ファイルバックアップの対象選択（wp-content 2階層まで）</h2>
 			<?php $sbwp_files_nonce = wp_create_nonce('sbwp_files_ops'); ?>
 			<div id="sbwp-files-ui" style="margin-top:1em; display:flex; gap:16px; align-items:flex-start;">
 				<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
 					<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
 				</div>
 				<div style="min-width:260px;">
-					<button id="sbwp-files-zip-btn" class="button button-primary" disabled>選択をZIP保存</button>
-					<div id="sbwp-files-status" style="margin-top:8px; color:#555;"></div>
-					<p class="description" style="margin-top:10px;">
-						・フォルダはクリックで展開します。<br/>
-						・複数選択可。選択したファイル/フォルダを1つのZIPに保存します。
+					<p class="description" style="margin-top:0;">
+						・チェックは保存されません。「今すぐバックアップ」クリック時に反映されます。<br/>
+						・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
 					</p>
 				</div>
 			</div>
 			<script>
 			(function(){
 				var treeEl = document.getElementById('sbwp-files-tree');
-				var zipBtn = document.getElementById('sbwp-files-zip-btn');
-				var statusEl = document.getElementById('sbwp-files-status');
 				var selected = new Set();
+				var formBackup = document.getElementById('sbwp-backup-form');
 
 				function apiList(path){
 					var fd = new FormData();
@@ -556,7 +658,7 @@ class Simple_Backup_for_WP_DB_Only {
 					li.style.margin = '2px 0';
 					var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
 					cb.checked = selected.has(item.rel);
-					cb.addEventListener('change', function(){ if (cb.checked) selected.add(item.rel); else selected.delete(item.rel); updateBtn(); });
+					cb.addEventListener('change', function(){ if (cb.checked) selected.add(item.rel); else selected.delete(item.rel); });
 					var label = document.createElement('label'); label.style.marginLeft='6px'; label.style.cursor='pointer';
 					label.textContent = item.name + (item.type==='dir'?'/' :'');
 					li.appendChild(cb);
@@ -570,7 +672,6 @@ class Simple_Backup_for_WP_DB_Only {
 					ulRoot.style.listStyle='none'; ulRoot.style.margin='0'; ulRoot.style.padding='0';
 					rootItems.forEach(function(it){
 						var li = makeItemLi(it);
-						// 第二階層: ルートがディレクトリなら配下のディレクトリのみ表示
 						if (it.type === 'dir') {
 							apiList(it.rel).then(function(j){
 								if (!j || !j.success) return;
@@ -588,30 +689,22 @@ class Simple_Backup_for_WP_DB_Only {
 					treeEl.appendChild(ulRoot);
 				}
 
-				function updateBtn(){
-					zipBtn.disabled = selected.size === 0;
+				// 「今すぐバックアップ」送信時に選択内容をhiddenで付与
+				if (formBackup) {
+					formBackup.addEventListener('submit', function(){
+						// 既存hiddenクリア
+						Array.from(formBackup.querySelectorAll('input[name="sbwp_selected_items[]"]')).forEach(function(n){ n.remove(); });
+						selected.forEach(function(rel){
+							var h = document.createElement('input');
+							h.type = 'hidden';
+							h.name = 'sbwp_selected_items[]';
+							h.value = rel;
+							formBackup.appendChild(h);
+						});
+					});
 				}
 
-				zipBtn.addEventListener('click', function(){
-					zipBtn.disabled = true; statusEl.textContent = '作成中...';
-					var fd = new FormData();
-					fd.append('action','sbwp_create_file_backup');
-					fd.append('nonce','<?php echo esc_js($sbwp_files_nonce); ?>');
-					Array.from(selected).forEach(function(rel){ fd.append('items[]', rel); });
-					fetch(ajaxurl, { method:'POST', body: fd, credentials:'same-origin' })
-						.then(function(r){ return r.json(); })
-						.then(function(j){
-							if (j && j.success && j.data && j.data.path) {
-								statusEl.textContent = '完了: ' + j.data.basename;
-								setTimeout(function(){ window.location.reload(); }, 1000);
-							} else {
-								statusEl.textContent = '失敗しました'; zipBtn.disabled = false;
-							}
-						})
-						.catch(function(){ statusEl.textContent = 'エラーが発生しました'; zipBtn.disabled = false; });
-				});
-
-				apiList('').then(function(j){ if (j && j.success) { renderTwoLevel(j.data.items||[]); updateBtn(); } });
+				apiList('').then(function(j){ if (j && j.success) { renderTwoLevel(j.data.items||[]); } });
 			})();
 			</script>
 
@@ -647,8 +740,9 @@ class Simple_Backup_for_WP_DB_Only {
 			// 使用したダンプ方法を取得してメッセージに含める
 			$dump_method = get_transient('sbwp_last_dump_method');
 			$method_text = $dump_method ? " ({$dump_method})" : '';
+			$label = is_string($result) && substr($result, -4) === '.zip' ? 'ファイルバックアップ完了' : 'バックアップ完了';
 			// フラッシュ通知（ユーザー別）
-			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'バックアップ完了: ' . $result . $method_text], 60);
+			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => $label . ': ' . $result . $method_text], 60);
 		}
 		wp_safe_redirect($redirect);
 		exit;

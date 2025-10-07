@@ -378,16 +378,10 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		$addedAny = false;
 		// 親指定があれば子重複を除去（親配下すべて含める仕様）
+		// 注意：この処理は既に optimize_targets_by_parent で最適化済みだが、
+		// 互換性のため残しておく（二重チェック）
 		$items = array_values(array_unique($items));
-		sort($items);
-		$compressed = [];
-		foreach ($items as $rel) {
-			$covered = false;
-			foreach ($compressed as $baseRel) {
-				if ($rel !== $baseRel && strpos($rel, $baseRel . '/') === 0) { $covered = true; break; }
-			}
-			if (!$covered) $compressed[] = $rel;
-		}
+		$compressed = self::optimize_targets_by_parent($items, $base);
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
 		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
 		if ($cliOk === true) {
@@ -456,7 +450,10 @@ class Simple_Backup_for_WP_DB_Only {
 		$zipBin = trim((string)$out[0]);
 		$dir = WP_CONTENT_DIR;
 		$relTargets = [];
-		foreach ($targets as $rel) {
+		// 親優先最適化を適用
+		$optimized_targets = self::optimize_targets_by_parent($targets, $dir);
+		
+		foreach ($optimized_targets as $rel) {
 			$rel = ltrim((string)$rel, '/');
 			if ($rel === '') continue;
 			$full_path = $dir . '/' . $rel;
@@ -485,14 +482,17 @@ class Simple_Backup_for_WP_DB_Only {
 
 	/**
 	 * 選択されたターゲット（ファイル/フォルダ）配下のファイルを走査し、コールバックに渡す
-	 * 大規模ディレクトリ対応：安定ソート・逐次処理・メモリ節約
+	 * 大規模ディレクトリ対応：安定ソート・逐次処理・メモリ節約・親優先最適化
 	 */
 	private static function iterate_files_in_targets(array $targets, $baseRoot, $backup_dir, callable $onFile) {
 		$realBackupDir = realpath($backup_dir);
 		$realBase = realpath($baseRoot);
 		$batch_size = (int) apply_filters('sbwp_file_batch_size', self::FILE_BATCH_SIZE); // バッチサイズ（フィルタ対応）
 		
-		foreach ($targets as $rel) {
+		// 親優先ロジックに基づく最適化：重複する子パスを除去
+		$optimized_targets = self::optimize_targets_by_parent($targets, $baseRoot);
+		
+		foreach ($optimized_targets as $rel) {
 			$abs = $baseRoot . $rel;
 			$realAbs = realpath($abs);
 			if ($realAbs === false) { continue; }
@@ -513,6 +513,55 @@ class Simple_Backup_for_WP_DB_Only {
 				self::iterate_directory_optimized($realAbs, $realBase, $onFile, $batch_size);
 			}
 		}
+	}
+
+	/**
+	 * 親優先ロジックに基づいてターゲットを最適化
+	 * 親ディレクトリが選択されている場合、その子は不要
+	 */
+	private static function optimize_targets_by_parent(array $targets, $baseRoot) {
+		$optimized = [];
+		$processed = [];
+		
+		// パスを正規化してソート
+		$normalized_targets = array_map(function($rel) {
+			return ltrim(str_replace('\\', '/', $rel), '/');
+		}, $targets);
+		
+		// 長いパスから短いパスへソート（親が先に処理されるように）
+		usort($normalized_targets, function($a, $b) {
+			$len_a = strlen($a);
+			$len_b = strlen($b);
+			if ($len_a === $len_b) {
+				return strcmp($a, $b);
+			}
+			return $len_b - $len_a; // 長いパス（子）を先に
+		});
+		
+		foreach ($normalized_targets as $rel) {
+			$is_covered = false;
+			
+			// 既に処理済みのパス（親）に含まれているかチェック
+			foreach ($processed as $parent) {
+				if ($rel !== $parent && strpos($rel, $parent . '/') === 0) {
+					$is_covered = true;
+					break;
+				}
+			}
+			
+			if (!$is_covered) {
+				$optimized[] = $rel;
+				$processed[] = $rel;
+			}
+		}
+		
+		// 最適化結果をログ出力
+		if (count($targets) !== count($optimized) && apply_filters('sbwp_log_optimization', true)) {
+			@error_log(sprintf('SBWP: Target optimization: %d -> %d items (removed %d redundant child paths)', 
+				count($targets), count($optimized), count($targets) - count($optimized)));
+		}
+		
+		return $optimized;
 	}
 
 	/**

@@ -569,7 +569,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return filemtime($b) - filemtime($a);
 		});
 
-		echo '<table class="wp-list-table widefat fixed striped">';
+		echo '<table class="wp-list-table widefat striped" style="width:100%; table-layout:auto;">';
 		echo '<thead><tr>';
 		echo '<th>ファイル名</th>';
 		echo '<th>更新日時</th>';
@@ -598,7 +598,7 @@ class Simple_Backup_for_WP_DB_Only {
 			echo '<td>' . esc_html($filetime) . '</td>';
 			echo '<td>' . esc_html($filesize) . '</td>';
 			echo '<td><a href="' . esc_url($download_url) . '" class="button button-small">ダウンロード</a></td>';
-			echo '<td><a href="' . esc_url($delete_url) . '" class="button button-small button-secondary" onclick="return confirm(\'このファイルを削除しますか？\');">削除</a></td>';
+			echo '<td><a href="' . esc_url($delete_url) . '" class="button button-small button-link-delete" style="border-color:#d63638;color:#d63638;" onclick="return confirm(\'このファイルを削除しますか？\');">削除</a></td>';
 			echo '</tr>';
 		}
 

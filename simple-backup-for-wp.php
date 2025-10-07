@@ -254,6 +254,37 @@ class Simple_Backup_for_WP_DB_Only {
 		set_transient('sbwp_progress_' . get_current_user_id(), $payload, 300);
 	}
 
+	/**
+	 * 処理メトリクスをログ出力（フィルタで有効/無効を制御可能）
+	 */
+	private static function log_metrics($scope, $bytes, $filesCount, $elapsedSec, array $extra = []) {
+		if (!apply_filters('sbwp_log_metrics', true)) {
+			return;
+		}
+		$scope = (string) $scope;
+		$bytes = (float) $bytes;
+		$filesCount = (int) $filesCount;
+		$elapsedSec = (float) max(0.0, $elapsedSec);
+		$avgMbps = $elapsedSec > 0 ? ($bytes / 1048576) / $elapsedSec : 0.0;
+		$extraStr = '';
+		if (!empty($extra)) {
+			$kv = [];
+			foreach ($extra as $k => $v) {
+				$kv[] = $k . '=' . $v;
+			}
+			$extraStr = ' ' . implode(' ', $kv);
+		}
+		@error_log(sprintf(
+			'SBWP(metrics:%s): size=%.1fMB files=%d time=%.2fs avg=%.2fMB/s%s',
+			$scope,
+			$bytes / 1048576,
+			$filesCount,
+			$elapsedSec,
+			$avgMbps,
+			$extraStr
+		));
+	}
+
 	public static function ajax_progress() {
 		if (!current_user_can('manage_options')) {
 			wp_send_json_error('forbidden');
@@ -429,12 +460,11 @@ class Simple_Backup_for_WP_DB_Only {
 		$zip->close();
 		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
 		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
-		// 完了ログ
-		if (apply_filters('sbwp_log_speed', true)) {
-			$elapsed = max(0.001, microtime(true) - $startT);
-			$avg = ($writtenBytes/1048576) / $elapsed;
-			@error_log(sprintf('SBWP(files): done avg %.2f MB/s, size %.1f MB, files %d in %.2fs', $avg, $writtenBytes/1048576, $doneFiles, $elapsed));
-		}
+		// 完了メトリクス
+		$elapsed = max(0.001, microtime(true) - $startT);
+		self::log_metrics('files', (float)$writtenBytes, (int)$doneFiles, (float)$elapsed, [
+			'method' => 'php-zip'
+		]);
 		self::set_progress(100, 'ファイル圧縮完了', true, isset($avg)?$avg:null);
 		return $zipPath;
 	}
@@ -1355,12 +1385,9 @@ class Simple_Backup_for_WP_DB_Only {
 				@unlink($tmp_path);
 				return new WP_Error('sbwp_zip_rename', 'ZIPファイルのリネームに失敗しました');
 			}
-			if (apply_filters('sbwp_log_speed', true)) {
-				$bytes = @filesize($zip_path);
-				$elapsed = max(0.001, microtime(true) - $zStart);
-				$avg = ($bytes/1048576) / $elapsed;
-				@error_log(sprintf('SBWP: zip done avg %.2f MB/s, size %.1f MB, time %.2fs', $avg, $bytes/1048576, $elapsed));
-			}
+			$bytes = @filesize($zip_path);
+			$elapsed = max(0.001, microtime(true) - $zStart);
+			self::log_metrics('db-zip', (float)$bytes, 1, (float)$elapsed, [ 'method' => 'php-zip' ]);
 			$final_path = $zip_path;
 		}
 

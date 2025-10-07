@@ -25,8 +25,9 @@ class Simple_Backup_for_WP_DB_Only {
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
 	const GZIP_LEVEL = 7; // 1-9（大きいほど高圧縮・低速）
-	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
 	const DUMP_READ_CHUNK_BYTES = 2097152; // 2MB
+	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
+	const DUMP_MAX_ALLOWED_PACKET = '256M'; // mysqldump用（空で無効化）
 
 	/**
 	 * プラグインを初期化し、必要なフックを登録する
@@ -568,6 +569,10 @@ class Simple_Backup_for_WP_DB_Only {
 		$parts[] = '--single-transaction';
 		$parts[] = '--quick';
 		$parts[] = '--hex-blob';
+		$maxpkt = apply_filters('sbwp_dump_max_allowed_packet', self::DUMP_MAX_ALLOWED_PACKET);
+		if (is_string($maxpkt) && $maxpkt !== '') {
+			$parts[] = '--max-allowed-packet=' . escapeshellarg($maxpkt);
+		}
 		$parts[] = escapeshellarg($db_name);
 		$command = implode(' ', $parts) . ' > ' . escapeshellarg($sql_path);
 

@@ -28,6 +28,57 @@ class Simple_Backup_for_WP_DB_Only {
 	const DUMP_MAX_ALLOWED_PACKET = '256M'; // mysqldump用（空で無効化）
 
 	/**
+	 * 圧縮レベルを取得（フィルタ対応）
+	 */
+	private static function get_zip_level() {
+		return (int) apply_filters('sbwp_zip_level', self::ZIP_LEVEL);
+	}
+
+	/**
+	 * ファイル除外ルールを取得（フィルタ対応）
+	 */
+	private static function get_exclude_patterns() {
+		$patterns = [
+			'.DS_Store',
+			'index.php', // wp-content/index.php
+		];
+		return apply_filters('sbwp_exclude_patterns', $patterns);
+	}
+
+	/**
+	 * ファイルが除外対象かチェック
+	 */
+	private static function should_exclude_file($file_path, $base_root = null) {
+		$patterns = self::get_exclude_patterns();
+		$filename = basename($file_path);
+		
+		// ファイル名パターンチェック
+		foreach ($patterns as $pattern) {
+			if ($filename === $pattern) {
+				return true;
+			}
+		}
+		
+		// wp-content/index.php の特別チェック
+		if ($base_root && $filename === 'index.php') {
+			$rel_path = ltrim(str_replace('\\', '/', substr($file_path, strlen($base_root))), '/');
+			if ($rel_path === 'index.php') {
+				return true;
+			}
+		}
+		
+		// バックアップディレクトリ除外
+		$opts = self::get_options();
+		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+		$real_backup_dir = realpath($backup_dir);
+		if ($real_backup_dir && strpos(wp_normalize_path($file_path), wp_normalize_path($real_backup_dir)) === 0) {
+			return true;
+		}
+		
+		return false;
+	}
+
+	/**
 	 * プラグインを初期化し、必要なフックを登録する
 	 *
 	 * @return void
@@ -172,13 +223,9 @@ class Simple_Backup_for_WP_DB_Only {
 		if ($dh) {
 			while (($entry = readdir($dh)) !== false) {
 				if ($entry === '.' || $entry === '..') continue;
-				// Exclude macOS metadata files
-				if ($entry === '.DS_Store') continue;
-				// Exclude wp-content/index.php from listing
-				if ($entry === 'index.php') {
-					$atRoot = (wp_normalize_path($target) === wp_normalize_path($base));
-					if ($atRoot) continue;
-				}
+				// 除外チェック
+				$full_path = $target . DIRECTORY_SEPARATOR . $entry;
+				if (self::should_exclude_file($full_path, $base)) continue;
 				if ($entry === basename(self::DEFAULT_DIR_SUFFIX)) continue; // 自プラグイン既定保存先はツリーから除外
 				$full = $target . DIRECTORY_SEPARATOR . $entry;
 				$type = is_dir($full) ? 'dir' : 'file';
@@ -304,7 +351,9 @@ class Simple_Backup_for_WP_DB_Only {
 		$relTargets = [];
 		foreach ($targets as $rel) {
 			$rel = ltrim((string)$rel, '/');
-			if ($rel === '' || $rel === 'index.php' || basename($rel) === '.DS_Store') continue;
+			if ($rel === '') continue;
+			$full_path = $dir . '/' . $rel;
+			if (self::should_exclude_file($full_path, $dir)) continue;
 			$relTargets[] = escapeshellarg($rel);
 		}
 		if (empty($relTargets)) { return false; }
@@ -312,10 +361,8 @@ class Simple_Backup_for_WP_DB_Only {
 		$parent = dirname($destTmp);
 		if (!is_dir($parent)) { wp_mkdir_p($parent); }
 		// zip -r -9 -q <destTmp> <targets...> (-x で除外)
-		$exclude = [
-			'.DS_Store',
-			trim(str_replace(WP_CONTENT_DIR . '/', '', trailingslashit($parent)), '/').'/*',
-		];
+		$exclude = self::get_exclude_patterns();
+		$exclude[] = trim(str_replace(WP_CONTENT_DIR . '/', '', trailingslashit($parent)), '/').'/*';
 		$excludeArgs = '';
 		foreach ($exclude as $ex) {
 			$excludeArgs .= ' -x ' . escapeshellarg($ex);
@@ -341,9 +388,7 @@ class Simple_Backup_for_WP_DB_Only {
 			if ($realAbs === false) { continue; }
 			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
 			if (is_file($realAbs)) {
-				// 除外
-				$relPath = ltrim(str_replace('\\', '/', substr($realAbs, strlen((string)$realBase))), '/');
-				if ($relPath === 'index.php' || basename($relPath) === '.DS_Store') { continue; }
+				if (self::should_exclude_file($realAbs, $realBase)) { continue; }
 				$onFile($realAbs);
 			} elseif (is_dir($realAbs)) {
 				$it = new RecursiveIteratorIterator(
@@ -353,9 +398,7 @@ class Simple_Backup_for_WP_DB_Only {
 				foreach ($it as $path => $info) {
 					$rf = realpath($path);
 					if ($rf === false || is_dir($rf)) { continue; }
-					$relPath = ltrim(str_replace('\\', '/', substr($rf, strlen((string)$realBase))), '/');
-					if ($relPath === 'index.php' || basename($relPath) === '.DS_Store') { continue; }
-					if ($realBackupDir && strpos(wp_normalize_path($rf), wp_normalize_path($realBackupDir)) === 0) { continue; }
+					if (self::should_exclude_file($rf, $realBase)) { continue; }
 					$onFile($rf);
 				}
 			}
@@ -388,20 +431,11 @@ class Simple_Backup_for_WP_DB_Only {
 		$realBase = realpath($baseRoot);
 		$realFile = realpath($absFile);
 		if (!$realBase || !$realFile) return;
-		// ルートからの相対パス
+		// 除外チェック
+		if (self::should_exclude_file($realFile, $realBase)) return;
 		$rel = ltrim(str_replace('\\', '/', substr($realFile, strlen($realBase))), '/');
-		// Exclude wp-content/index.php explicitly
-		if ($rel === 'index.php') return;
-		// Exclude macOS metadata
-		if (basename($rel) === '.DS_Store') return;
-		// セキュリティ: バックアップ保存先配下はZip対象外
-		$opts = self::get_options();
-		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-		$realBackupDir = realpath($backup_dir);
-		if ($realBackupDir && strpos(wp_normalize_path($realFile), wp_normalize_path($realBackupDir)) === 0) return;
 		$zip->addFile($realFile, $rel);
-		$level = (int) apply_filters('sbwp_zip_level', self::ZIP_LEVEL);
-		$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, $level);
+		$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, self::get_zip_level());
 		$addedAny = true;
 	}
 
@@ -1060,7 +1094,7 @@ class Simple_Backup_for_WP_DB_Only {
 				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 			}
 			$zip->addFile($sql_path, basename($sql_path));
-			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, (int) apply_filters('sbwp_zip_level', self::ZIP_LEVEL));
+			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, self::get_zip_level());
 			$zip->close();
 			@unlink($sql_path);
 			if (!@rename($tmp_path, $zip_path)) {

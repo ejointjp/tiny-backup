@@ -48,7 +48,7 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	/**
-	 * ファイルが除外対象かチェック
+	 * ファイルが除外対象かチェック（堅牢化版）
 	 */
 	private static function should_exclude_file($file_path, $base_root = null) {
 		$patterns = self::get_exclude_patterns();
@@ -69,15 +69,84 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 		}
 		
-		// バックアップディレクトリ除外
+		// バックアップディレクトリ除外（自己再帰防止強化）
 		$opts = self::get_options();
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		$real_backup_dir = realpath($backup_dir);
-		if ($real_backup_dir && strpos(wp_normalize_path($file_path), wp_normalize_path($real_backup_dir)) === 0) {
-			return true;
+		$real_file_path = realpath($file_path);
+		
+		if ($real_backup_dir && $real_file_path) {
+			// 正規化されたパスで比較（より安全）
+			$normalized_backup = wp_normalize_path($real_backup_dir);
+			$normalized_file = wp_normalize_path($real_file_path);
+			
+			if (strpos($normalized_file, $normalized_backup) === 0) {
+				return true;
+			}
 		}
 		
 		return false;
+	}
+
+	/**
+	 * シンボリックリンクの循環参照をチェック
+	 */
+	private static function is_symlink_cycle($path, $visited = []) {
+		if (!is_link($path)) {
+			return false;
+		}
+		
+		$real_path = realpath($path);
+		if ($real_path === false) {
+			return false; // 破損リンク
+		}
+		
+		// 既に訪問済みのパスかチェック
+		if (in_array($real_path, $visited, true)) {
+			return true; // 循環参照発見
+		}
+		
+		$visited[] = $real_path;
+		
+		// ディレクトリの場合、さらに深くチェック
+		if (is_dir($real_path)) {
+			$iterator = new RecursiveIteratorIterator(
+				new RecursiveDirectoryIterator($real_path, FilesystemIterator::SKIP_DOTS),
+				RecursiveIteratorIterator::SELF_FIRST
+			);
+			
+			foreach ($iterator as $item) {
+				if (is_link($item)) {
+					if (self::is_symlink_cycle($item, $visited)) {
+						return true;
+					}
+				}
+			}
+		}
+		
+		return false;
+	}
+
+	/**
+	 * ファイルアクセス権限をチェック
+	 */
+	private static function can_access_file($file_path) {
+		// ファイル存在チェック
+		if (!file_exists($file_path)) {
+			return false;
+		}
+		
+		// 読み取り権限チェック
+		if (!is_readable($file_path)) {
+			return false;
+		}
+		
+		// シンボリックリンクの循環参照チェック
+		if (self::is_symlink_cycle($file_path)) {
+			return false;
+		}
+		
+		return true;
 	}
 
 	/**
@@ -431,8 +500,16 @@ class Simple_Backup_for_WP_DB_Only {
 			
 			if (is_file($realAbs)) {
 				if (self::should_exclude_file($realAbs, $realBase)) { continue; }
+				if (!self::can_access_file($realAbs)) { continue; }
 				$onFile($realAbs);
 			} elseif (is_dir($realAbs)) {
+				// ディレクトリアクセス権限チェック
+				if (!is_readable($realAbs)) {
+					if (apply_filters('sbwp_log_skipped_files', true)) {
+						@error_log(sprintf('SBWP: Skipped unreadable directory: %s', $realAbs));
+					}
+					continue;
+				}
 				self::iterate_directory_optimized($realAbs, $realBase, $onFile, $batch_size);
 			}
 		}
@@ -448,12 +525,37 @@ class Simple_Backup_for_WP_DB_Only {
 			RecursiveIteratorIterator::LEAVES_ONLY // ファイルのみ（ディレクトリエントリは不要）
 		);
 		
-		// バッチ処理でメモリ節約
+		// シンボリックリンクの循環参照チェック用
+		$visited_paths = [];
+		
+		// バッチ処理でメモリ節約（堅牢化版）
 		$count = 0;
+		$skipped_count = 0;
 		foreach ($iterator as $path => $info) {
 			$realPath = realpath($path);
 			if ($realPath === false || is_dir($realPath)) { continue; }
 			if (self::should_exclude_file($realPath, $baseRoot)) { continue; }
+			
+			// シンボリックリンクの循環参照チェック
+			if (is_link($path)) {
+				if (in_array($realPath, $visited_paths, true)) {
+					$skipped_count++;
+					if (apply_filters('sbwp_log_skipped_files', true)) {
+						@error_log(sprintf('SBWP: Skipped circular symlink: %s', $path));
+					}
+					continue;
+				}
+				$visited_paths[] = $realPath;
+			}
+			
+			// ファイルアクセス権限チェック
+			if (!self::can_access_file($realPath)) {
+				$skipped_count++;
+				if (apply_filters('sbwp_log_skipped_files', true)) {
+					@error_log(sprintf('SBWP: Skipped inaccessible file: %s', $realPath));
+				}
+				continue;
+			}
 			
 			$files[] = $realPath;
 			$count++;
@@ -464,6 +566,11 @@ class Simple_Backup_for_WP_DB_Only {
 				$files = [];
 				$count = 0;
 			}
+		}
+		
+		// スキップされたファイル数をログ出力
+		if ($skipped_count > 0 && apply_filters('sbwp_log_skipped_files', true)) {
+			@error_log(sprintf('SBWP: Skipped %d inaccessible files in %s', $skipped_count, $dir));
 		}
 		
 		// 残りのファイルを処理
@@ -507,18 +614,34 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 	}
 
-	/** 1ファイルをZipに追加 */
+	/** 1ファイルをZipに追加（堅牢化版） */
 	private static function zip_add_single_file(ZipArchive $zip, $absFile, $baseRoot, &$addedAny) {
-		if (!is_file($absFile) || !is_readable($absFile)) return;
 		$realBase = realpath($baseRoot);
 		$realFile = realpath($absFile);
 		if (!$realBase || !$realFile) return;
+		
 		// 除外チェック
 		if (self::should_exclude_file($realFile, $realBase)) return;
+		
+		// ファイルアクセス権限チェック
+		if (!self::can_access_file($realFile)) {
+			if (apply_filters('sbwp_log_skipped_files', true)) {
+				@error_log(sprintf('SBWP: Skipped inaccessible file in ZIP: %s', $realFile));
+			}
+			return;
+		}
+		
 		$rel = ltrim(str_replace('\\', '/', substr($realFile, strlen($realBase))), '/');
-		$zip->addFile($realFile, $rel);
-		$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, self::get_zip_level());
-		$addedAny = true;
+		
+		// ZIPに追加（エラーハンドリング付き）
+		if ($zip->addFile($realFile, $rel)) {
+			$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, self::get_zip_level());
+			$addedAny = true;
+		} else {
+			if (apply_filters('sbwp_log_zip_errors', true)) {
+				@error_log(sprintf('SBWP: Failed to add file to ZIP: %s', $realFile));
+			}
+		}
 	}
 
 	/**

@@ -1419,7 +1419,6 @@ class Simple_Backup_for_WP_DB_Only {
 		echo '<th>更新日時</th>';
 		echo '<th>サイズ</th>';
 		echo '<th>ダウンロード</th>';
-		echo '<th>削除</th>';
 		echo '</tr></thead>';
 		echo '<tbody>';
 
@@ -1432,18 +1431,12 @@ class Simple_Backup_for_WP_DB_Only {
 				'sbwp_download_backup',
 				'sbwp_download_nonce'
 			);
-			$delete_url = wp_nonce_url(
-				admin_url('admin-post.php?action=sbwp_delete_backup&file=' . rawurlencode($filename)),
-				'sbwp_delete_backup',
-				'sbwp_delete_nonce'
-			);
 			echo '<tr>';
 			echo '<td><input type="checkbox" class="sbwp-select-file" name="files[]" value="' . esc_attr($filename) . '" /></td>';
 			echo '<td><code>' . esc_html($filename) . '</code></td>';
 			echo '<td>' . esc_html($filetime) . '</td>';
 			echo '<td>' . esc_html($filesize) . '</td>';
 			echo '<td><a href="' . esc_url($download_url) . '" class="button button-small">ダウンロード</a></td>';
-			echo '<td><a href="' . esc_url($delete_url) . '" class="button button-small button-link-delete" style="border-color:#d63638;color:#d63638;" onclick="return confirm(\'このファイルを削除しますか？\');">削除</a></td>';
 			echo '</tr>';
 		}
 

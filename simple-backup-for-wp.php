@@ -416,10 +416,30 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 			$chunk = (int) apply_filters('sbwp_dump_read_chunk', self::DUMP_READ_CHUNK_BYTES);
 			$chunk = max(64 * 1024, $chunk); // 最低64KB
+			// Speed logging (MB/s)
+			$speedLog = apply_filters('sbwp_log_speed', true) ? true : false;
+			$startT = microtime(true);
+			$lastT = $startT;
+			$totalBytes = 0;
+			$windowBytes = 0;
+			$interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
 			while (!feof($in)) {
 				$data = fread($in, $chunk);
 				if ($data === false) break;
 				gzwrite($gz, $data);
+				if ($speedLog) {
+					$len = strlen($data);
+					$totalBytes += $len;
+					$windowBytes += $len;
+					$now = microtime(true);
+					if ($now - $lastT >= $interval) {
+						$mbps = ($windowBytes / 1048576) / max(0.001, ($now - $lastT));
+						$error = sprintf('SBWP: gzip speed ~ %.2f MB/s (written %.1f MB)', $mbps, $totalBytes/1048576);
+						@error_log($error);
+						$lastT = $now;
+						$windowBytes = 0;
+					}
+				}
 			}
 			fclose($in);
 			gzclose($gz);
@@ -427,6 +447,11 @@ class Simple_Backup_for_WP_DB_Only {
 			if (!@rename($tmp_path, $gz_path)) {
 				@unlink($tmp_path);
 				return new WP_Error('sbwp_gzip_rename', '圧縮ファイルのリネームに失敗しました');
+			}
+			if ($speedLog) {
+				$elapsed = max(0.001, microtime(true) - $startT);
+				$avg = ($totalBytes/1048576) / $elapsed;
+				@error_log(sprintf('SBWP: gzip done avg %.2f MB/s, size %.1f MB, time %.2fs', $avg, $totalBytes/1048576, $elapsed));
 			}
 			$final_path = $gz_path;
 		} elseif ($compression === 'zip') {
@@ -438,6 +463,7 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 			$zip_path = $base_path . $base_filename . '.zip';
 			$tmp_path = $zip_path . '.part';
+			$zStart = microtime(true);
 			$zip = new ZipArchive();
 			if ($zip->open($tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
 				@unlink($sql_path);
@@ -450,6 +476,12 @@ class Simple_Backup_for_WP_DB_Only {
 			if (!@rename($tmp_path, $zip_path)) {
 				@unlink($tmp_path);
 				return new WP_Error('sbwp_zip_rename', 'ZIPファイルのリネームに失敗しました');
+			}
+			if (apply_filters('sbwp_log_speed', true)) {
+				$bytes = @filesize($zip_path);
+				$elapsed = max(0.001, microtime(true) - $zStart);
+				$avg = ($bytes/1048576) / $elapsed;
+				@error_log(sprintf('SBWP: zip done avg %.2f MB/s, size %.1f MB, time %.2fs', $avg, $bytes/1048576, $elapsed));
 			}
 			$final_path = $zip_path;
 		}
@@ -662,6 +694,10 @@ class Simple_Backup_for_WP_DB_Only {
 		@exec($cmd . ' 2>&1', $out, $code);
 		if ((int) $code === 0) {
 			if (@rename($tmp, $dest_gz_path)) {
+				if (apply_filters('sbwp_log_speed', true)) {
+					$bytes = @filesize($dest_gz_path);
+					@error_log(sprintf('SBWP: pipe gzip done size %.1f MB', $bytes/1048576));
+				}
 				return true;
 			}
 			@unlink($tmp);

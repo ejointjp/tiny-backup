@@ -43,7 +43,52 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_post_sbwp_delete_selected_backups', [__CLASS__, 'handle_delete_selected_backups']);
 		add_action('admin_post_sbwp_reset_settings', [__CLASS__, 'handle_reset_settings']);
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
+		add_action('wp_ajax_sbwp_progress', [__CLASS__, 'ajax_progress']);
+		add_action('wp_ajax_sbwp_start_backup', [__CLASS__, 'ajax_start_backup']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
+	}
+
+	public static function ajax_start_backup() {
+		if (!current_user_can('manage_options')) {
+			wp_send_json_error(['message' => 'forbidden'], 403);
+		}
+		$nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+		if (!wp_verify_nonce($nonce, 'sbwp_start_backup')) {
+			wp_send_json_error(['message' => 'bad_nonce'], 403);
+		}
+		self::set_progress(1, 'バックアップ開始', false, null);
+		$result = self::perform_backup();
+		if (is_wp_error($result)) {
+			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'error', 'text' => 'バックアップ失敗: ' . $result->get_error_message()], 60);
+			self::set_progress(100, 'エラー: ' . $result->get_error_message(), true, null);
+			wp_send_json_error(['message' => $result->get_error_message()]);
+		}
+		$dump_method = get_transient('sbwp_last_dump_method');
+		$method_text = $dump_method ? " ({$dump_method})" : '';
+		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'バックアップ完了: ' . $result . $method_text], 60);
+		self::set_progress(100, '完了', true, null);
+		wp_send_json_success(['path' => $result]);
+	}
+
+	protected static function set_progress($percent, $message, $done = false, $mbps = null) {
+		$payload = [
+			'percent' => max(0, min(100, (int) $percent)),
+			'message' => (string) $message,
+			'done' => (bool) $done,
+			'speed' => $mbps === null ? null : (float) $mbps,
+		];
+		set_transient('sbwp_progress_' . get_current_user_id(), $payload, 300);
+	}
+
+	public static function ajax_progress() {
+		if (!current_user_can('manage_options')) {
+			wp_send_json_error('forbidden');
+		}
+		$payload = get_transient('sbwp_progress_' . get_current_user_id());
+		if (!is_array($payload)) {
+			$payload = ['percent' => 0, 'message' => '待機中', 'done' => false, 'speed' => null];
+		}
+		wp_send_json($payload);
 	}
 
 	/**
@@ -252,6 +297,69 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
 			</form>
+			<?php $sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup'); ?>
+			<div id="sbwp-progress-wrap" style="margin-top:12px;display:none;align-items:center;gap:8px;">
+				<div style="flex:1;min-width:240px;display:flex;align-items:center;gap:8px;">
+					<div id="sbwp-progress-bar" style="position:relative;height:10px;background:#e5e5ea;border-radius:6px;overflow:hidden;flex:1;">
+						<div id="sbwp-progress-fill" style="height:100%;width:0%;background:#007cba;transition:width .25s ease;"></div>
+					</div>
+					<div id="sbwp-progress-percent" style="min-width:56px;text-align:right;color:#333;font-size:12px;">0%</div>
+				</div>
+				<div id="sbwp-progress-speed" style="min-width:90px;text-align:left;color:#666;font-size:12px;">&nbsp;</div>
+			</div>
+			<script>
+			(function(){
+				var form = document.getElementById('sbwp-backup-form');
+				if (!form) return;
+				var btn = form.querySelector('input[type="submit"],button[type="submit"],.button-primary');
+				var wrap = document.getElementById('sbwp-progress-wrap');
+				var fill = document.getElementById('sbwp-progress-fill');
+				var percent = document.getElementById('sbwp-progress-percent');
+				var speed = document.getElementById('sbwp-progress-speed');
+				var timer = null; var lastShown = 0;
+				function poll(){
+					var url = ajaxurl + '?action=sbwp_progress&_=' + Date.now();
+					fetch(url, {credentials:'same-origin'})
+					.then(function(r){return r.json();})
+					.then(function(j){
+						if (!j) return;
+						var p = (j.percent||0); var done = !!j.done; var msg = j.message||''; var mbps = j.speed;
+						if (p < lastShown) p = lastShown; // 後退防止
+						lastShown = p;
+						fill.style.width = p + '%';
+						percent.textContent = p + '%';
+						speed.textContent = (mbps!=null) ? (mbps.toFixed(1)+' MB/s') : '\u00a0';
+						if (done) {
+							clearInterval(timer); timer = null;
+							btn.disabled = false;
+							setTimeout(function(){ window.location.reload(); }, 1200);
+						}
+					})
+					.catch(function(){ /* ignore */ });
+				}
+				form.addEventListener('submit', function(ev){
+					ev.preventDefault();
+					if (btn) btn.disabled = true;
+					if (wrap) wrap.style.display = 'flex';
+					lastShown = 0; fill.style.width = '0%'; percent.textContent = '0%'; speed.textContent = '\u00a0';
+					if (timer) { clearInterval(timer); timer = null; }
+					timer = setInterval(poll, 800);
+					var fd = new FormData();
+					fd.append('action','sbwp_start_backup');
+					fd.append('nonce','<?php echo esc_js($sbwp_ajax_nonce); ?>');
+					fetch(ajaxurl, {method:'POST', body: fd, credentials:'same-origin'})
+					.then(function(r){ return r.json(); })
+					.then(function(j){
+						if (!j || (j.success!==true)) {
+							// エラー時は即ポーリング終了
+							if (timer) { clearInterval(timer); timer = null; }
+							btn.disabled = false;
+						}
+					})
+					.catch(function(){ if (timer) { clearInterval(timer); timer = null; } btn.disabled=false; });
+				});
+			})();
+			</script>
 
 			<!-- バックアップファイル一覧 -->
 			<div style="margin-top: 40px;">
@@ -365,6 +473,8 @@ class Simple_Backup_for_WP_DB_Only {
 		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($abs_dir);
 		$sql_path = $base_path . $base_filename . '.sql';
+		$sql_size = 0;
+		if (file_exists($sql_path)) { $sql_size = (int) @filesize($sql_path); }
 		
 
 		// 使用したダンプ方法を記録
@@ -423,6 +533,7 @@ class Simple_Backup_for_WP_DB_Only {
 			$totalBytes = 0;
 			$windowBytes = 0;
 			$interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
+			self::set_progress(1, '圧縮開始', false, null);
 			while (!feof($in)) {
 				$data = fread($in, $chunk);
 				if ($data === false) break;
@@ -436,6 +547,10 @@ class Simple_Backup_for_WP_DB_Only {
 						$mbps = ($windowBytes / 1048576) / max(0.001, ($now - $lastT));
 						$error = sprintf('SBWP: gzip speed ~ %.2f MB/s (written %.1f MB)', $mbps, $totalBytes/1048576);
 						@error_log($error);
+						if ($sql_size > 0) {
+							$percent = min(99, (int) floor(($totalBytes / $sql_size) * 100));
+							self::set_progress($percent, '圧縮中', false, $mbps);
+						}
 						$lastT = $now;
 						$windowBytes = 0;
 					}
@@ -453,6 +568,7 @@ class Simple_Backup_for_WP_DB_Only {
 				$avg = ($totalBytes/1048576) / $elapsed;
 				@error_log(sprintf('SBWP: gzip done avg %.2f MB/s, size %.1f MB, time %.2fs', $avg, $totalBytes/1048576, $elapsed));
 			}
+			self::set_progress(100, '完了', true, isset($avg)?$avg:null);
 			$final_path = $gz_path;
 		} elseif ($compression === 'zip') {
 			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }

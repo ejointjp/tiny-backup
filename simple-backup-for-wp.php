@@ -26,6 +26,7 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
 		add_action('admin_post_sbwp_download_backup', [__CLASS__, 'handle_download_backup']);
 		add_action('admin_post_sbwp_delete_backup', [__CLASS__, 'handle_delete_backup']);
+		add_action('admin_post_sbwp_reset_settings', [__CLASS__, 'handle_reset_settings']);
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
@@ -40,7 +41,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$default_dir = trailingslashit($upload['basedir']) . 'simple-backup-for-wp';
 		return [
 			'filename_template' => '{db}-{date}',
-			'compression' => 'none', // none|zip|gzip
+			'compression' => 'gzip', // gzip|zip
 			'target_dir' => $default_dir,
 		];
 	}
@@ -110,7 +111,7 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		$output['filename_template'] = $fname;
 		$compression = isset($input['compression']) ? sanitize_text_field($input['compression']) : $defaults['compression'];
-		$output['compression'] = in_array($compression, ['none', 'zip', 'gzip'], true) ? $compression : 'none';
+		$output['compression'] = in_array($compression, ['zip', 'gzip'], true) ? $compression : 'gzip';
 		$dir = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : $defaults['target_dir'];
 		if ($dir === '') {
 			$dir = $defaults['target_dir'];
@@ -156,7 +157,6 @@ class Simple_Backup_for_WP_DB_Only {
 		$opts = self::get_options();
 		?>
 		<select id="sbwp_compression" name="<?php echo esc_attr(self::OPTION_KEY); ?>[compression]">
-			<option value="none" <?php selected($opts['compression'], 'none'); ?>>なし (.sql)</option>
 			<option value="gzip" <?php selected($opts['compression'], 'gzip'); ?>>GZip (.gz)</option>
 			<option value="zip" <?php selected($opts['compression'], 'zip'); ?>>ZIP (.zip)</option>
 		</select>
@@ -196,6 +196,11 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php do_settings_sections('sbwp-db-backup'); ?>
 				<?php submit_button('設定を保存'); ?>
 			</form>
+			<form id="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;">
+				<input type="hidden" name="action" value="sbwp_reset_settings" />
+				<?php wp_nonce_field('sbwp_reset_settings', 'sbwp_reset_nonce'); ?>
+				<button type="submit" class="button button-secondary" onclick="return confirm('設定を初期状態に戻しますか？\nバックアップファイルは削除されません。');">設定をリセット</button>
+			</form>
 
 			<script>
 			(function(){
@@ -214,7 +219,8 @@ class Simple_Backup_for_WP_DB_Only {
 			})();
 			</script>
 
-			<hr />
+			<hr style="margin-block: 2rem;" />
+			
 			<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
 				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
@@ -255,6 +261,25 @@ class Simple_Backup_for_WP_DB_Only {
 			$method_text = $dump_method ? " ({$dump_method})" : '';
 			$redirect = add_query_arg('sbwp_message', rawurlencode('バックアップ完了: ' . $result . $method_text), $redirect);
 		}
+		wp_safe_redirect($redirect);
+		exit;
+	}
+
+	/**
+	 * 設定をデフォルトに初期化する
+	 *
+	 * @return void
+	 */
+	public static function handle_reset_settings() {
+		if (!current_user_can('manage_options')) {
+			wp_die(__('権限がありません。'));
+		}
+		if (!wp_verify_nonce($_POST['sbwp_reset_nonce'] ?? '', 'sbwp_reset_settings')) {
+			wp_die(__('セキュリティチェックに失敗しました。'));
+		}
+		$defaults = self::defaults();
+		update_option(self::OPTION_KEY, $defaults);
+		$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_message' => '設定をリセットしました'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);
 		exit;
 	}
@@ -309,7 +334,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 		$base_filename = self::replace_template_vars($opts['filename_template']);
 		// remove known extensions if user accidentally included them
-		$base_filename = preg_replace('/\.(sql|sql\.gz|zip)$/i', '', $base_filename);
+		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($opts['target_dir']);
 		$sql_path = $base_path . $base_filename . '.sql';
 		
@@ -769,7 +794,7 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		
 		// 許可された拡張子のみ
-		$allowed_extensions = ['.sql', '.sql.gz', '.zip'];
+		$allowed_extensions = ['.sql.gz', '.zip'];
 		$has_valid_extension = false;
 		foreach ($allowed_extensions as $ext) {
 			if (substr($filename, -strlen($ext)) === $ext) {

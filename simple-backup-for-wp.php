@@ -1263,10 +1263,8 @@ class Simple_Backup_for_WP_DB_Only {
 			return;
 		}
 
-		// 複数のパターンでファイルを検索
-		$files = [];
-		$files = array_merge($files, glob($backup_dir . '/*.sql'));
-		$files = array_merge($files, glob($backup_dir . '/*.zip'));
+		// ZIPファイルを検索
+		$files = glob($backup_dir . '/*.zip');
 		
 		if (empty($files)) {
 			echo '<p>バックアップファイルが見つかりません。</p>';

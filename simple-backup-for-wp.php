@@ -78,7 +78,11 @@ class Simple_Backup_for_WP_DB_Only {
 			if (empty($selected) && !empty($opts['selected_items']) && is_array($opts['selected_items'])) {
 				$selected = array_values(array_filter(array_map(function($p){ return ltrim((string)$p, '/'); }, $opts['selected_items'])));
 			}
-			$fres = empty($selected) ? self::perform_files_backup_auto() : self::perform_files_backup_selected($selected);
+			if (empty($selected)) {
+				$fres = new WP_Error('sbwp_files_none', 'ファイルバックアップ対象が選択されていません');
+			} else {
+				$fres = self::perform_files_backup_selected($selected);
+			}
 			if (is_wp_error($fres)) { $error = $error ?: $fres; }
 			else { $last_result_path = $fres; }
 		}
@@ -204,68 +208,7 @@ class Simple_Backup_for_WP_DB_Only {
 		wp_send_json_error(['message' => 'endpoint_removed'], 410);
 	}
 
-	/**
-	 * 設定に従い、wp-content直下のファイル/フォルダ + その直下フォルダのみを自動ZIP
-	 */
-	private static function perform_files_backup_auto() {
-		$opts = self::get_options();
-		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-		$ensure = self::ensure_directory($backup_dir);
-		if (is_wp_error($ensure)) {
-			return $ensure;
-		}
-		if (!class_exists('ZipArchive')) {
-			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
-		}
-		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : self::DEFAULT_FILES_FILENAME_TEMPLATE;
-		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
-		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
-		$tmp = $zipPath . '.part';
-		$zip = new ZipArchive();
-		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-			return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
-		}
-		$addedAny = false;
-		$dh = @opendir($base);
-		if ($dh) {
-			while (($entry = readdir($dh)) !== false) {
-				if ($entry === '.' || $entry === '..') continue;
-				if ($entry === '.DS_Store') continue;
-				if ($entry === 'index.php') continue;
-				if ($entry === basename(self::DEFAULT_DIR_SUFFIX)) continue; // 保存先配下は除外
-				$abs = $base . $entry;
-				$realBase = realpath($base);
-				$realAbs = realpath($abs);
-				if ($realAbs === false) continue;
-				$realBackupDir = realpath($backup_dir);
-				if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) continue;
-				if (is_file($realAbs)) {
-					self::zip_add_single_file($zip, $realAbs, $base, $addedAny);
-				} elseif (is_dir($realAbs)) {
-					// 第一階層の直下フォルダは自身も選択可能に（空フォルダでも、その中の第二階層フォルダがあれば追加される）
-					// 第二階層はフォルダのみ追加
-					$iter = @opendir($realAbs);
-					if ($iter) {
-						while (($e2 = readdir($iter)) !== false) {
-							if ($e2 === '.' || $e2 === '..') continue;
-							if ($e2 === '.DS_Store') continue;
-							$abs2 = $realAbs . DIRECTORY_SEPARATOR . $e2;
-							if (is_dir($abs2)) {
-								self::zip_add_directory_recursive($zip, $abs2, $base, $addedAny);
-							}
-						}
-						closedir($iter);
-					}
-				}
-			}
-			closedir($dh);
-		}
-		$zip->close();
-		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
-		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
-		return $zipPath;
-	}
+    /* removed: perform_files_backup_auto (自動対象は廃止し、選択必須に統一) */
 
 	/**
 	 * 選択項目に基づくファイルバックアップ
@@ -277,6 +220,9 @@ class Simple_Backup_for_WP_DB_Only {
 		if (is_wp_error($ensure)) {
 			return $ensure;
 		}
+		// 長時間処理に備えたランタイム保護
+		if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 		if (!class_exists('ZipArchive')) {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}

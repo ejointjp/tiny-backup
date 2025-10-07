@@ -187,7 +187,8 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipBase = self::replace_template_vars('{db}-{date}-files');
+		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{date}-files';
+		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
 		$zip = new ZipArchive();
@@ -249,7 +250,8 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipBase = self::replace_template_vars('{db}-{date}-files');
+		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{date}-files';
+		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
 		$zip = new ZipArchive();
@@ -331,6 +333,7 @@ class Simple_Backup_for_WP_DB_Only {
 			'target_dir' => self::DEFAULT_DIR_SUFFIX,
 			'backup_db' => 1,
 			'backup_files' => 1,
+			'files_filename_template' => '{date}-files',
 		];
 	}
 
@@ -376,16 +379,19 @@ class Simple_Backup_for_WP_DB_Only {
 	 */
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
-		add_settings_section('sbwp_main', '設定', '__return_false', 'sbwp-db-backup');
-		add_settings_section('sbwp_section_db', 'データベース', '__return_false', 'sbwp-db-backup');
-		add_settings_section('sbwp_section_files', 'ファイル', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_db', 'データベース設定', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_files', 'ファイル設定', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_common', '共通設定', '__return_false', 'sbwp-db-backup');
 
-		add_settings_field('filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_filename_template'], 'sbwp-db-backup', 'sbwp_main');
-		add_settings_field('compression', '圧縮形式', [__CLASS__, 'field_compression'], 'sbwp-db-backup', 'sbwp_main');
-		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_main');
+		// データベース設定: ファイル名テンプレート + 圧縮形式
+		add_settings_field('filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_filename_template'], 'sbwp-db-backup', 'sbwp_section_db');
+		add_settings_field('compression', '圧縮形式', [__CLASS__, 'field_compression'], 'sbwp-db-backup', 'sbwp_section_db');
 
-		add_settings_field('backup_db', 'データベースをバックアップ', [__CLASS__, 'field_backup_db_enabled'], 'sbwp-db-backup', 'sbwp_section_db');
-		add_settings_field('backup_files', 'ファイルをバックアップ', [__CLASS__, 'field_backup_files_enabled'], 'sbwp-db-backup', 'sbwp_section_files');
+		// ファイル設定: ファイル名テンプレート（ZIP）
+		add_settings_field('files_filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_files_filename_template'], 'sbwp-db-backup', 'sbwp_section_files');
+
+		// 共通設定: 保存先ディレクトリ
+		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_section_common');
 	}
 
 	/**
@@ -408,10 +414,30 @@ class Simple_Backup_for_WP_DB_Only {
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
 		$rel = ltrim($rel, '/');
 		$output['target_dir'] = ($rel !== '') ? $rel : self::DEFAULT_DIR_SUFFIX;
+		// files filename template (zip base)
+		$ff = isset($input['files_filename_template']) ? sanitize_text_field($input['files_filename_template']) : ($defaults['files_filename_template'] ?? '{date}-files');
+		$ff = trim($ff);
+		if ($ff === '') { $ff = '{date}-files'; }
+		// remove .zip if user added it
+		$ff = preg_replace('/\.zip$/i', '', $ff);
+		$output['files_filename_template'] = $ff;
 		// backup switches (checkboxes)
 		$output['backup_db'] = !empty($input['backup_db']) ? 1 : 0;
 		$output['backup_files'] = !empty($input['backup_files']) ? 1 : 0;
 		return $output;
+	}
+
+	/**
+	 * ファイルバックアップ用のファイル名テンプレート
+	 */
+	public static function field_files_filename_template() {
+		$opts = self::get_options();
+		$val = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{date}-files';
+		?>
+		<input id="sbwp_files_filename_template" type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[files_filename_template]" value="<?php echo esc_attr($val); ?>" class="regular-text" />
+		<span style="margin-left:6px;color:#666;">.zip</span>
+		<p class="description">使用可能な変数: <b>{date}</b>（例: {date}-files → 20251007-123045-files.zip）</p>
+		<?php
 	}
 
 	/**
@@ -523,11 +549,27 @@ class Simple_Backup_for_WP_DB_Only {
 		?>
 		<div class="wrap">
 			<h1>Simple Backup for WP</h1>
+			<h2>設定</h2>
 			
 
 			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>
 				<?php do_settings_sections('sbwp-db-backup'); ?>
+				<?php $sbwp_files_nonce = wp_create_nonce('sbwp_files_ops'); ?>
+				<div style="margin-top: 12px;">
+					<h3 style="margin: 10px 0 6px;">ファイルバックアップの対象選択</h3>
+					<div id="sbwp-files-ui" style="display:flex; gap:16px; align-items:flex-start;">
+						<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
+							<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
+						</div>
+						<div style="min-width:260px;">
+							<p class="description" style="margin-top:0;">
+								・チェックは保存されません。「今すぐバックアップ」クリック時に反映されます。<br/>
+								・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
+							</p>
+						</div>
+					</div>
+				</div>
 				<?php submit_button('設定を保存'); ?>
 			</form>
 			<form id="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;">

@@ -387,6 +387,9 @@ class Simple_Backup_for_WP_DB_Only {
 		$final_path = $sql_path;
 		$compression = $opts['compression'];
 		if ($compression === 'gzip') {
+			// 長時間処理に備えてタイムアウトと切断影響を無効化
+			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+			if (function_exists('set_time_limit')) { @set_time_limit(0); }
 			// パイプでの高速圧縮（利用可能なら最優先）
 			$gz_fast_path = $base_path . $base_filename . '.sql.gz';
 			$pipe_ok = self::dump_database_with_pipe_to_gzip($gz_fast_path);
@@ -426,6 +429,8 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 			$final_path = $gz_path;
 		} elseif ($compression === 'zip') {
+			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+			if (function_exists('set_time_limit')) { @set_time_limit(0); }
 			if (!class_exists('ZipArchive')) {
 				@unlink($sql_path);
 				return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
@@ -647,6 +652,8 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		$tmp = $dest_gz_path . '.part';
 		$cmd = implode(' ', $parts) . ' | ' . $compress_cmd . ' > ' . escapeshellarg($tmp);
+		if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 		@exec($cmd . ' 2>&1', $out, $code);
 		if ((int) $code === 0) {
 			if (@rename($tmp, $dest_gz_path)) {

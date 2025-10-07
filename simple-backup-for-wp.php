@@ -19,8 +19,8 @@ class Simple_Backup_for_WP_DB_Only {
 	 * 設定の初期値（編集しやすいよう上部に集約）
 	 * 必要に応じてここだけ変更すれば全体に反映されます。
 	 */
-	const DEFAULT_FILENAME_TEMPLATE = '{db}-{date}-db';
-	const DEFAULT_COMPRESSION = 'gzip'; // 'gzip' | 'zip'
+	const DEFAULT_DB_FILENAME_TEMPLATE = '{db}-{date}-db';
+	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
 	const DEFAULT_DIR_SUFFIX = 'simple-backup-for-wp'; // wp-content直下にこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
@@ -134,8 +134,9 @@ class Simple_Backup_for_WP_DB_Only {
 			'backup_db' => (int) (!empty($opts['backup_db'])),
 			'backup_files' => (int) (!empty($opts['backup_files'])),
 			'selected_items' => array_values(array_map('strval', (array) ($opts['selected_items'] ?? []))),
-			'files_filename_template' => (string) ($opts['files_filename_template'] ?? '{db}-{date}-files'),
-			'filename_template' => (string) ($opts['filename_template'] ?? self::DEFAULT_FILENAME_TEMPLATE),
+			// templates are fixed by code; not persisted
+			'files_filename_template' => self::DEFAULT_FILES_FILENAME_TEMPLATE,
+			'filename_template' => self::DEFAULT_DB_FILENAME_TEMPLATE,
 			'updated_at' => current_time('Y-m-d H:i:s'),
 		];
 		wp_send_json_success($out);
@@ -217,7 +218,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{db}-{date}-files';
+		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : self::DEFAULT_FILES_FILENAME_TEMPLATE;
 		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
@@ -280,7 +281,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : '{db}-{date}-files';
+		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : self::DEFAULT_FILES_FILENAME_TEMPLATE;
 		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
@@ -369,11 +370,11 @@ class Simple_Backup_for_WP_DB_Only {
 	 */
 	public static function defaults() {
 		return [
-			// filename_template is fixed by code to DEFAULT_FILENAME_TEMPLATE
+			// filename_template is fixed by code to DEFAULT_DB_FILENAME_TEMPLATE
 			'target_dir' => self::DEFAULT_DIR_SUFFIX,
 			'backup_db' => 1,
 			'backup_files' => 1,
-			// files filename template is fixed by code to {db}-{date}-files
+			// files filename template is fixed by code to DEFAULT_FILES_FILENAME_TEMPLATE
 			'selected_items' => ['uploads'],
 		];
 	}
@@ -460,13 +461,11 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function sanitize_settings($input) {
 		$defaults = self::defaults();
 		$output = [];
-		// filename_template is fixed; do not accept input
-		$output['filename_template'] = self::DEFAULT_FILENAME_TEMPLATE;
+		// filename templates are fixed by code; do not store in options
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
 		$rel = ltrim($rel, '/');
 		$output['target_dir'] = ($rel !== '') ? $rel : self::DEFAULT_DIR_SUFFIX;
-		// files filename template fixed
-		$output['files_filename_template'] = '{db}-{date}-files';
+		// do not store files filename template
 		// backup switches (checkboxes)
 		$output['backup_db'] = !empty($input['backup_db']) ? 1 : 0;
 		$output['backup_files'] = !empty($input['backup_files']) ? 1 : 0;

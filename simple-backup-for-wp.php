@@ -23,6 +23,11 @@ class Simple_Backup_for_WP_DB_Only {
 	const DEFAULT_COMPRESSION = 'gzip'; // 'gzip' | 'zip'
 	const DEFAULT_DIR_SUFFIX = 'simple-backup-for-wp'; // wp-content直下にこのサブフォルダを作成
 
+	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
+	const GZIP_LEVEL = 7; // 1-9（大きいほど高圧縮・低速）
+	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
+	const DUMP_READ_CHUNK_BYTES = 2097152; // 2MB
+
 	/**
 	 * プラグインを初期化し、必要なフックを登録する
 	 *
@@ -383,7 +388,9 @@ class Simple_Backup_for_WP_DB_Only {
 		$compression = $opts['compression'];
 		if ($compression === 'gzip') {
 			$gz_path = $base_path . $base_filename . '.sql.gz';
-			$gz = gzopen($gz_path, 'wb9');
+			$level = (int) apply_filters('sbwp_gzip_level', self::GZIP_LEVEL);
+			$level = max(1, min(9, $level));
+			$gz = gzopen($gz_path, 'wb' . $level);
 			if (!$gz) {
 				@unlink($sql_path);
 				return new WP_Error('sbwp_gzip', 'GZipファイルを作成できませんでした');
@@ -394,8 +401,10 @@ class Simple_Backup_for_WP_DB_Only {
 				@unlink($sql_path);
 				return new WP_Error('sbwp_gzip_read', '一時SQLファイルを開けませんでした');
 			}
+			$chunk = (int) apply_filters('sbwp_dump_read_chunk', self::DUMP_READ_CHUNK_BYTES);
+			$chunk = max(64 * 1024, $chunk); // 最低64KB
 			while (!feof($in)) {
-				$data = fread($in, 1024 * 512);
+				$data = fread($in, $chunk);
 				if ($data === false) break;
 				gzwrite($gz, $data);
 			}
@@ -415,7 +424,7 @@ class Simple_Backup_for_WP_DB_Only {
 				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 			}
 			$zip->addFile($sql_path, basename($sql_path));
-			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, 9);
+			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, (int) apply_filters('sbwp_zip_level', self::ZIP_LEVEL));
 			$zip->close();
 			@unlink($sql_path);
 			$final_path = $zip_path;

@@ -73,6 +73,9 @@ class Simple_Backup_for_WP_DB_Only {
 			$selected = isset($_POST['sbwp_selected_items']) ? (array) $_POST['sbwp_selected_items'] : [];
 			$selected = array_map(function($p){ return ltrim((string) wp_unslash($p), '/'); }, $selected);
 			$selected = array_values(array_filter(array_unique($selected), function($p){ return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; }));
+			if (empty($selected) && !empty($opts['selected_items']) && is_array($opts['selected_items'])) {
+				$selected = array_values(array_filter(array_map(function($p){ return ltrim((string)$p, '/'); }, $opts['selected_items'])));
+			}
 			$fres = empty($selected) ? self::perform_files_backup_auto() : self::perform_files_backup_selected($selected);
 			if (is_wp_error($fres)) { $error = $error ?: $fres; }
 			else { $last_result_path = $fres; }
@@ -333,6 +336,7 @@ class Simple_Backup_for_WP_DB_Only {
 			'backup_db' => 1,
 			'backup_files' => 1,
 			// files filename template is fixed by code to {db}-{date}-files
+			'selected_items' => ['uploads'],
 		];
 	}
 
@@ -382,7 +386,7 @@ class Simple_Backup_for_WP_DB_Only {
 		add_settings_section('sbwp_section_settings', '', '__return_false', 'sbwp-db-backup');
 
 		// 最上部: 横並びチェックボックス（DB/ファイル）
-		add_settings_field('backup_toggles', '', [__CLASS__, 'field_backup_toggles'], 'sbwp-db-backup', 'sbwp_section_settings');
+		add_settings_field('backup_toggles', 'バックアップ対象', [__CLASS__, 'field_backup_toggles'], 'sbwp-db-backup', 'sbwp_section_settings');
 
 		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
 		add_settings_field('files_selection', 'バックアップファイルの選択', [__CLASS__, 'field_files_selection'], 'sbwp-db-backup', 'sbwp_section_settings');
@@ -398,7 +402,6 @@ class Simple_Backup_for_WP_DB_Only {
 		$ckDb = !empty($opts['backup_db']);
 		$ckFs = !empty($opts['backup_files']);
 		?>
-		<h3 style="margin: 8px 0 6px;">バックアップする対象</h3>
 		<div style="display:flex; gap:18px; align-items:center;">
 			<label style="display:flex; align-items:center; gap:6px;">
 				<input type="checkbox" name="<?php echo esc_attr(self::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> データベースをバックアップ
@@ -429,6 +432,14 @@ class Simple_Backup_for_WP_DB_Only {
 		// backup switches (checkboxes)
 		$output['backup_db'] = !empty($input['backup_db']) ? 1 : 0;
 		$output['backup_files'] = !empty($input['backup_files']) ? 1 : 0;
+		// save selected items from settings form (if present)
+		$sel = isset($input['selected_items']) && is_array($input['selected_items']) ? array_map('sanitize_text_field', $input['selected_items']) : [];
+		$sel = array_values(array_filter(array_map(function($p){
+			$p = ltrim((string)$p, '/');
+			if ($p === '' || strpos($p, '..') !== false || strpos($p, "\0") !== false) return '';
+			return $p;
+		}, $sel)));
+		$output['selected_items'] = $sel;
 		return $output;
 	}
 
@@ -444,7 +455,7 @@ class Simple_Backup_for_WP_DB_Only {
 			</div>
 			<div style="min-width:260px;">
 				<p class="description" style="margin-top:0;">
-					・チェックは保存されません。「今すぐバックアップ」クリック時に反映されます。<br/>
+					・チェック内容は設定保存で保存されます。「今すぐバックアップ」でも反映されます。<br/>
 					・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
 				</p>
 			</div>
@@ -452,9 +463,19 @@ class Simple_Backup_for_WP_DB_Only {
 		<script>
 		(function(){
 			var treeEl = document.getElementById('sbwp-files-tree');
+			var settingsForm = document.getElementById('sbwp-settings-form');
 			if (!treeEl) return;
 			var selected = new Set();
 			var formBackup = document.getElementById('sbwp-backup-form');
+			// 初期選択（保存済み）
+			try {
+				var preset = <?php 
+					$opts = self::get_options();
+					$preset = isset($opts['selected_items']) && is_array($opts['selected_items']) ? array_values(array_map('strval', $opts['selected_items'])) : [];
+					echo wp_json_encode($preset);
+				?>;
+				preset.forEach(function(p){ selected.add(p); });
+			} catch(e) {}
 
 			function apiList(path){
 				var fd = new FormData();
@@ -470,7 +491,38 @@ class Simple_Backup_for_WP_DB_Only {
 				li.style.margin = '2px 0';
 				var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
 				cb.checked = selected.has(item.rel);
-				cb.addEventListener('change', function(){ if (cb.checked) selected.add(item.rel); else selected.delete(item.rel); });
+				cb.addEventListener('change', function(){
+					if (cb.checked) selected.add(item.rel); else selected.delete(item.rel);
+					// 親フォルダのトグルで配下も一括反映（2階層仕様）
+					if (item.type === 'dir') {
+						var descendants = li.querySelectorAll('ul input[type="checkbox"]');
+						descendants.forEach(function(ch){
+							ch.checked = cb.checked;
+							var rel = ch.dataset.rel || '';
+							if (rel) { if (cb.checked) selected.add(rel); else selected.delete(rel); }
+						});
+					}
+				// 子の変更に合わせて親のチェック状態を更新
+				var parentLi = li.parentElement && li.parentElement.parentElement ? li.parentElement.parentElement : null;
+				if (parentLi && parentLi.tagName && parentLi.tagName.toLowerCase() === 'li') {
+					var parentCb = parentLi.querySelector(':scope > input[type="checkbox"]');
+					if (parentCb) {
+						var childCbs = parentLi.querySelectorAll(':scope > ul input[type="checkbox"]');
+						var allChecked = true; var anyChecked = false;
+						childCbs.forEach(function(ch){ if (ch.checked) anyChecked = true; else allChecked = false; });
+						if (allChecked) {
+							parentCb.checked = true;
+							if (parentCb.dataset.rel) selected.add(parentCb.dataset.rel);
+						} else if (!anyChecked) {
+							parentCb.checked = false;
+							if (parentCb.dataset.rel) selected.delete(parentCb.dataset.rel);
+						} else {
+							parentCb.checked = false;
+							if (parentCb.dataset.rel) selected.delete(parentCb.dataset.rel);
+						}
+					}
+				}
+				});
 				var label = document.createElement('label'); label.style.marginLeft='6px'; label.style.cursor='pointer';
 				label.textContent = item.name + (item.type==='dir'?'/' :'');
 				li.appendChild(cb);
@@ -493,6 +545,15 @@ class Simple_Backup_for_WP_DB_Only {
 								ulChild.style.listStyle='none'; ulChild.style.margin='2px 0 0 14px'; ulChild.style.padding='2px 0 0 10px';
 								children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
 								li.appendChild(ulChild);
+								// 親が既に選択されている場合は子にも反映
+								var parentCb = li.querySelector(':scope > input[type="checkbox"]');
+								if (parentCb && parentCb.checked) {
+									ulChild.querySelectorAll('input[type="checkbox"]').forEach(function(ch){
+										ch.checked = true;
+										var rel = ch.dataset.rel || '';
+										if (rel) selected.add(rel);
+									});
+								}
 							}
 						});
 					}
@@ -511,6 +572,20 @@ class Simple_Backup_for_WP_DB_Only {
 						h.name = 'sbwp_selected_items[]';
 						h.value = rel;
 						formBackup.appendChild(h);
+					});
+				});
+			}
+
+			// 設定保存時にも選択内容をhiddenで送信
+			if (settingsForm) {
+				settingsForm.addEventListener('submit', function(){
+					Array.from(settingsForm.querySelectorAll('input[name="<?php echo esc_js(self::OPTION_KEY); ?>[selected_items][]"]')).forEach(function(n){ n.remove(); });
+					selected.forEach(function(rel){
+						var h = document.createElement('input');
+						h.type = 'hidden';
+						h.name = '<?php echo esc_js(self::OPTION_KEY); ?>[selected_items][]';
+						h.value = rel;
+						settingsForm.appendChild(h);
 					});
 				});
 			}

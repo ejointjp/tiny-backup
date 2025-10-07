@@ -419,28 +419,24 @@ class Simple_Backup_for_WP_DB_Only {
 			self::set_progress(100, 'ファイル圧縮完了（CLI）', true, null);
 			return $zipPath;
 		}
-		// 進捗・速度ログ用の事前集計（大規模対応：サンプリング方式）
+		// 進捗・速度ログ用の事前集計（正確な集計）
 		$totalFiles = 0; $totalBytes = 0;
-		$sample_size = (int) apply_filters('sbwp_preview_sample_size', self::PREVIEW_SAMPLE_SIZE); // サンプルサイズ
-		$sample_count = 0;
-		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes, &$sample_count, $sample_size){
+		self::set_progress(5, 'ファイル一覧を収集中...', false, null);
+		
+		// 正確なファイル数とサイズを集計
+		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes){
 			$totalFiles++;
-			if ($sample_count < $sample_size) {
-				$sz = @filesize($absFile);
-				if ($sz !== false) { $totalBytes += (int) $sz; }
-				$sample_count++;
+			$sz = @filesize($absFile);
+			if ($sz !== false) { 
+				$totalBytes += (int) $sz; 
 			}
 		});
 		
-		// サンプリングベースで総バイト数を推定
-		if ($sample_count > 0 && $totalFiles > $sample_count) {
-			$avg_size = $totalBytes / $sample_count;
-			$totalBytes = (int) ($avg_size * $totalFiles);
-		}
+		self::set_progress(10, "ファイル一覧収集完了: {$totalFiles} ファイル, " . self::format_file_size($totalBytes), false, null);
 		// 追加処理（進捗更新）
-		$startT = microtime(true); $lastT = $startT; $interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
+		$startT = microtime(true); $lastT = $startT; $interval = (float) apply_filters('sbwp_speed_log_interval', 0.2);
 		$writtenBytes = 0; $windowBytes = 0; $doneFiles = 0;
-		self::set_progress(1, 'ファイル圧縮開始', false, null);
+		self::set_progress(15, 'ファイル圧縮開始', false, null);
 		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, $totalFiles, $totalBytes, &$doneFiles, &$writtenBytes, &$windowBytes, &$lastT, $startT, $interval){
 			// 追加
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
@@ -452,11 +448,16 @@ class Simple_Backup_for_WP_DB_Only {
 				if (apply_filters('sbwp_log_speed', true)) {
 					@error_log(sprintf('SBWP(files): %.2f MB/s, files %d/%d, bytes %.1f/%.1f MB', $mbps, $doneFiles, max(1,$totalFiles), $writtenBytes/1048576, max(1,$totalBytes)/1048576));
 				}
-				$percent = $totalBytes > 0 ? min(99, (int) floor(($writtenBytes / $totalBytes) * 100)) : min(99, (int) floor(($doneFiles / max(1,$totalFiles)) * 100));
-				self::set_progress($percent, 'ファイル圧縮中', false, $mbps);
+				// 10%から90%の範囲で進捗を表示（ファイル集計とZIP作成の完了分を考慮）
+				$file_percent = $totalBytes > 0 ? (($writtenBytes / $totalBytes) * 80) : (($doneFiles / max(1,$totalFiles)) * 80);
+				$percent = min(90, (int) (10 + $file_percent));
+				$current_file = basename($absFile);
+				$file_size = $sz !== false ? self::format_file_size($sz) : '不明';
+				self::set_progress($percent, "ファイル圧縮中: {$current_file} ({$doneFiles}/{$totalFiles}) - {$file_size}", false, $mbps);
 				$lastT = $now; $windowBytes = 0;
 			}
 		});
+		self::set_progress(95, 'ZIPファイルを最終化中...', false, null);
 		$zip->close();
 		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
 		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
@@ -465,7 +466,7 @@ class Simple_Backup_for_WP_DB_Only {
 		self::log_metrics('files', (float)$writtenBytes, (int)$doneFiles, (float)$elapsed, [
 			'method' => 'php-zip'
 		]);
-		self::set_progress(100, 'ファイル圧縮完了', true, isset($avg)?$avg:null);
+		self::set_progress(100, 'ファイル圧縮完了', true, null);
 		return $zipPath;
 	}
 
@@ -1160,14 +1161,19 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
 			</form>
 			<?php $sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup'); ?>
-			<div id="sbwp-progress-wrap" style="margin-top:12px;display:none;align-items:center;gap:8px;">
-				<div style="flex:1;min-width:240px;display:flex;align-items:center;gap:8px;">
-					<div id="sbwp-progress-bar" style="position:relative;height:10px;background:#e5e5ea;border-radius:6px;overflow:hidden;flex:1;">
-						<div id="sbwp-progress-fill" style="height:100%;width:0%;background:#007cba;transition:width .25s ease;"></div>
-					</div>
-					<div id="sbwp-progress-percent" style="min-width:56px;text-align:right;color:#333;font-size:12px;">0%</div>
+			<div id="sbwp-progress-wrap" style="margin-top:12px;display:none;">
+				<div id="sbwp-progress-message" style="margin-bottom:8px;padding:8px 12px;background:#f0f6fc;border:1px solid #c3d9ff;border-radius:4px;color:#1e3a8a;font-size:13px;min-height:20px;">
+					準備中...
 				</div>
-				<div id="sbwp-progress-speed" style="min-width:90px;text-align:left;color:#666;font-size:12px;">&nbsp;</div>
+				<div style="display:flex;align-items:center;gap:8px;">
+					<div style="flex:1;min-width:240px;display:flex;align-items:center;gap:8px;">
+						<div id="sbwp-progress-bar" style="position:relative;height:12px;background:#e5e5ea;border-radius:6px;overflow:hidden;flex:1;">
+							<div id="sbwp-progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg, #007cba, #005a87);transition:width .3s ease;"></div>
+						</div>
+						<div id="sbwp-progress-percent" style="min-width:56px;text-align:right;color:#333;font-size:12px;font-weight:bold;">0%</div>
+					</div>
+					<div id="sbwp-progress-speed" style="min-width:90px;text-align:left;color:#666;font-size:12px;">&nbsp;</div>
+				</div>
 			</div>
 			<script>
 			(function(){
@@ -1178,6 +1184,7 @@ class Simple_Backup_for_WP_DB_Only {
 				var fill = document.getElementById('sbwp-progress-fill');
 				var percent = document.getElementById('sbwp-progress-percent');
 				var speed = document.getElementById('sbwp-progress-speed');
+				var message = document.getElementById('sbwp-progress-message');
 				var timer = null; var lastShown = 0;
 				function poll(){
 					var url = ajaxurl + '?action=sbwp_progress&_=' + Date.now();
@@ -1191,6 +1198,9 @@ class Simple_Backup_for_WP_DB_Only {
 						fill.style.width = p + '%';
 						percent.textContent = p + '%';
 						speed.textContent = (mbps!=null) ? (mbps.toFixed(1)+' MB/s') : '\u00a0';
+						if (message && msg) {
+							message.textContent = msg;
+						}
 						if (done) {
 							clearInterval(timer); timer = null;
 							btn.disabled = false;
@@ -1202,10 +1212,11 @@ class Simple_Backup_for_WP_DB_Only {
 				form.addEventListener('submit', function(ev){
 					ev.preventDefault();
 					if (btn) btn.disabled = true;
-					if (wrap) wrap.style.display = 'flex';
+					if (wrap) wrap.style.display = 'block';
 					lastShown = 0; fill.style.width = '0%'; percent.textContent = '0%'; speed.textContent = '\u00a0';
+					if (message) message.textContent = 'バックアップを開始しています...';
 					if (timer) { clearInterval(timer); timer = null; }
-					timer = setInterval(poll, 800);
+					timer = setInterval(poll, 500);
 					var fd = new FormData();
 					fd.append('action','sbwp_start_backup');
 					fd.append('nonce','<?php echo esc_js($sbwp_ajax_nonce); ?>');
@@ -1419,7 +1430,14 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_phpdump_tables', 'テーブルが見つかりませんでした');
 		}
 
+		$total_tables = count($tables);
+		$current_table = 0;
+
 		foreach ($tables as $table) {
+			$current_table++;
+			$table_percent = (int) (($current_table - 1) / $total_tables * 100);
+			self::set_progress($table_percent, "テーブル構造をダンプ中: {$table} ({$current_table}/{$total_tables})", false, null);
+
 			// DROP + CREATE
 			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
 			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
@@ -1434,11 +1452,18 @@ class Simple_Backup_for_WP_DB_Only {
 			$offset = 0;
 			$columns = $wpdb->get_col("SHOW COLUMNS FROM `{$table}`", 0);
 			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
+			
+			// テーブルの総行数を取得（進捗計算用）
+			$total_rows = $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`");
+			$processed_rows = 0;
+			
+			$batch_count = 0;
 			while (true) {
 				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `{$table}` LIMIT %d OFFSET %d", $batch_size, $offset), ARRAY_A);
 				if (empty($rows)) {
 					break;
 				}
+				
 				$values_sql_parts = [];
 				foreach ($rows as $row) {
 					$vals = [];
@@ -1457,6 +1482,15 @@ class Simple_Backup_for_WP_DB_Only {
 				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode(",\n", $values_sql_parts) . ";\n";
 				fwrite($handle, $insert_sql);
 				$offset += $batch_size;
+				$processed_rows += count($rows);
+				$batch_count++;
+				
+				// バッチごとに進捗を更新（より頻繁に）
+				if ($batch_count % 5 === 0 || $processed_rows >= $total_rows) {
+					$table_progress = $total_rows > 0 ? (($processed_rows / $total_rows) * 100) : 100;
+					$overall_percent = (int) ((($current_table - 1) + ($table_progress / 100)) / $total_tables * 100);
+					self::set_progress($overall_percent, "テーブルデータをダンプ中: {$table} ({$processed_rows}/{$total_rows} 行)", false, null);
+				}
 			}
 		}
 

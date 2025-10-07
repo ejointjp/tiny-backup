@@ -45,6 +45,9 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
 		add_action('wp_ajax_sbwp_progress', [__CLASS__, 'ajax_progress']);
 		add_action('wp_ajax_sbwp_start_backup', [__CLASS__, 'ajax_start_backup']);
+		// Files backup (wp-content) UI/handlers
+		add_action('wp_ajax_sbwp_list_wpcontent', [__CLASS__, 'ajax_list_wpcontent']);
+		add_action('wp_ajax_sbwp_create_file_backup', [__CLASS__, 'ajax_create_file_backup']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
@@ -89,6 +92,160 @@ class Simple_Backup_for_WP_DB_Only {
 			$payload = ['percent' => 0, 'message' => '待機中', 'done' => false, 'speed' => null];
 		}
 		wp_send_json($payload);
+	}
+
+	/**
+	 * wp-content 配下の項目を列挙する（AJAX）
+	 */
+	public static function ajax_list_wpcontent() {
+		if (!current_user_can('manage_options')) {
+			wp_send_json_error(['message' => 'forbidden'], 403);
+		}
+		$nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+		if (!wp_verify_nonce($nonce, 'sbwp_files_ops')) {
+			wp_send_json_error(['message' => 'bad_nonce'], 403);
+		}
+		$rel = isset($_POST['path']) ? (string) wp_unslash($_POST['path']) : '';
+		$rel = ltrim($rel, '/');
+		$base = trailingslashit(WP_CONTENT_DIR);
+		$target = $base . $rel;
+		$realBase = realpath($base);
+		$realTarget = realpath($target) ?: $target; // 未存在でも操作しないのでOK
+		if ($realBase && $realTarget && strpos(wp_normalize_path($realTarget), wp_normalize_path($realBase)) !== 0) {
+			wp_send_json_error(['message' => 'invalid_path'], 400);
+		}
+		if (!is_dir($target)) {
+			$target = $base; // ルート
+		}
+		$items = [];
+		$dh = @opendir($target);
+		if ($dh) {
+			while (($entry = readdir($dh)) !== false) {
+				if ($entry === '.' || $entry === '..') continue;
+				// Exclude macOS metadata files
+				if ($entry === '.DS_Store') continue;
+				// Exclude wp-content/index.php from listing
+				if ($entry === 'index.php') {
+					$atRoot = (wp_normalize_path($target) === wp_normalize_path($base));
+					if ($atRoot) continue;
+				}
+				if ($entry === basename(self::DEFAULT_DIR_SUFFIX)) continue; // 自プラグイン既定保存先はツリーから除外
+				$full = $target . DIRECTORY_SEPARATOR . $entry;
+				$type = is_dir($full) ? 'dir' : 'file';
+				$relp = ltrim(trim($rel . '/' . $entry, '/'));
+				$items[] = [
+					'name' => $entry,
+					'rel' => $relp,
+					'type' => $type,
+				];
+			}
+			closedir($dh);
+		}
+		// ディレクトリ優先でソート
+		usort($items, function($a, $b){
+			if ($a['type'] === $b['type']) return strcmp($a['name'], $b['name']);
+			return $a['type'] === 'dir' ? -1 : 1;
+		});
+		wp_send_json_success(['items' => $items]);
+	}
+
+	/**
+	 * 選択された項目（wp-content配下のファイル/フォルダ）をZIPに固めて保存（AJAX）
+	 */
+	public static function ajax_create_file_backup() {
+		if (!current_user_can('manage_options')) {
+			wp_send_json_error(['message' => 'forbidden'], 403);
+		}
+		$nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+		if (!wp_verify_nonce($nonce, 'sbwp_files_ops')) {
+			wp_send_json_error(['message' => 'bad_nonce'], 403);
+		}
+		$items = isset($_POST['items']) ? (array) $_POST['items'] : [];
+		$items = array_map(function($p){ return ltrim((string) wp_unslash($p), '/'); }, $items);
+		$items = array_values(array_filter(array_unique($items), function($p){ return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; }));
+		if (empty($items)) {
+			wp_send_json_error(['message' => 'no_items']);
+		}
+		$opts = self::get_options();
+		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+		$ensure = self::ensure_directory($backup_dir);
+		if (is_wp_error($ensure)) {
+			wp_send_json_error(['message' => $ensure->get_error_message()]);
+		}
+		if (!class_exists('ZipArchive')) {
+			wp_send_json_error(['message' => 'ZipArchive not available']);
+		}
+		$base = trailingslashit(WP_CONTENT_DIR);
+		$zipBase = self::replace_template_vars('{db}-{date}-files');
+		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
+		$tmp = $zipPath . '.part';
+		$zip = new ZipArchive();
+		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+			wp_send_json_error(['message' => 'zip_open_failed']);
+		}
+		$addedAny = false;
+		foreach ($items as $rel) {
+			$abs = $base . $rel;
+			$realBase = realpath($base);
+			$realAbs = realpath($abs);
+			if ($realAbs === false) continue;
+			if ($realBase && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBase)) !== 0) continue; // サンドボックス逸脱防止
+			// 保存先ディレクトリ配下は除外（バックアップ→自身への再帰）
+			$realBackupDir = realpath($backup_dir);
+			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) continue;
+			if (is_dir($realAbs)) {
+				self::zip_add_directory_recursive($zip, $realAbs, $base, $addedAny);
+			} elseif (is_file($realAbs)) {
+				self::zip_add_single_file($zip, $realAbs, $base, $addedAny);
+			}
+		}
+		$zip->close();
+		if (!$addedAny) { @unlink($tmp); wp_send_json_error(['message' => 'nothing_added']); }
+		if (!@rename($tmp, $zipPath)) { @unlink($tmp); wp_send_json_error(['message' => 'zip_finalize_failed']); }
+		wp_send_json_success(['path' => $zipPath, 'basename' => basename($zipPath)]);
+	}
+
+	/**
+	 * ディレクトリ配下を再帰でZipに追加
+	 * $addedAny は参照更新用のフラグ
+	 */
+	private static function zip_add_directory_recursive(ZipArchive $zip, $absDir, $baseRoot, &$addedAny) {
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($absDir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
+			RecursiveIteratorIterator::SELF_FIRST
+		);
+		foreach ($iterator as $path => $info) {
+			$realPath = realpath($path);
+			if ($realPath === false) continue;
+			if (is_dir($realPath)) {
+				// ディレクトリエントリは省略（ZipArchiveはファイル追加時に生成される）
+				continue;
+			}
+			self::zip_add_single_file($zip, $realPath, $baseRoot, $addedAny);
+		}
+	}
+
+	/** 1ファイルをZipに追加 */
+	private static function zip_add_single_file(ZipArchive $zip, $absFile, $baseRoot, &$addedAny) {
+		if (!is_file($absFile) || !is_readable($absFile)) return;
+		$realBase = realpath($baseRoot);
+		$realFile = realpath($absFile);
+		if (!$realBase || !$realFile) return;
+		// ルートからの相対パス
+		$rel = ltrim(str_replace('\\', '/', substr($realFile, strlen($realBase))), '/');
+		// Exclude wp-content/index.php explicitly
+		if ($rel === 'index.php') return;
+		// Exclude macOS metadata
+		if (basename($rel) === '.DS_Store') return;
+		// セキュリティ: バックアップ保存先配下はZip対象外
+		$opts = self::get_options();
+		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+		$realBackupDir = realpath($backup_dir);
+		if ($realBackupDir && strpos(wp_normalize_path($realFile), wp_normalize_path($realBackupDir)) === 0) return;
+		$zip->addFile($realFile, $rel);
+		$level = (int) apply_filters('sbwp_zip_level', self::ZIP_LEVEL);
+		$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, $level);
+		$addedAny = true;
 	}
 
 	/**
@@ -358,6 +515,103 @@ class Simple_Backup_for_WP_DB_Only {
 					})
 					.catch(function(){ if (timer) { clearInterval(timer); timer = null; } btn.disabled=false; });
 				});
+			})();
+			</script>
+
+			<hr style="margin-block: 2rem;" />
+
+			<h2>ファイルバックアップ（wp-content 配下を選択してZIP保存）</h2>
+			<?php $sbwp_files_nonce = wp_create_nonce('sbwp_files_ops'); ?>
+			<div id="sbwp-files-ui" style="margin-top:1em; display:flex; gap:16px; align-items:flex-start;">
+				<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
+					<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
+				</div>
+				<div style="min-width:260px;">
+					<button id="sbwp-files-zip-btn" class="button button-primary" disabled>選択をZIP保存</button>
+					<div id="sbwp-files-status" style="margin-top:8px; color:#555;"></div>
+					<p class="description" style="margin-top:10px;">
+						・フォルダはクリックで展開します。<br/>
+						・複数選択可。選択したファイル/フォルダを1つのZIPに保存します。
+					</p>
+				</div>
+			</div>
+			<script>
+			(function(){
+				var treeEl = document.getElementById('sbwp-files-tree');
+				var zipBtn = document.getElementById('sbwp-files-zip-btn');
+				var statusEl = document.getElementById('sbwp-files-status');
+				var selected = new Set();
+
+				function apiList(path){
+					var fd = new FormData();
+					fd.append('action','sbwp_list_wpcontent');
+					fd.append('nonce','<?php echo esc_js($sbwp_files_nonce); ?>');
+					fd.append('path', path || '');
+					return fetch(ajaxurl, { method:'POST', body: fd, credentials:'same-origin' })
+						.then(function(r){ return r.json(); });
+				}
+
+				function makeItemLi(item){
+					var li = document.createElement('li');
+					li.style.margin = '2px 0';
+					var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
+					cb.checked = selected.has(item.rel);
+					cb.addEventListener('change', function(){ if (cb.checked) selected.add(item.rel); else selected.delete(item.rel); updateBtn(); });
+					var label = document.createElement('label'); label.style.marginLeft='6px'; label.style.cursor='pointer';
+					label.textContent = item.name + (item.type==='dir'?'/' :'');
+					li.appendChild(cb);
+					li.appendChild(label);
+					return li;
+				}
+
+				function renderTwoLevel(rootItems){
+					treeEl.innerHTML = '';
+					var ulRoot = document.createElement('ul');
+					ulRoot.style.listStyle='none'; ulRoot.style.margin='0'; ulRoot.style.padding='0';
+					rootItems.forEach(function(it){
+						var li = makeItemLi(it);
+						// 第二階層: ルートがディレクトリなら配下のディレクトリのみ表示
+						if (it.type === 'dir') {
+							apiList(it.rel).then(function(j){
+								if (!j || !j.success) return;
+								var children = (j.data.items || []).filter(function(c){ return c.type === 'dir'; });
+								if (children.length) {
+									var ulChild = document.createElement('ul');
+									ulChild.style.listStyle='none'; ulChild.style.margin='2px 0 0 14px'; ulChild.style.padding='2px 0 0 10px';
+									children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
+									li.appendChild(ulChild);
+								}
+							});
+						}
+						ulRoot.appendChild(li);
+					});
+					treeEl.appendChild(ulRoot);
+				}
+
+				function updateBtn(){
+					zipBtn.disabled = selected.size === 0;
+				}
+
+				zipBtn.addEventListener('click', function(){
+					zipBtn.disabled = true; statusEl.textContent = '作成中...';
+					var fd = new FormData();
+					fd.append('action','sbwp_create_file_backup');
+					fd.append('nonce','<?php echo esc_js($sbwp_files_nonce); ?>');
+					Array.from(selected).forEach(function(rel){ fd.append('items[]', rel); });
+					fetch(ajaxurl, { method:'POST', body: fd, credentials:'same-origin' })
+						.then(function(r){ return r.json(); })
+						.then(function(j){
+							if (j && j.success && j.data && j.data.path) {
+								statusEl.textContent = '完了: ' + j.data.basename;
+								setTimeout(function(){ window.location.reload(); }, 1000);
+							} else {
+								statusEl.textContent = '失敗しました'; zipBtn.disabled = false;
+							}
+						})
+						.catch(function(){ statusEl.textContent = 'エラーが発生しました'; zipBtn.disabled = false; });
+				});
+
+				apiList('').then(function(j){ if (j && j.success) { renderTwoLevel(j.data.items||[]); updateBtn(); } });
 			})();
 			</script>
 

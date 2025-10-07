@@ -19,7 +19,7 @@ class Simple_Backup_for_WP_DB_Only {
 	 * 初期値（編集しやすいよう上部に集約）
 	 * 必要に応じてここだけ変更すれば全体に反映されます。
 	 */
-	const DEFAULT_FILENAME_TEMPLATE = '{db}-{date}';
+	const DEFAULT_FILENAME_TEMPLATE = '{db}-{date}-db';
 	const DEFAULT_COMPRESSION = 'gzip'; // 'gzip' | 'zip'
 	const DEFAULT_DIR_SUFFIX = 'simple-backup-for-wp'; // wp-content直下にこのサブフォルダを作成
 
@@ -34,6 +34,7 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
 		add_action('admin_post_sbwp_download_backup', [__CLASS__, 'handle_download_backup']);
 		add_action('admin_post_sbwp_delete_backup', [__CLASS__, 'handle_delete_backup']);
+		add_action('admin_post_sbwp_delete_selected_backups', [__CLASS__, 'handle_delete_selected_backups']);
 		add_action('admin_post_sbwp_reset_settings', [__CLASS__, 'handle_reset_settings']);
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
@@ -247,7 +248,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 			<!-- バックアップファイル一覧 -->
 			<div style="margin-top: 40px;">
-				<h3>📁 バックアップファイル一覧</h3>
+			<h3>📁 バックアップファイル一覧</h3>
 				<?php self::render_backup_list(); ?>
 			</div>
 
@@ -613,8 +614,12 @@ class Simple_Backup_for_WP_DB_Only {
 			return filemtime($b) - filemtime($a);
 		});
 
+		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'選択したファイルを削除します。よろしいですか？\');" style="margin:8px 0;">';
+		echo '<input type="hidden" name="action" value="sbwp_delete_selected_backups" />';
+		echo wp_nonce_field('sbwp_delete_selected_backups', 'sbwp_delete_selected_nonce', true, false);
 		echo '<table class="wp-list-table widefat striped" style="width:100%; table-layout:auto;">';
 		echo '<thead><tr>';
+		echo '<th style="width:24px;"><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.sbwp-select-file\').forEach(function(el){el.checked=c;});" /></th>';
 		echo '<th>ファイル名</th>';
 		echo '<th>更新日時</th>';
 		echo '<th>サイズ</th>';
@@ -638,6 +643,7 @@ class Simple_Backup_for_WP_DB_Only {
 				'sbwp_delete_nonce'
 			);
 			echo '<tr>';
+			echo '<td><input type="checkbox" class="sbwp-select-file" name="files[]" value="' . esc_attr($filename) . '" /></td>';
 			echo '<td><code>' . esc_html($filename) . '</code></td>';
 			echo '<td>' . esc_html($filetime) . '</td>';
 			echo '<td>' . esc_html($filesize) . '</td>';
@@ -647,6 +653,10 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 
 		echo '</tbody></table>';
+		echo '<div style="margin-top:8px;">';
+		echo '<button type="submit" class="button button-secondary">選択したファイルを削除</button>';
+		echo '</div>';
+		echo '</form>';
 	}
 
 	/**
@@ -789,6 +799,37 @@ class Simple_Backup_for_WP_DB_Only {
 			$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_error' => 'ファイルの削除に失敗しました: ' . $filename], admin_url('tools.php'));
 		}
 
+		wp_safe_redirect($redirect);
+		exit;
+	}
+
+/* removed: handle_delete_all_backups no longer used */
+
+	/**
+	 * 選択されたバックアップファイルを削除する
+	 */
+	public static function handle_delete_selected_backups() {
+		if (!current_user_can('manage_options')) {
+			wp_die(__('権限がありません。'));
+		}
+		if (!wp_verify_nonce($_POST['sbwp_delete_selected_nonce'] ?? '', 'sbwp_delete_selected_backups')) {
+			wp_die(__('セキュリティチェックに失敗しました。'));
+		}
+		$files = isset($_POST['files']) && is_array($_POST['files']) ? array_map('sanitize_text_field', $_POST['files']) : [];
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		$base = trailingslashit(trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/'));
+		$deleted = 0;
+		foreach ($files as $filename) {
+			if (!self::validate_backup_filename($filename)) {
+				continue;
+			}
+			$path = $base . $filename;
+			if (is_file($path) && strpos(realpath($path), realpath($base)) === 0 && @unlink($path)) {
+				$deleted++;
+			}
+		}
+		$redirect = add_query_arg(['page' => 'sbwp-db-backup'], admin_url('tools.php'));
+		$redirect = add_query_arg('sbwp_message', rawurlencode('選択削除: ' . $deleted . ' 件'), $redirect);
 		wp_safe_redirect($redirect);
 		exit;
 	}

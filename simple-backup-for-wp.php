@@ -399,7 +399,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = isset($opts['files_filename_template']) ? $opts['files_filename_template'] : self::DEFAULT_FILES_FILENAME_TEMPLATE;
+		$zipTmpl = self::DEFAULT_FILES_FILENAME_TEMPLATE;
 		$zipBase = self::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
@@ -1333,7 +1333,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return $dir_check;
 		}
 
-		$base_filename = self::replace_template_vars($opts['filename_template']);
+		$base_filename = self::replace_template_vars(self::DEFAULT_DB_FILENAME_TEMPLATE);
 		// remove known extensions if user accidentally included them
 		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($abs_dir);

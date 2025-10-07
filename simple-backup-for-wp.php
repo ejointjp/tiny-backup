@@ -16,6 +16,14 @@ class Simple_Backup_for_WP_DB_Only {
 	const NONCE_NAME = 'sbwp_backup_now_nonce';
 
 	/**
+	 * 初期値（編集しやすいよう上部に集約）
+	 * 必要に応じてここだけ変更すれば全体に反映されます。
+	 */
+	const DEFAULT_FILENAME_TEMPLATE = '{db}-{date}';
+	const DEFAULT_COMPRESSION = 'gzip'; // 'gzip' | 'zip'
+	const DEFAULT_DIR_SUFFIX = 'simple-backup-for-wp'; // wp-content直下にこのサブフォルダを作成
+
+	/**
 	 * プラグインを初期化し、必要なフックを登録する
 	 *
 	 * @return void
@@ -37,11 +45,10 @@ class Simple_Backup_for_WP_DB_Only {
 	 * @return array デフォルト設定の配列
 	 */
 	public static function defaults() {
-		$upload = wp_upload_dir();
-		$default_dir = trailingslashit($upload['basedir']) . 'simple-backup-for-wp';
+		$default_dir = trailingslashit(WP_CONTENT_DIR) . self::DEFAULT_DIR_SUFFIX;
 		return [
-			'filename_template' => '{db}-{date}',
-			'compression' => 'gzip', // gzip|zip
+			'filename_template' => self::DEFAULT_FILENAME_TEMPLATE,
+			'compression' => self::DEFAULT_COMPRESSION, // gzip|zip
 			'target_dir' => $default_dir,
 		];
 	}

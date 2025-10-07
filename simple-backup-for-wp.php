@@ -26,6 +26,8 @@ class Simple_Backup_for_WP_DB_Only {
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
 	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
 	const DUMP_MAX_ALLOWED_PACKET = '256M'; // mysqldump用（空で無効化）
+	const FILE_BATCH_SIZE = 1000; // 大規模ディレクトリ対応：バッチサイズ
+	const PREVIEW_SAMPLE_SIZE = 1000; // 事前集計のサンプルサイズ
 
 	/**
 	 * 圧縮レベルを取得（フィルタ対応）
@@ -238,9 +240,9 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 			closedir($dh);
 		}
-		// ディレクトリ優先でソート
+		// 自然順序ソート（安定ソート）
 		usort($items, function($a, $b){
-			if ($a['type'] === $b['type']) return strcmp($a['name'], $b['name']);
+			if ($a['type'] === $b['type']) return strnatcasecmp($a['name'], $b['name']);
 			return $a['type'] === 'dir' ? -1 : 1;
 		});
 		wp_send_json_success(['items' => $items]);
@@ -298,13 +300,24 @@ class Simple_Backup_for_WP_DB_Only {
 			self::set_progress(100, '完了', true, null);
 			return $zipPath;
 		}
-		// 進捗・速度ログ用の事前集計
+		// 進捗・速度ログ用の事前集計（大規模対応：サンプリング方式）
 		$totalFiles = 0; $totalBytes = 0;
-		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes){
-			$sz = @filesize($absFile);
-			if ($sz !== false) { $totalBytes += (int) $sz; }
+		$sample_size = (int) apply_filters('sbwp_preview_sample_size', self::PREVIEW_SAMPLE_SIZE); // サンプルサイズ
+		$sample_count = 0;
+		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes, &$sample_count, $sample_size){
 			$totalFiles++;
+			if ($sample_count < $sample_size) {
+				$sz = @filesize($absFile);
+				if ($sz !== false) { $totalBytes += (int) $sz; }
+				$sample_count++;
+			}
 		});
+		
+		// サンプリングベースで総バイト数を推定
+		if ($sample_count > 0 && $totalFiles > $sample_count) {
+			$avg_size = $totalBytes / $sample_count;
+			$totalBytes = (int) ($avg_size * $totalFiles);
+		}
 		// 追加処理（進捗更新）
 		$startT = microtime(true); $lastT = $startT; $interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
 		$writtenBytes = 0; $windowBytes = 0; $doneFiles = 0;
@@ -378,30 +391,74 @@ class Simple_Backup_for_WP_DB_Only {
 
 	/**
 	 * 選択されたターゲット（ファイル/フォルダ）配下のファイルを走査し、コールバックに渡す
+	 * 大規模ディレクトリ対応：安定ソート・逐次処理・メモリ節約
 	 */
 	private static function iterate_files_in_targets(array $targets, $baseRoot, $backup_dir, callable $onFile) {
 		$realBackupDir = realpath($backup_dir);
 		$realBase = realpath($baseRoot);
+		$batch_size = (int) apply_filters('sbwp_file_batch_size', self::FILE_BATCH_SIZE); // バッチサイズ（フィルタ対応）
+		
 		foreach ($targets as $rel) {
 			$abs = $baseRoot . $rel;
 			$realAbs = realpath($abs);
 			if ($realAbs === false) { continue; }
 			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
+			
 			if (is_file($realAbs)) {
 				if (self::should_exclude_file($realAbs, $realBase)) { continue; }
 				$onFile($realAbs);
 			} elseif (is_dir($realAbs)) {
-				$it = new RecursiveIteratorIterator(
-					new RecursiveDirectoryIterator($realAbs, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
-					RecursiveIteratorIterator::SELF_FIRST
-				);
-				foreach ($it as $path => $info) {
-					$rf = realpath($path);
-					if ($rf === false || is_dir($rf)) { continue; }
-					if (self::should_exclude_file($rf, $realBase)) { continue; }
-					$onFile($rf);
-				}
+				self::iterate_directory_optimized($realAbs, $realBase, $onFile, $batch_size);
 			}
+		}
+	}
+
+	/**
+	 * ディレクトリを最適化して走査（大規模対応）
+	 */
+	private static function iterate_directory_optimized($dir, $baseRoot, callable $onFile, $batch_size = 1000) {
+		$files = [];
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
+			RecursiveIteratorIterator::LEAVES_ONLY // ファイルのみ（ディレクトリエントリは不要）
+		);
+		
+		// バッチ処理でメモリ節約
+		$count = 0;
+		foreach ($iterator as $path => $info) {
+			$realPath = realpath($path);
+			if ($realPath === false || is_dir($realPath)) { continue; }
+			if (self::should_exclude_file($realPath, $baseRoot)) { continue; }
+			
+			$files[] = $realPath;
+			$count++;
+			
+			// バッチサイズに達したら処理
+			if ($count >= $batch_size) {
+				self::process_file_batch($files, $onFile);
+				$files = [];
+				$count = 0;
+			}
+		}
+		
+		// 残りのファイルを処理
+		if (!empty($files)) {
+			self::process_file_batch($files, $onFile);
+		}
+	}
+
+	/**
+	 * ファイルバッチを安定ソートして処理
+	 */
+	private static function process_file_batch(array $files, callable $onFile) {
+		// 自然順序ソート（安定ソート）
+		usort($files, function($a, $b) {
+			return strnatcasecmp($a, $b);
+		});
+		
+		// バッチ内のファイルを処理
+		foreach ($files as $file) {
+			$onFile($file);
 		}
 	}
 
@@ -1306,9 +1363,15 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 
 
-		// ファイルを更新日時でソート（新しい順）
+		// ファイルを更新日時でソート（新しい順）- 大規模対応で安定ソート
 		usort($files, function($a, $b) {
-			return filemtime($b) - filemtime($a);
+			$time_a = filemtime($a);
+			$time_b = filemtime($b);
+			if ($time_a === $time_b) {
+				// 同じ時刻の場合はファイル名で自然順序ソート
+				return strnatcasecmp($a, $b);
+			}
+			return $time_b - $time_a;
 		});
 
 		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'選択したファイルを削除します。よろしいですか？\');" style="margin:8px 0;">';

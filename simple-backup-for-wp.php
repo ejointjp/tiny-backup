@@ -116,12 +116,32 @@ class Simple_Backup_for_WP_DB_Only {
 		$opts = self::get_options();
 		$last_result_path = '';
 		$error = null;
+		$total_steps = 0;
+		$current_step = 0;
+		
+		// 実行するバックアップの種類をカウント
+		if (!empty($opts['backup_db'])) $total_steps++;
+		if (!empty($opts['backup_files'])) $total_steps++;
+		
 		if (!empty($opts['backup_db'])) {
+			$current_step++;
+			$step_percent = $total_steps > 1 ? (int) (($current_step - 1) / $total_steps * 100) : 0;
+			self::set_progress($step_percent, 'データベースバックアップ開始', false, null);
 			$res = self::perform_backup();
-			if (is_wp_error($res)) { $error = $res; }
-			else { $last_result_path = $res; }
+			if (is_wp_error($res)) { 
+				$error = $res; 
+			} else { 
+				$last_result_path = $res;
+				$step_percent = $total_steps > 1 ? (int) ($current_step / $total_steps * 100) : 100;
+				self::set_progress($step_percent, 'データベースバックアップ完了', false, null);
+			}
 		}
+		
 		if (!empty($opts['backup_files'])) {
+			$current_step++;
+			$step_percent = $total_steps > 1 ? (int) (($current_step - 1) / $total_steps * 100) : 0;
+			self::set_progress($step_percent, 'ファイルバックアップ開始', false, null);
+			
 			// ユーザーが選択した項目があればそれを優先、なければ自動スキャン
 			$selected = isset($_POST['sbwp_selected_items']) ? (array) $_POST['sbwp_selected_items'] : [];
 			$selected = array_map(function($p){ return ltrim((string) wp_unslash($p), '/'); }, $selected);
@@ -134,8 +154,13 @@ class Simple_Backup_for_WP_DB_Only {
 			} else {
 				$fres = self::perform_files_backup_selected($selected);
 			}
-			if (is_wp_error($fres)) { $error = $error ?: $fres; }
-			else { $last_result_path = $fres; }
+			if (is_wp_error($fres)) { 
+				$error = $error ?: $fres; 
+			} else { 
+				$last_result_path = $fres;
+				$step_percent = $total_steps > 1 ? (int) ($current_step / $total_steps * 100) : 100;
+				self::set_progress($step_percent, 'ファイルバックアップ完了', false, null);
+			}
 		}
 		$result = $error ? $error : ($last_result_path ?: '');
 		if (is_wp_error($result)) {
@@ -297,7 +322,7 @@ class Simple_Backup_for_WP_DB_Only {
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
 		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
 		if ($cliOk === true) {
-			self::set_progress(100, '完了', true, null);
+			self::set_progress(100, 'ファイル圧縮完了（CLI）', true, null);
 			return $zipPath;
 		}
 		// 進捗・速度ログ用の事前集計（大規模対応：サンプリング方式）
@@ -321,7 +346,7 @@ class Simple_Backup_for_WP_DB_Only {
 		// 追加処理（進捗更新）
 		$startT = microtime(true); $lastT = $startT; $interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
 		$writtenBytes = 0; $windowBytes = 0; $doneFiles = 0;
-		self::set_progress(1, '圧縮開始', false, null);
+		self::set_progress(1, 'ファイル圧縮開始', false, null);
 		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, $totalFiles, $totalBytes, &$doneFiles, &$writtenBytes, &$windowBytes, &$lastT, $startT, $interval){
 			// 追加
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
@@ -334,7 +359,7 @@ class Simple_Backup_for_WP_DB_Only {
 					@error_log(sprintf('SBWP(files): %.2f MB/s, files %d/%d, bytes %.1f/%.1f MB', $mbps, $doneFiles, max(1,$totalFiles), $writtenBytes/1048576, max(1,$totalBytes)/1048576));
 				}
 				$percent = $totalBytes > 0 ? min(99, (int) floor(($writtenBytes / $totalBytes) * 100)) : min(99, (int) floor(($doneFiles / max(1,$totalFiles)) * 100));
-				self::set_progress($percent, '圧縮中', false, $mbps);
+				self::set_progress($percent, 'ファイル圧縮中', false, $mbps);
 				$lastT = $now; $windowBytes = 0;
 			}
 		});
@@ -347,7 +372,7 @@ class Simple_Backup_for_WP_DB_Only {
 			$avg = ($writtenBytes/1048576) / $elapsed;
 			@error_log(sprintf('SBWP(files): done avg %.2f MB/s, size %.1f MB, files %d in %.2fs', $avg, $writtenBytes/1048576, $doneFiles, $elapsed));
 		}
-		self::set_progress(100, '完了', true, isset($avg)?$avg:null);
+		self::set_progress(100, 'ファイル圧縮完了', true, isset($avg)?$avg:null);
 		return $zipPath;
 	}
 

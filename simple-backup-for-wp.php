@@ -47,6 +47,8 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('wp_ajax_sbwp_start_backup', [__CLASS__, 'ajax_start_backup']);
 		// Files list endpoint for selection UI
 		add_action('wp_ajax_sbwp_list_wpcontent', [__CLASS__, 'ajax_list_wpcontent']);
+		// Realtime options viewer
+		add_action('wp_ajax_sbwp_get_options', [__CLASS__, 'ajax_get_options']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
@@ -112,6 +114,31 @@ class Simple_Backup_for_WP_DB_Only {
 			$payload = ['percent' => 0, 'message' => '待機中', 'done' => false, 'speed' => null];
 		}
 		wp_send_json($payload);
+	}
+
+	/**
+	 * 現在のオプション値（wp_options/sbwp_settings）を返す（AJAX）
+	 */
+	public static function ajax_get_options() {
+		if (!current_user_can('manage_options')) {
+			wp_send_json_error(['message' => 'forbidden'], 403);
+		}
+		$nonce = isset($_GET['nonce']) ? sanitize_text_field(wp_unslash($_GET['nonce'])) : '';
+		if (!wp_verify_nonce($nonce, 'sbwp_get_options')) {
+			wp_send_json_error(['message' => 'bad_nonce'], 403);
+		}
+		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		// 出力用に最小限の整形（型の揺れを抑える）
+		$out = [
+			'target_dir' => (string) ($opts['target_dir'] ?? ''),
+			'backup_db' => (int) (!empty($opts['backup_db'])),
+			'backup_files' => (int) (!empty($opts['backup_files'])),
+			'selected_items' => array_values(array_map('strval', (array) ($opts['selected_items'] ?? []))),
+			'files_filename_template' => (string) ($opts['files_filename_template'] ?? '{db}-{date}-files'),
+			'filename_template' => (string) ($opts['filename_template'] ?? self::DEFAULT_FILENAME_TEMPLATE),
+			'updated_at' => current_time('Y-m-d H:i:s'),
+		];
+		wp_send_json_success($out);
 	}
 
 	/**
@@ -262,7 +289,18 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 		}
 		$addedAny = false;
+		// 親指定があれば子重複を除去（親配下すべて含める仕様）
+		$items = array_values(array_unique($items));
+		sort($items);
+		$compressed = [];
 		foreach ($items as $rel) {
+			$covered = false;
+			foreach ($compressed as $base) {
+				if ($rel !== $base && strpos($rel, $base . '/') === 0) { $covered = true; break; }
+			}
+			if (!$covered) $compressed[] = $rel;
+		}
+		foreach ($compressed as $rel) {
 			$abs = $base . $rel;
 			$realBase = realpath($base);
 			$realAbs = realpath($abs);
@@ -467,6 +505,17 @@ class Simple_Backup_for_WP_DB_Only {
 			if (!treeEl) return;
 			var selected = new Set();
 			var formBackup = document.getElementById('sbwp-backup-form');
+			function compressSelected(list){
+				// 親が含まれていれば子は保存しない（親配下すべて対象）
+				var arr = Array.from(list);
+				arr.sort();
+				var out = [];
+				arr.forEach(function(p){
+					var isCovered = out.some(function(base){ return p !== base && p.indexOf(base + '/') === 0; });
+					if (!isCovered) out.push(p);
+				});
+				return out;
+			}
 			// 初期選択（保存済み）
 			try {
 				var preset = <?php 
@@ -566,7 +615,7 @@ class Simple_Backup_for_WP_DB_Only {
 			if (formBackup) {
 				formBackup.addEventListener('submit', function(){
 					Array.from(formBackup.querySelectorAll('input[name="sbwp_selected_items[]"]')).forEach(function(n){ n.remove(); });
-					selected.forEach(function(rel){
+					compressSelected(selected).forEach(function(rel){
 						var h = document.createElement('input');
 						h.type = 'hidden';
 						h.name = 'sbwp_selected_items[]';
@@ -580,7 +629,7 @@ class Simple_Backup_for_WP_DB_Only {
 			if (settingsForm) {
 				settingsForm.addEventListener('submit', function(){
 					Array.from(settingsForm.querySelectorAll('input[name="<?php echo esc_js(self::OPTION_KEY); ?>[selected_items][]"]')).forEach(function(n){ n.remove(); });
-					selected.forEach(function(rel){
+					compressSelected(selected).forEach(function(rel){
 						var h = document.createElement('input');
 						h.type = 'hidden';
 						h.name = '<?php echo esc_js(self::OPTION_KEY); ?>[selected_items][]';
@@ -712,7 +761,13 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php settings_fields('sbwp_settings_group'); ?>
 				<?php do_settings_sections('sbwp-db-backup'); ?>
 				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
-				<?php submit_button('設定を保存'); ?>
+		<?php submit_button('設定を保存'); ?>
+		<?php $sbwp_opts_nonce = wp_create_nonce('sbwp_get_options'); ?>
+		<div style="margin-top:12px;">
+			<h3 style="margin:10px 0 6px;">現在のオプション値</h3>
+			<pre id="sbwp-options-view" style="max-height:200px; overflow:auto; background:#f6f7f7; padding:8px; border:1px solid #ccd0d4; border-radius:4px;"></pre>
+			<button type="button" class="button" id="sbwp-refresh-options">最新表示</button>
+		</div>
 			</form>
 			<form id="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;">
 				<input type="hidden" name="action" value="sbwp_reset_settings" />
@@ -728,6 +783,19 @@ class Simple_Backup_for_WP_DB_Only {
 					span.textContent = '.zip';
 				}
 				document.addEventListener('DOMContentLoaded', updateSuffix);
+				// options realtime viewer
+				function refreshOptions(){
+					var pre = document.getElementById('sbwp-options-view');
+					if (!pre) return;
+					var url = ajaxurl + '?action=sbwp_get_options&nonce=<?php echo esc_js($sbwp_opts_nonce); ?>&_=' + Date.now();
+					fetch(url, {credentials:'same-origin'})
+						.then(function(r){ return r.json(); })
+						.then(function(j){ pre.textContent = j && j.success ? JSON.stringify(j.data, null, 2) : 'error'; })
+						.catch(function(){ pre.textContent = 'error'; });
+				}
+				document.addEventListener('DOMContentLoaded', refreshOptions);
+				var btn = document.getElementById('sbwp-refresh-options');
+				if (btn) btn.addEventListener('click', refreshOptions);
 			})();
 			</script>
 

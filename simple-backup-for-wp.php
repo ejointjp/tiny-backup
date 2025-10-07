@@ -374,7 +374,7 @@ class Simple_Backup_for_WP_DB_Only {
 		add_settings_field('backup_toggles', 'バックアップ対象', [__CLASS__, 'field_backup_toggles'], 'sbwp-db-backup', 'sbwp_section_settings');
 
 		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
-		add_settings_field('files_selection', 'バックアップファイルの選択', [__CLASS__, 'field_files_selection'], 'sbwp-db-backup', 'sbwp_section_settings');
+		add_settings_field('files_selection', 'バックアップファイルの選択<br>（wp-content配下のみ対象）', [__CLASS__, 'field_files_selection'], 'sbwp-db-backup', 'sbwp_section_settings');
 
 		// 共通設定: 保存先ディレクトリ
 		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_section_settings');
@@ -432,16 +432,11 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function field_files_selection() {
 		$sbwp_files_nonce = wp_create_nonce('sbwp_files_ops');
 		?>
-		<div id="sbwp-files-ui" style="display:flex; gap:16px; align-items:flex-start;">
-			<div style="flex:1; min-width:280px; max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
+		<div id="sbwp-files-ui">
+			<div style="max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
 				<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
 			</div>
-			<div style="min-width:260px;">
-				<p class="description" style="margin-top:0;">
-					・チェック内容は設定保存で保存されます。「今すぐバックアップ」でも反映されます。<br/>
-					・対象: wp-content直下のファイル/フォルダ と その直下のフォルダのみ
-				</p>
-			</div>
+
 		</div>
 		<script>
 		(function(){

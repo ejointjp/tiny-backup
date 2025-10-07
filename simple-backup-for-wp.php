@@ -242,28 +242,82 @@ class Simple_Backup_for_WP_DB_Only {
 		$compressed = [];
 		foreach ($items as $rel) {
 			$covered = false;
-			foreach ($compressed as $base) {
-				if ($rel !== $base && strpos($rel, $base . '/') === 0) { $covered = true; break; }
+			foreach ($compressed as $baseRel) {
+				if ($rel !== $baseRel && strpos($rel, $baseRel . '/') === 0) { $covered = true; break; }
 			}
 			if (!$covered) $compressed[] = $rel;
 		}
-		foreach ($compressed as $rel) {
-			$abs = $base . $rel;
-			$realBase = realpath($base);
-			$realAbs = realpath($abs);
-			if ($realAbs === false) continue;
-			$realBackupDir = realpath($backup_dir);
-			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) continue;
-			if (is_file($realAbs)) {
-				self::zip_add_single_file($zip, $realAbs, $base, $addedAny);
-			} elseif (is_dir($realAbs)) {
-				self::zip_add_directory_recursive($zip, $realAbs, $base, $addedAny);
+		// 進捗・速度ログ用の事前集計
+		$totalFiles = 0; $totalBytes = 0;
+		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes){
+			$sz = @filesize($absFile);
+			if ($sz !== false) { $totalBytes += (int) $sz; }
+			$totalFiles++;
+		});
+		// 追加処理（進捗更新）
+		$startT = microtime(true); $lastT = $startT; $interval = (float) apply_filters('sbwp_speed_log_interval', 0.5);
+		$writtenBytes = 0; $windowBytes = 0; $doneFiles = 0;
+		self::set_progress(1, '圧縮開始', false, null);
+		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, $totalFiles, $totalBytes, &$doneFiles, &$writtenBytes, &$windowBytes, &$lastT, $startT, $interval){
+			// 追加
+			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
+			$doneFiles++;
+			$sz = @filesize($absFile); if ($sz !== false) { $writtenBytes += (int) $sz; $windowBytes += (int) $sz; }
+			$now = microtime(true);
+			if ($now - $lastT >= $interval) {
+				$mbps = ($windowBytes / 1048576) / max(0.001, ($now - $lastT));
+				if (apply_filters('sbwp_log_speed', true)) {
+					@error_log(sprintf('SBWP(files): %.2f MB/s, files %d/%d, bytes %.1f/%.1f MB', $mbps, $doneFiles, max(1,$totalFiles), $writtenBytes/1048576, max(1,$totalBytes)/1048576));
+				}
+				$percent = $totalBytes > 0 ? min(99, (int) floor(($writtenBytes / $totalBytes) * 100)) : min(99, (int) floor(($doneFiles / max(1,$totalFiles)) * 100));
+				self::set_progress($percent, '圧縮中', false, $mbps);
+				$lastT = $now; $windowBytes = 0;
 			}
-		}
+		});
 		$zip->close();
 		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
 		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
+		// 完了ログ
+		if (apply_filters('sbwp_log_speed', true)) {
+			$elapsed = max(0.001, microtime(true) - $startT);
+			$avg = ($writtenBytes/1048576) / $elapsed;
+			@error_log(sprintf('SBWP(files): done avg %.2f MB/s, size %.1f MB, files %d in %.2fs', $avg, $writtenBytes/1048576, $doneFiles, $elapsed));
+		}
+		self::set_progress(100, '完了', true, isset($avg)?$avg:null);
 		return $zipPath;
+	}
+
+	/**
+	 * 選択されたターゲット（ファイル/フォルダ）配下のファイルを走査し、コールバックに渡す
+	 */
+	private static function iterate_files_in_targets(array $targets, $baseRoot, $backup_dir, callable $onFile) {
+		$realBackupDir = realpath($backup_dir);
+		$realBase = realpath($baseRoot);
+		foreach ($targets as $rel) {
+			$abs = $baseRoot . $rel;
+			$realAbs = realpath($abs);
+			if ($realAbs === false) { continue; }
+			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
+			if (is_file($realAbs)) {
+				// 除外
+				$relPath = ltrim(str_replace('\\', '/', substr($realAbs, strlen((string)$realBase))), '/');
+				if ($relPath === 'index.php' || basename($relPath) === '.DS_Store') { continue; }
+				$onFile($realAbs);
+			} elseif (is_dir($realAbs)) {
+				$it = new RecursiveIteratorIterator(
+					new RecursiveDirectoryIterator($realAbs, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
+					RecursiveIteratorIterator::SELF_FIRST
+				);
+				foreach ($it as $path => $info) {
+					$rf = realpath($path);
+					if ($rf === false || is_dir($rf)) { continue; }
+					$relPath = ltrim(str_replace('\\', '/', substr($rf, strlen((string)$realBase))), '/');
+					if ($relPath === 'index.php' || basename($relPath) === '.DS_Store') { continue; }
+					if ($realBackupDir && strpos(wp_normalize_path($rf), wp_normalize_path($realBackupDir)) === 0) { continue; }
+					$onFile($rf);
+				}
+			}
+		}
 	}
 
 	/**

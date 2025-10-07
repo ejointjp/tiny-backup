@@ -329,7 +329,6 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function defaults() {
 		return [
 			'filename_template' => self::DEFAULT_FILENAME_TEMPLATE,
-			'compression' => self::DEFAULT_COMPRESSION,
 			'target_dir' => self::DEFAULT_DIR_SUFFIX,
 			'backup_db' => 1,
 			'backup_files' => 1,
@@ -383,9 +382,8 @@ class Simple_Backup_for_WP_DB_Only {
 		add_settings_section('sbwp_section_files', 'ファイル設定', '__return_false', 'sbwp-db-backup');
 		add_settings_section('sbwp_section_common', '共通設定', '__return_false', 'sbwp-db-backup');
 
-		// データベース設定: ファイル名テンプレート + 圧縮形式
+		// データベース設定: ファイル名テンプレート
 		add_settings_field('filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_filename_template'], 'sbwp-db-backup', 'sbwp_section_db');
-		add_settings_field('compression', '圧縮形式', [__CLASS__, 'field_compression'], 'sbwp-db-backup', 'sbwp_section_db');
 
 		// ファイル設定: ファイル名テンプレート（ZIP）
 		add_settings_field('files_filename_template', 'ファイル名テンプレート', [__CLASS__, 'field_files_filename_template'], 'sbwp-db-backup', 'sbwp_section_files');
@@ -409,8 +407,6 @@ class Simple_Backup_for_WP_DB_Only {
 			$fname = $defaults['filename_template'];
 		}
 		$output['filename_template'] = $fname;
-		$compression = isset($input['compression']) ? sanitize_text_field($input['compression']) : $defaults['compression'];
-		$output['compression'] = in_array($compression, ['zip', 'gzip'], true) ? $compression : 'gzip';
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
 		$rel = ltrim($rel, '/');
 		$output['target_dir'] = ($rel !== '') ? $rel : self::DEFAULT_DIR_SUFFIX;
@@ -498,15 +494,7 @@ class Simple_Backup_for_WP_DB_Only {
 	 *
 	 * @return void
 	 */
-	public static function field_compression() {
-		$opts = self::get_options();
-		?>
-		<select id="sbwp_compression" name="<?php echo esc_attr(self::OPTION_KEY); ?>[compression]">
-			<option value="gzip" <?php selected($opts['compression'], 'gzip'); ?>>GZip (.gz)</option>
-			<option value="zip" <?php selected($opts['compression'], 'zip'); ?>>ZIP (.zip)</option>
-		</select>
-		<?php
-	}
+/* removed: field_compression - compression is fixed to zip */
 
 	/**
 	 * 保存先ディレクトリ設定フィールドを出力する
@@ -581,17 +569,11 @@ class Simple_Backup_for_WP_DB_Only {
 			<script>
 			(function(){
 				function updateSuffix(){
-					var sel = document.getElementById('sbwp_compression');
 					var span = document.getElementById('sbwp_filename_suffix');
-					if(!sel || !span) return;
-					var ext = '.sql';
-					if (sel.value === 'gzip') ext = '.sql.gz';
-					if (sel.value === 'zip') ext = '.zip';
-					span.textContent = ext;
+					if(!span) return;
+					span.textContent = '.zip';
 				}
 				document.addEventListener('DOMContentLoaded', updateSuffix);
-				var selEl = document.getElementById('sbwp_compression');
-				if (selEl) selEl.addEventListener('change', updateSuffix);
 			})();
 			</script>
 
@@ -886,7 +868,7 @@ class Simple_Backup_for_WP_DB_Only {
 		set_transient('sbwp_last_dump_method', $dump_method, 300); // 5分間保存
 
 		$final_path = $sql_path;
-		$compression = $opts['compression'];
+		$compression = 'zip';
 		if ($compression === 'gzip') {
 			// 長時間処理に備えてタイムアウトと切断影響を無効化
 			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }

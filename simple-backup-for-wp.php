@@ -171,7 +171,7 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function field_target_dir() {
 		$opts = self::get_options();
 		?>
-		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($opts['target_dir']); ?>" class="regular-text code" />
+		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($opts['target_dir']); ?>" class="large-text code" />
 		<p class="description">例: wp-content/uploads/simple-backup-for-wp</p>
 		<?php
 	}

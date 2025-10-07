@@ -451,7 +451,7 @@ class Simple_Backup_for_WP_DB_Only {
 			'Simple Backup for WP',
 			'Simple Backup for WP',
 			'manage_options',
-			'sbwp-db-backup',
+			'sbwp',
 			[__CLASS__, 'render_page']
 		);
 	}
@@ -464,16 +464,16 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', self::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
 		// 単一セクション（見出しなし）
-		add_settings_section('sbwp_section_settings', '設定', '__return_false', 'sbwp-db-backup');
+		add_settings_section('sbwp_section_settings', '設定', '__return_false', 'sbwp');
 
 		// 最上部: 横並びチェックボックス（DB/ファイル）
-		add_settings_field('backup_toggles', 'バックアップ対象', [__CLASS__, 'field_backup_toggles'], 'sbwp-db-backup', 'sbwp_section_settings');
+		add_settings_field('backup_toggles', 'バックアップ対象', [__CLASS__, 'field_backup_toggles'], 'sbwp', 'sbwp_section_settings');
 
 		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
-		add_settings_field('files_selection', 'バックアップファイルの選択<br>（wp-content配下のみ対象）', [__CLASS__, 'field_files_selection'], 'sbwp-db-backup', 'sbwp_section_settings');
+		add_settings_field('files_selection', 'バックアップファイルの選択<br>（wp-content配下のみ対象）', [__CLASS__, 'field_files_selection'], 'sbwp', 'sbwp_section_settings');
 
 		// 共通設定: 保存先ディレクトリ
-		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp-db-backup', 'sbwp_section_settings');
+		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp', 'sbwp_section_settings');
 	}
 	/**
 	 * 設定の先頭に表示する横並びトグル（DB/ファイル）
@@ -540,7 +540,7 @@ class Simple_Backup_for_WP_DB_Only {
 			var settingsForm = document.getElementById('sbwp-settings-form');
 			if (!treeEl) return;
 			var selected = new Set();
-			var formBackup = document.getElementById('sbwp-backup-form');
+			var formBackup = document.getElementById('sbwp-form');
 			function compressSelected(list){
 				// 親が含まれていれば子は保存しない（親配下すべて対象）
 				var arr = Array.from(list);
@@ -793,7 +793,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>
-				<?php do_settings_sections('sbwp-db-backup'); ?>
+				<?php do_settings_sections('sbwp'); ?>
 				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
 		<?php submit_button('設定を保存'); ?>
 		<?php $sbwp_opts_nonce = wp_create_nonce('sbwp_get_options'); ?>
@@ -836,7 +836,7 @@ class Simple_Backup_for_WP_DB_Only {
 			<hr style="margin-block: 2rem;" />
 			
 			<h2>バックアップ</h2>
-			<form id="sbwp-backup-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
+			<form id="sbwp-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
 				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
@@ -853,7 +853,7 @@ class Simple_Backup_for_WP_DB_Only {
 			</div>
 			<script>
 			(function(){
-				var form = document.getElementById('sbwp-backup-form');
+				var form = document.getElementById('sbwp-form');
 				if (!form) return;
 				var btn = form.querySelector('input[type="submit"],button[type="submit"],.button-primary');
 				var wrap = document.getElementById('sbwp-progress-wrap');
@@ -932,7 +932,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$result = self::perform_backup();
 		
 		
-		$redirect = add_query_arg(['page' => 'sbwp-db-backup'], admin_url('tools.php'));
+		$redirect = add_query_arg(['page' => 'sbwp'], admin_url('tools.php'));
 		if (is_wp_error($result)) {
 			$redirect = add_query_arg('sbwp_error', rawurlencode($result->get_error_message()), $redirect);
 		} else {
@@ -961,7 +961,7 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 		$defaults = self::defaults();
 		update_option(self::OPTION_KEY, $defaults);
-		$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_message' => '設定をリセットしました'], admin_url('tools.php'));
+		$redirect = add_query_arg(['page' => 'sbwp', 'sbwp_message' => '設定をリセットしました'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);
 		exit;
 	}
@@ -1213,7 +1213,7 @@ class Simple_Backup_for_WP_DB_Only {
 	 */
 	public static function show_admin_notices() {
 		$screen = get_current_screen();
-		if ($screen->id !== 'tools_page_sbwp-db-backup') {
+		if ($screen->id !== 'tools_page_sbwp') {
 			return;
 		}
 
@@ -1448,9 +1448,9 @@ class Simple_Backup_for_WP_DB_Only {
 
 		// ファイルを削除
 		if (unlink($file_path)) {
-			$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_message' => 'ファイルを削除しました: ' . $filename], admin_url('tools.php'));
+			$redirect = add_query_arg(['page' => 'sbwp', 'sbwp_message' => 'ファイルを削除しました: ' . $filename], admin_url('tools.php'));
 		} else {
-			$redirect = add_query_arg(['page' => 'sbwp-db-backup', 'sbwp_error' => 'ファイルの削除に失敗しました: ' . $filename], admin_url('tools.php'));
+			$redirect = add_query_arg(['page' => 'sbwp', 'sbwp_error' => 'ファイルの削除に失敗しました: ' . $filename], admin_url('tools.php'));
 		}
 
 		wp_safe_redirect($redirect);
@@ -1482,7 +1482,7 @@ class Simple_Backup_for_WP_DB_Only {
 				$deleted++;
 			}
 		}
-		$redirect = add_query_arg(['page' => 'sbwp-db-backup'], admin_url('tools.php'));
+		$redirect = add_query_arg(['page' => 'sbwp'], admin_url('tools.php'));
 		$redirect = add_query_arg('sbwp_message', rawurlencode('選択削除: ' . $deleted . ' 件'), $redirect);
 		wp_safe_redirect($redirect);
 		exit;

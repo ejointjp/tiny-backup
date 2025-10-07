@@ -11,12 +11,12 @@ if (!defined('ABSPATH')) {
 }
 
 class Simple_Backup_for_WP_DB_Only {
-	const OPTION_KEY = 'sbwp_settings';
-	const NONCE_ACTION = 'sbwp_backup_now';
-	const NONCE_NAME = 'sbwp_backup_now_nonce';
+	const OPTION_KEY = 'sbwp_settings';	// プラグインの設定を保存するためのオプションキー
+	const NONCE_ACTION = 'sbwp_backup_now';	// バックアップ実行時のnonceアクション名
+	const NONCE_NAME = 'sbwp_backup_now_nonce';	// バックアップ実行時のnonceフィールド名
 
 	/**
-	 * 初期値（編集しやすいよう上部に集約）
+	 * 設定の初期値（編集しやすいよう上部に集約）
 	 * 必要に応じてここだけ変更すれば全体に反映されます。
 	 */
 	const DEFAULT_FILENAME_TEMPLATE = '{db}-{date}-db';
@@ -210,7 +210,7 @@ class Simple_Backup_for_WP_DB_Only {
 			<h1>データベースバックアップ</h1>
 			
 
-			<form method="post" action="options.php" style="margin-top:1em;">
+			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
 				<?php settings_fields('sbwp_settings_group'); ?>
 				<?php do_settings_sections('sbwp-db-backup'); ?>
 				<?php submit_button('設定を保存'); ?>
@@ -240,7 +240,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 			<hr style="margin-block: 2rem;" />
 			
-			<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
+			<form id="sbwp-backup-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
 				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
@@ -278,7 +278,8 @@ class Simple_Backup_for_WP_DB_Only {
 			// 使用したダンプ方法を取得してメッセージに含める
 			$dump_method = get_transient('sbwp_last_dump_method');
 			$method_text = $dump_method ? " ({$dump_method})" : '';
-			$redirect = add_query_arg('sbwp_message', rawurlencode('バックアップ完了: ' . $result . $method_text), $redirect);
+			// フラッシュ通知（ユーザー別）
+			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'バックアップ完了: ' . $result . $method_text], 60);
 		}
 		wp_safe_redirect($redirect);
 		exit;
@@ -555,16 +556,18 @@ class Simple_Backup_for_WP_DB_Only {
 			return;
 		}
 
-		if (!empty($_GET['sbwp_message'])): ?>
-			<div class="notice notice-success is-dismissible" id="sbwp-message">
-				<p><?php echo esc_html(wp_unslash($_GET['sbwp_message'])); ?></p>
-				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-message').style.display='none';">
-					<span class="screen-reader-text">この通知を非表示にする</span>
-				</button>
-			</div>
-		<?php endif; ?>
+		// Settings API のメッセージ出力
+		settings_errors('sbwp_settings_messages');
 
-		<?php if (!empty($_GET['sbwp_error'])): ?>
+		// フラッシュメッセージ（ユーザー別）
+		$flash = get_transient('sbwp_flash_'.get_current_user_id());
+		if (is_array($flash) && !empty($flash['text'])) {
+			$cls = ($flash['type'] ?? 'success') === 'success' ? 'notice-success' : 'notice-error';
+			echo '<div class="notice ' . esc_attr($cls) . ' is-dismissible"><p>' . esc_html($flash['text']) . '</p></div>';
+			delete_transient('sbwp_flash_'.get_current_user_id());
+		}
+
+		if (!empty($_GET['sbwp_error'])): ?>
 			<div class="notice notice-error is-dismissible" id="sbwp-error">
 				<p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p>
 				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-error').style.display='none';">
@@ -581,6 +584,8 @@ class Simple_Backup_for_WP_DB_Only {
 				</button>
 			</div>
 		<?php endif;
+		// After rendering, remove message/flags from URL so they don't persist on reload
+		echo '<script>(function(){try{var u=new URL(window.location);u.searchParams.delete("sbwp_error");u.searchParams.delete("settings-updated");u.searchParams.delete("sbwp_auto_backup");window.history.replaceState({},"",u);}catch(e){}})();</script>';
 	}
 
 	/**

@@ -240,6 +240,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 			<hr style="margin-block: 2rem;" />
 			
+			<h2>バックアップ</h2>
 			<form id="sbwp-backup-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
 				<?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
@@ -248,7 +249,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 			<!-- バックアップファイル一覧 -->
 			<div style="margin-top: 40px;">
-			<h3>📁 バックアップファイル一覧</h3>
+			<h3 style="font-size: 1rem;">バックアップファイル一覧</h3>
 				<?php self::render_backup_list(); ?>
 			</div>
 

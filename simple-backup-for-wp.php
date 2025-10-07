@@ -45,11 +45,10 @@ class Simple_Backup_for_WP_DB_Only {
 	 * @return array デフォルト設定の配列
 	 */
 	public static function defaults() {
-		$default_dir = trailingslashit(WP_CONTENT_DIR) . self::DEFAULT_DIR_SUFFIX;
 		return [
 			'filename_template' => self::DEFAULT_FILENAME_TEMPLATE,
-			'compression' => self::DEFAULT_COMPRESSION, // gzip|zip
-			'target_dir' => $default_dir,
+			'compression' => self::DEFAULT_COMPRESSION,
+			'target_dir' => self::DEFAULT_DIR_SUFFIX,
 		];
 	}
 
@@ -119,12 +118,9 @@ class Simple_Backup_for_WP_DB_Only {
 		$output['filename_template'] = $fname;
 		$compression = isset($input['compression']) ? sanitize_text_field($input['compression']) : $defaults['compression'];
 		$output['compression'] = in_array($compression, ['zip', 'gzip'], true) ? $compression : 'gzip';
-		$dir = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : $defaults['target_dir'];
-		if ($dir === '') {
-			$dir = $defaults['target_dir'];
-		}
-		$dir = wp_normalize_path($dir);
-		$output['target_dir'] = $dir;
+		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
+		$rel = ltrim($rel, '/');
+		$output['target_dir'] = ($rel !== '') ? $rel : self::DEFAULT_DIR_SUFFIX;
 		return $output;
 	}
 
@@ -178,8 +174,23 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function field_target_dir() {
 		$opts = self::get_options();
 		?>
-		<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($opts['target_dir']); ?>" class="large-text code" />
-		<p class="description">例: wp-content/uploads/simple-backup-for-wp</p>
+		<div style="display:flex;align-items:center;gap:6px;max-width:100%;">
+			<code style="white-space:nowrap;"><?php echo esc_html(trailingslashit(WP_CONTENT_DIR)); ?></code>
+			<?php
+				$base = trailingslashit(WP_CONTENT_DIR);
+				$rel = '';
+				$stored = wp_normalize_path($opts['target_dir']);
+				$base_n = wp_normalize_path($base);
+				if (strpos($stored, $base_n) === 0) {
+					$rel = ltrim(substr($stored, strlen($base_n)), '/');
+				}
+				if ($rel === '') {
+					$rel = self::DEFAULT_DIR_SUFFIX;
+				}
+			?>
+			<input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($rel); ?>" class="regular-text code" placeholder="<?php echo esc_attr(self::DEFAULT_DIR_SUFFIX); ?>" />
+		</div>
+		<p class="description">wp-content 配下の相対パスのみ入力してください（例: <?php echo esc_html(self::DEFAULT_DIR_SUFFIX); ?>）。</p>
 		<?php
 	}
 
@@ -334,7 +345,8 @@ class Simple_Backup_for_WP_DB_Only {
 	public static function perform_backup() {
 		global $wpdb;
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
-		$dir_check = self::ensure_directory($opts['target_dir']);
+		$abs_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+		$dir_check = self::ensure_directory($abs_dir);
 		if (is_wp_error($dir_check)) {
 			return $dir_check;
 		}
@@ -342,7 +354,7 @@ class Simple_Backup_for_WP_DB_Only {
 		$base_filename = self::replace_template_vars($opts['filename_template']);
 		// remove known extensions if user accidentally included them
 		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
-		$base_path = trailingslashit($opts['target_dir']);
+		$base_path = trailingslashit($abs_dir);
 		$sql_path = $base_path . $base_filename . '.sql';
 		
 
@@ -577,7 +589,7 @@ class Simple_Backup_for_WP_DB_Only {
 	 */
 	public static function render_backup_list() {
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
-		$backup_dir = $opts['target_dir'];
+		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		
 		if (!is_dir($backup_dir)) {
 			echo '<p>バックアップディレクトリが存在しません。</p>';
@@ -681,7 +693,7 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
-		$file_path = trailingslashit($opts['target_dir']) . $filename;
+		$file_path = trailingslashit(trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/')) . $filename;
 
 		// ファイルの存在確認
 		if (!file_exists($file_path)) {
@@ -754,7 +766,7 @@ class Simple_Backup_for_WP_DB_Only {
 		}
 
 		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
-		$file_path = trailingslashit($opts['target_dir']) . $filename;
+		$file_path = trailingslashit(trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/')) . $filename;
 
 
 		// ファイルの存在確認

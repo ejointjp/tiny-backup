@@ -108,14 +108,14 @@ class SBWP_Admin_Interface {
 		</div>
 		
 		<!-- デバッグ情報（固定位置） -->
-		<div id="sbwp-debug-info" style="position: fixed; top: 32px; right: 20px; width: 400px; max-height: 60vh; overflow-y: auto; padding: 15px; background: #f0f0f1; border: 1px solid #c3c4c7; border-radius: 4px; font-family: monospace; font-size: 12px; z-index: 9999; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-			<h4 style="margin-top: 0; color: #d63638;">🐛 デバッグ情報</h4>
-			<div style="margin-bottom: 10px;">
+		<div id="sbwp-debug-info" class="sbwp-debug-info">
+			<h4 class="sbwp-debug-title">🐛 デバッグ情報</h4>
+			<div class="sbwp-debug-section">
 				<strong>選択されたフォルダ:</strong> <span id="sbwp-selected-folders">なし</span>
 			</div>
 			<div>
 				<strong>wp-options値:</strong><br>
-				<pre id="sbwp-options-value" style="background: white; padding: 8px; border: 1px solid #ddd; border-radius: 3px; margin-top: 5px; white-space: pre-wrap; word-break: break-all; font-size: 11px;">なし</pre>
+				<pre id="sbwp-options-value" class="sbwp-debug-pre">なし</pre>
 			</div>
 		</div>
 		<script>

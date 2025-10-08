@@ -216,22 +216,6 @@
         updateBackupButton();
     }
 
-    // 初期状態の設定
-    document.addEventListener('DOMContentLoaded', function() {
-        toggleFileRelatedSettings();
-        
-        // チェックボックスの変更を監視
-        var backupFilesCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_files]"]');
-        if (backupFilesCheckbox) {
-            backupFilesCheckbox.addEventListener('change', toggleFileRelatedSettings);
-        }
-        
-        // データベースバックアップチェックボックスの変更を監視
-        var backupDatabaseCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_db]"]');
-        if (backupDatabaseCheckbox) {
-            backupDatabaseCheckbox.addEventListener('change', updateBackupButton);
-        }
-    });
 
     // 「今すぐバックアップ」送信時に選択内容をhiddenで付与
     if (backupForm) {
@@ -361,6 +345,22 @@
 
     // 初期化
     document.addEventListener('DOMContentLoaded', function() {
+        // ファイル関連設定の初期化
+        toggleFileRelatedSettings();
+        
+        // チェックボックスの変更を監視
+        var backupFilesCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_files]"]');
+        if (backupFilesCheckbox) {
+            backupFilesCheckbox.addEventListener('change', toggleFileRelatedSettings);
+        }
+        
+        // データベースバックアップチェックボックスの変更を監視
+        var backupDatabaseCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_db]"]');
+        if (backupDatabaseCheckbox) {
+            backupDatabaseCheckbox.addEventListener('change', updateBackupButton);
+        }
+        
+        // プログレス表示の初期化
         initProgressDisplay();
     });
 

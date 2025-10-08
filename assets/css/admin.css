@@ -1,4 +1,7 @@
-/* Simple Backup for WP - Admin Styles */
+.sbwp-wrap code {
+    background-color: transparent;
+}
+
 
 /* バックアップ対象チェックボックス */
 .sbwp-backup-toggles {

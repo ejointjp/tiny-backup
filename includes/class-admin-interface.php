@@ -410,7 +410,7 @@ class SBWP_Admin_Interface {
 		}
 
 		?>
-		<div class="wrap">
+		<div class="wrap sbwp-wrap">
 			<h1>Simple Backup for WP</h1>
 
 			<form id="sbwp-settings-form" class="sbwp-settings-form" method="post" action="options.php">

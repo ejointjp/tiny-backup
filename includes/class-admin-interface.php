@@ -99,6 +99,7 @@ class SBWP_Admin_Interface {
 	 */
 	public static function field_files_selection() {
 		$sbwp_files_nonce = wp_create_nonce('sbwp_files_ops');
+		$sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup');
 		?>
 		<div id="sbwp-files-ui" class="sbwp-file-related">
 			<div class="sbwp-files-ui">
@@ -118,262 +119,16 @@ class SBWP_Admin_Interface {
 			</div>
 		</div>
 		<script>
-		(function(){
-			var treeEl = document.getElementById('sbwp-files-tree');
-			var settingsForm = document.getElementById('sbwp-settings-form');
-			if (!treeEl) return;
-			
-			// ファイルバックアップチェックボックスの制御
-			function toggleFileRelatedSettings() {
-				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
-				if (backupFilesCheckbox) {
-					var fileRelatedElements = document.querySelectorAll('.sbwp-file-related');
-					fileRelatedElements.forEach(function(element) {
-						// 親のtr要素を取得
-						var row = element.closest('tr');
-						if (row) {
-						if (backupFilesCheckbox.checked) {
-							row.classList.remove('sbwp-hidden');
-						} else {
-							row.classList.add('sbwp-hidden');
-						}
-						}
-					});
-					
-					// バックアップボタンの状態を更新
-					updateBackupButton();
-				}
-			}
-			
-			// 初期状態の設定
-			document.addEventListener('DOMContentLoaded', function() {
-				toggleFileRelatedSettings();
-				
-				// チェックボックスの変更を監視
-				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
-				if (backupFilesCheckbox) {
-					backupFilesCheckbox.addEventListener('change', toggleFileRelatedSettings);
-				}
-				
-				// データベースバックアップチェックボックスの変更を監視
-				var backupDatabaseCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_db]"]');
-				if (backupDatabaseCheckbox) {
-					backupDatabaseCheckbox.addEventListener('change', updateBackupButton);
-				}
-			});
-			var selected = new Set();
-			var formBackup = document.getElementById('sbwp-form');
-			
-			// デバッグ情報を更新する関数
-			function updateDebugInfo() {
-				var selectedArray = Array.from(selected);
-				var selectedFoldersEl = document.getElementById('sbwp-selected-folders');
-				var optionsValueEl = document.getElementById('sbwp-options-value');
-				
-				if (selectedFoldersEl) {
-					selectedFoldersEl.textContent = selectedArray.length > 0 ? selectedArray.join(', ') : 'なし';
-				}
-				
-				if (optionsValueEl) {
-					// wp-optionsの値をシミュレート（実際の保存値）
-					var optionsValue = {
-						backup_files: document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]')?.checked || false,
-						target_dir: document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[target_dir]"]')?.value || '',
-						selected_folders: selectedArray
-					};
-					optionsValueEl.textContent = JSON.stringify(optionsValue, null, 2);
-				}
-			}
-			
-			// バックアップボタンの有効/無効を制御する関数
-			function updateBackupButton() {
-				var backupButton = document.getElementById('sbwp-backup-button');
-				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
-				var backupDatabaseCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_db]"]');
-				
-				if (!backupButton) return;
-				
-				var hasSelection = false;
-				
-				// データベースバックアップが選択されている場合
-				if (backupDatabaseCheckbox && backupDatabaseCheckbox.checked) {
-					hasSelection = true;
-				}
-				
-				// ファイルバックアップが選択されている場合（フォルダの選択は問わない）
-				if (backupFilesCheckbox && backupFilesCheckbox.checked) {
-					hasSelection = true;
-				}
-				
-				// ボタンの有効/無効を設定
-				backupButton.disabled = !hasSelection;
-				
-				if (hasSelection) {
-					backupButton.style.opacity = '1';
-					backupButton.style.cursor = 'pointer';
-				} else {
-					backupButton.style.opacity = '0.5';
-					backupButton.style.cursor = 'not-allowed';
-				}
-			}
-			function compressSelected(list){
-				// 親が含まれていれば子は保存しない（親配下すべて対象）
-				var arr = Array.from(list);
-				arr.sort();
-				var out = [];
-				arr.forEach(function(p){
-					var isCovered = out.some(function(base){ return p !== base && p.indexOf(base + '/') === 0; });
-					if (!isCovered) out.push(p);
-				});
-				return out;
-			}
-			// 初期選択（保存済み）
-			try {
-				var preset = <?php 
-					$opts = SBWP_Core::get_options();
-					$preset = isset($opts['selected_items']) && is_array($opts['selected_items']) ? array_values(array_map('strval', $opts['selected_items'])) : [];
-					echo wp_json_encode($preset);
-				?>;
-				preset.forEach(function(p){ selected.add(p); });
-			} catch(e) {}
-
-			function apiList(path){
-				var fd = new FormData();
-				fd.append('action','sbwp_list_wpcontent');
-				fd.append('nonce','<?php echo esc_js($sbwp_files_nonce); ?>');
-				fd.append('path', path || '');
-				return fetch(ajaxurl, { method:'POST', body: fd, credentials:'same-origin' })
-					.then(function(r){ return r.json(); });
-			}
-
-			function makeItemLi(item){
-				var li = document.createElement('li');
-				var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
-				cb.checked = selected.has(item.rel);
-				cb.disabled = false; // 親フォルダは常に有効
-				cb.addEventListener('change', function(){
-					// 親フォルダは常に有効にしておく
-					cb.disabled = false;
-					
-					if (cb.checked) {
-						selected.add(item.rel);
-					} else {
-						selected.delete(item.rel);
-					}
-					
-					// デバッグ情報を更新
-					updateDebugInfo();
-					// バックアップボタンの状態を更新
-					updateBackupButton();
-				});
-				var label = document.createElement('label');
-				label.textContent = item.name + (item.type==='dir'?'/' :'');
-				li.appendChild(cb);
-				li.appendChild(label);
-				return li;
-			}
-
-			function renderTwoLevel(rootItems){
-				treeEl.innerHTML = '';
-				var ulRoot = document.createElement('ul');
-				ulRoot.className = 'sbwp-files-tree';
-				rootItems.forEach(function(it){
-					var li = makeItemLi(it);
-					if (it.type === 'dir') {
-						apiList(it.rel).then(function(j){
-							if (!j || !j.success) return;
-							var children = (j.data.items || []).filter(function(c){ return c.type === 'dir'; });
-							if (children.length) {
-								var ulChild = document.createElement('ul');
-								ulChild.className = 'sbwp-files-tree sbwp-files-tree-child';
-								children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
-								li.appendChild(ulChild);
-								// 親フォルダ（themes/, plugins/など）のチェック状態を監視して、子フォルダの無効化を制御
-								var parentCb = li.querySelector(':scope > input[type="checkbox"]');
-								if (parentCb) {
-									// 子フォルダの無効化/有効化を制御する関数
-									function toggleChildren(disabled) {
-										ulChild.querySelectorAll('input[type="checkbox"]').forEach(function(ch){
-											ch.disabled = disabled;
-											if (disabled) {
-												ch.checked = true;
-												ch.style.opacity = '0.5';
-												// 子フォルダは選択データから除外（親のみが選択されている状態）
-												var rel = ch.dataset.rel || '';
-												if (rel) selected.delete(rel);
-											} else {
-												ch.style.opacity = '1';
-												// 子フォルダの元の選択状態を復元
-												var rel = ch.dataset.rel || '';
-												ch.checked = selected.has(rel);
-											}
-										});
-									}
-									
-									// 親が既に選択されている場合は子を無効化
-									if (parentCb.checked) {
-										toggleChildren(true);
-									}
-									
-									// 親フォルダのチェック状態変更を監視
-									parentCb.addEventListener('change', function(){
-										if (parentCb.checked) {
-											// 親が選択された場合、子を無効化
-											toggleChildren(true);
-										} else {
-											// 親が解除された場合、子を有効化
-											toggleChildren(false);
-										}
-										
-										// デバッグ情報を更新
-										updateDebugInfo();
-										// バックアップボタンの状態を更新
-										updateBackupButton();
-									});
-								}
-							}
-						});
-					}
-					ulRoot.appendChild(li);
-				});
-				treeEl.appendChild(ulRoot);
-				
-				// 初期デバッグ情報を更新
-				updateDebugInfo();
-				// 初期バックアップボタンの状態を更新
-				updateBackupButton();
-			}
-
-			// 「今すぐバックアップ」送信時に選択内容をhiddenで付与
-			if (formBackup) {
-				formBackup.addEventListener('submit', function(){
-					Array.from(formBackup.querySelectorAll('input[name="sbwp_selected_items[]"]')).forEach(function(n){ n.remove(); });
-					compressSelected(selected).forEach(function(rel){
-						var h = document.createElement('input');
-						h.type = 'hidden';
-						h.name = 'sbwp_selected_items[]';
-						h.value = rel;
-						formBackup.appendChild(h);
-					});
-				});
-			}
-
-			// 設定保存時にも選択内容をhiddenで送信
-			if (settingsForm) {
-				settingsForm.addEventListener('submit', function(){
-					Array.from(settingsForm.querySelectorAll('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[selected_items][]"]')).forEach(function(n){ n.remove(); });
-					compressSelected(selected).forEach(function(rel){
-						var h = document.createElement('input');
-						h.type = 'hidden';
-						h.name = '<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[selected_items][]';
-						h.value = rel;
-						settingsForm.appendChild(h);
-					});
-				});
-			}
-
-			apiList('').then(function(j){ if (j && j.success) { renderTwoLevel(j.data.items||[]); } });
-		})();
+		// JavaScript変数をグローバルに設定
+		window.sbwpFilesNonce = '<?php echo esc_js($sbwp_files_nonce); ?>';
+		window.sbwpAjaxNonce = '<?php echo esc_js($sbwp_ajax_nonce); ?>';
+		window.ajaxurl = '<?php echo esc_js(admin_url('admin-ajax.php')); ?>';
+		window.sbwpOptionKey = '<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>';
+		window.sbwpPresetItems = <?php 
+			$opts = SBWP_Core::get_options();
+			$preset = isset($opts['selected_items']) && is_array($opts['selected_items']) ? array_values(array_map('strval', $opts['selected_items'])) : [];
+			echo wp_json_encode($preset);
+		?>;
 		</script>
 		<?php
 	}
@@ -472,16 +227,6 @@ class SBWP_Admin_Interface {
 				<button type="submit" class="button button-secondary" onclick="return confirm('設定を初期状態に戻しますか？\nバックアップファイルは削除されません。');">設定をリセット</button>
 			</form>
 
-			<script>
-			(function(){
-				function updateSuffix(){
-					var span = document.getElementById('sbwp_filename_suffix');
-					if(!span) return;
-					span.textContent = '.zip';
-				}
-				document.addEventListener('DOMContentLoaded', updateSuffix);
-			})();
-			</script>
 
 			<hr class="sbwp-divider" />
 			
@@ -491,7 +236,6 @@ class SBWP_Admin_Interface {
 				<?php wp_nonce_field(SBWP_Core::NONCE_ACTION, SBWP_Core::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false, ['id' => 'sbwp-backup-button']); ?>
 			</form>
-			<?php $sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup'); ?>
 			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">
 				<div id="sbwp-progress-message" class="sbwp-progress-message">
 					準備中...
@@ -506,64 +250,6 @@ class SBWP_Admin_Interface {
 					<div id="sbwp-progress-speed" class="sbwp-progress-speed">&nbsp;</div>
 				</div>
 			</div>
-			<script>
-			(function(){
-				var form = document.getElementById('sbwp-form');
-				if (!form) return;
-				var btn = form.querySelector('input[type="submit"],button[type="submit"],.button-primary');
-				var wrap = document.getElementById('sbwp-progress-wrap');
-				var fill = document.getElementById('sbwp-progress-fill');
-				var percent = document.getElementById('sbwp-progress-percent');
-				var speed = document.getElementById('sbwp-progress-speed');
-				var message = document.getElementById('sbwp-progress-message');
-				var timer = null; var lastShown = 0;
-				function poll(){
-					var url = ajaxurl + '?action=sbwp_progress&_=' + Date.now();
-					fetch(url, {credentials:'same-origin'})
-					.then(function(r){return r.json();})
-					.then(function(j){
-						if (!j) return;
-						var p = (j.percent||0); var done = !!j.done; var msg = j.message||''; var mbps = j.speed;
-						if (p < lastShown) p = lastShown; // 後退防止
-						lastShown = p;
-						fill.style.width = p + '%';
-						percent.textContent = p + '%';
-						speed.textContent = (mbps!=null) ? (mbps.toFixed(1)+' MB/s') : '\u00a0';
-						if (message && msg) {
-							message.textContent = msg;
-						}
-						if (done) {
-							clearInterval(timer); timer = null;
-							btn.disabled = false;
-							setTimeout(function(){ window.location.reload(); }, 1200);
-						}
-					})
-					.catch(function(){ /* ignore */ });
-				}
-				form.addEventListener('submit', function(ev){
-					ev.preventDefault();
-					if (btn) btn.disabled = true;
-					if (wrap) wrap.classList.add('sbwp-visible');
-					lastShown = 0; fill.style.width = '0%'; percent.textContent = '0%'; speed.textContent = '\u00a0';
-					if (message) message.textContent = 'バックアップを開始しています...';
-					if (timer) { clearInterval(timer); timer = null; }
-					timer = setInterval(poll, 500);
-					var fd = new FormData();
-					fd.append('action','sbwp_start_backup');
-					fd.append('nonce','<?php echo esc_js($sbwp_ajax_nonce); ?>');
-					fetch(ajaxurl, {method:'POST', body: fd, credentials:'same-origin'})
-					.then(function(r){ return r.json(); })
-					.then(function(j){
-						if (!j || (j.success!==true)) {
-							// エラー時は即ポーリング終了
-							if (timer) { clearInterval(timer); timer = null; }
-							btn.disabled = false;
-						}
-					})
-					.catch(function(){ if (timer) { clearInterval(timer); timer = null; } btn.disabled=false; });
-				});
-			})();
-			</script>
 
 
 

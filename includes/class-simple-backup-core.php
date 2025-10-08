@@ -219,6 +219,13 @@ class SBWP_Core {
 				[],
 				SBWP_Utilities::get_version()
 			);
+			wp_enqueue_script(
+				'sbwp-admin',
+				plugin_dir_url(dirname(__FILE__)) . 'assets/js/admin.js',
+				[],
+				SBWP_Utilities::get_version(),
+				true
+			);
 		}
 	}
 }

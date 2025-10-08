@@ -1,9 +1,18 @@
 <?php
 /*
-Plugin Name: Simple Backup for WP (DB Only - Minimal)
-Description: Simple database backup (SQL) plugin. Configure filename templates, compression, and destination.
+Plugin Name: Simple Backup for WP
+Description: Create database and files backups with minimal setup.
 Version: 0.1.0
-Author: Your Name
+Author: Takashi Fujisaki
+Plugin URI: https://wordpress.org/plugins/simple-backup-for-wp/
+Author URI: https://yuiami.jp
+Text Domain: simple-backup-for-wp
+Domain Path: /languages
+Requires at least: 6.8.3
+Requires PHP: 8.3
+Tested up to: 6.8.3
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 */
 
 if (!defined('ABSPATH')) {

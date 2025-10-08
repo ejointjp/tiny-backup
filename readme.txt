@@ -1,7 +1,7 @@
 === Simple Backup for WP ===
-Contributors: yourname
+Contributors: Takashi Fujisaki
 Tags: backup, database, files, zip, admin
-Requires at least: 5.4
+Requires at least: 6.0.0
 Tested up to: 6.8.3
 Requires PHP: 8.3
 Stable tag: 0.1.0

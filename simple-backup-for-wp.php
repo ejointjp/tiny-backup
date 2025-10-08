@@ -8,7 +8,7 @@ Plugin URI: https://wordpress.org/plugins/simple-backup-for-wp/
 Author URI: https://yuiami.jp
 Text Domain: simple-backup-for-wp
 Domain Path: /languages
-Requires at least: 6.8.3
+Requires at least: 6.0.0
 Requires PHP: 8.3
 Tested up to: 6.8.3
 License: GPLv2 or later

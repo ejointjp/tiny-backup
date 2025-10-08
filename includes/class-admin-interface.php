@@ -10,6 +10,28 @@ if (!defined('ABSPATH')) {
 }
 
 class SBWP_Admin_Interface {
+
+    /**
+     * 管理画面のスタイルとスクリプトを読み込む
+     */
+    public static function enqueue_admin_assets() {
+        $screen = get_current_screen();
+        if ($screen->id === 'tools_page_sbwp') {
+            wp_enqueue_style(
+                'sbwp-style',
+                plugin_dir_url(dirname(__FILE__)) . 'assets/css/admin.css',
+                [],
+                SBWP_Utilities::get_version()
+            );
+            wp_enqueue_script(
+                'sbwp-admin',
+                plugin_dir_url(dirname(__FILE__)) . 'assets/js/admin.js',
+                [],
+                SBWP_Utilities::get_version(),
+                true
+            );
+        }
+    }
 	
 	/**
 	 * 管理画面にメニューページを追加する

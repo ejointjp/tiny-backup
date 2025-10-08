@@ -22,3 +22,6 @@ require_once plugin_dir_path(__FILE__) . 'includes/class-core.php';
 
 // プラグイン初期化
 SBWP_Core::init();
+
+// 有効化フック（WPの定石としてメインファイルで登録）
+register_activation_hook(__FILE__, ['SBWP_Core', 'on_activate']);

@@ -43,7 +43,7 @@ class SBWP_Core {
 	public static function init() {
 		add_action('admin_menu', ['SBWP_Admin_Interface', 'add_menu']);
 		add_action('admin_init', ['SBWP_Admin_Interface', 'register_settings']);
-		add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_admin_assets']);
+		add_action('admin_enqueue_scripts', ['SBWP_Admin_Interface', 'enqueue_admin_assets']);
 		add_action('admin_post_sbwp_download_backup', ['SBWP_Ajax_Handler', 'handle_download_backup']);
 		add_action('admin_post_sbwp_delete_selected_backups', ['SBWP_Ajax_Handler', 'handle_delete_selected_backups']);
 		add_action('admin_post_sbwp_reset_settings', ['SBWP_Ajax_Handler', 'handle_reset_settings']);
@@ -52,7 +52,6 @@ class SBWP_Core {
 		add_action('wp_ajax_sbwp_start_backup', ['SBWP_Ajax_Handler', 'ajax_start_backup']);
 		// Files list endpoint for selection UI
 		add_action('wp_ajax_sbwp_list_wpcontent', ['SBWP_Ajax_Handler', 'ajax_list_wpcontent']);
-		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
 	/**
@@ -102,27 +101,5 @@ class SBWP_Core {
 			$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		}
 		return $opts;
-	}
-
-	/**
-	 * 管理画面のスタイルとスクリプトを読み込む
-	 */
-	public static function enqueue_admin_assets() {
-		$screen = get_current_screen();
-		if ($screen->id === 'tools_page_sbwp') {
-			wp_enqueue_style(
-				'sbwp-style',
-				plugin_dir_url(dirname(__FILE__)) . 'assets/css/admin.css',
-				[],
-				SBWP_Utilities::get_version()
-			);
-			wp_enqueue_script(
-				'sbwp-admin',
-				plugin_dir_url(dirname(__FILE__)) . 'assets/js/admin.js',
-				[],
-				SBWP_Utilities::get_version(),
-				true
-			);
-		}
 	}
 }

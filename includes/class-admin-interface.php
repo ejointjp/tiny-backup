@@ -65,8 +65,7 @@ class SBWP_Admin_Interface {
 		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
 		add_settings_field('files_selection', 'バックアップファイルの選択<br>（wp-content配下のみ対象）', [__CLASS__, 'field_files_selection'], 'sbwp', 'sbwp_section_settings');
 
-		// 共通設定: 保存先ディレクトリ
-		add_settings_field('target_dir', '保存先ディレクトリ', [__CLASS__, 'field_target_dir'], 'sbwp', 'sbwp_section_settings');
+		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
 	}
 
 	/**

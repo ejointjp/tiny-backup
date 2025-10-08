@@ -196,6 +196,11 @@ class SBWP_Admin_Interface {
 			<p>
 				<button type="button" class="button button-primary" id="sbwp-backup-button">今すぐバックアップ</button>
 			</p>
+			<?php
+				$opts = wp_parse_args(get_option(SBWP_Core::OPTION_KEY, []), SBWP_Core::defaults());
+				$save_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+			?>
+			<p class="description">バックアップファイルの保存先: <code><?php echo esc_html($save_dir); ?></code></p>
 			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">
 				<div id="sbwp-progress-message" class="sbwp-progress-message">
 					<div id="sbwp-progress-spinner" class="sbwp-progress-spinner"></div>

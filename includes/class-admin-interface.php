@@ -461,7 +461,7 @@ class SBWP_Admin_Interface {
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		
 		if (!is_dir($backup_dir)) {
-			echo '<p>バックアップディレクトリが存在しません。</p>';
+			echo '<p>バックアップファイルはありません。</p>';
 			return;
 		}
 
@@ -469,7 +469,7 @@ class SBWP_Admin_Interface {
 		$files = glob($backup_dir . '/*.zip');
 		
 		if (empty($files)) {
-			echo '<p>バックアップファイルが見つかりません。</p>';
+			echo '<p>バックアップファイルはありません。</p>';
 			return;
 		}
 

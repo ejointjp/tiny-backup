@@ -133,6 +133,10 @@
     width: 24px;
 }
 
+.sbwp-backup-table input[type="checkbox"] {
+    margin: 0 0.5rem;
+}
+
 .sbwp-backup-actions {
     margin-top: 8px;
 }

@@ -41,36 +41,18 @@ class SBWP_Core {
 	 * @return void
 	 */
 	public static function init() {
-		add_action('admin_menu', [__CLASS__, 'add_menu']);
-		add_action('admin_init', [__CLASS__, 'register_settings']);
+		add_action('admin_menu', ['SBWP_Admin_Interface', 'add_menu']);
+		add_action('admin_init', ['SBWP_Admin_Interface', 'register_settings']);
 		add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_admin_assets']);
-		add_action('admin_post_sbwp_download_backup', [__CLASS__, 'handle_download_backup']);
-		add_action('admin_post_sbwp_delete_selected_backups', [__CLASS__, 'handle_delete_selected_backups']);
-		add_action('admin_post_sbwp_reset_settings', [__CLASS__, 'handle_reset_settings']);
-		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
-		add_action('wp_ajax_sbwp_progress', [__CLASS__, 'ajax_progress']);
-		add_action('wp_ajax_sbwp_start_backup', [__CLASS__, 'ajax_start_backup']);
+		add_action('admin_post_sbwp_download_backup', ['SBWP_Ajax_Handler', 'handle_download_backup']);
+		add_action('admin_post_sbwp_delete_selected_backups', ['SBWP_Ajax_Handler', 'handle_delete_selected_backups']);
+		add_action('admin_post_sbwp_reset_settings', ['SBWP_Ajax_Handler', 'handle_reset_settings']);
+		add_action('admin_notices', ['SBWP_Admin_Interface', 'show_admin_notices']);
+		add_action('wp_ajax_sbwp_progress', ['SBWP_Ajax_Handler', 'ajax_progress']);
+		add_action('wp_ajax_sbwp_start_backup', ['SBWP_Ajax_Handler', 'ajax_start_backup']);
 		// Files list endpoint for selection UI
-		add_action('wp_ajax_sbwp_list_wpcontent', [__CLASS__, 'ajax_list_wpcontent']);
+		add_action('wp_ajax_sbwp_list_wpcontent', ['SBWP_Ajax_Handler', 'ajax_list_wpcontent']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
-	}
-
-	/**
-	 * 管理画面にメニューページを追加する
-	 *
-	 * @return void
-	 */
-	public static function add_menu() {
-		SBWP_Admin_Interface::add_menu();
-	}
-
-	/**
-	 * 設定フィールドを登録する
-	 *
-	 * @return void
-	 */
-	public static function register_settings() {
-		SBWP_Admin_Interface::register_settings();
 	}
 
 	/**
@@ -120,70 +102,6 @@ class SBWP_Core {
 			$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		}
 		return $opts;
-	}
-
-	/**
-	 * 管理画面のメインページをレンダリングする
-	 *
-	 * @return void
-	 */
-	public static function render_page() {
-		SBWP_Admin_Interface::render_page();
-	}
-
-	/**
-	 * 設定をデフォルトに初期化する
-	 *
-	 * @return void
-	 */
-	public static function handle_reset_settings() {
-		SBWP_Ajax_Handler::handle_reset_settings();
-	}
-
-	/**
-	 * 管理画面に通知メッセージを表示する
-	 *
-	 * @return void
-	 */
-	public static function show_admin_notices() {
-		SBWP_Admin_Interface::show_admin_notices();
-	}
-
-	/**
-	 * バックアップ開始のAJAX処理
-	 */
-	public static function ajax_start_backup() {
-		SBWP_Ajax_Handler::ajax_start_backup();
-	}
-
-	/**
-	 * プログレス取得のAJAX処理
-	 */
-	public static function ajax_progress() {
-		SBWP_Ajax_Handler::ajax_progress();
-	}
-
-	/**
-	 * wp-content 配下の項目を列挙する（AJAX）
-	 */
-	public static function ajax_list_wpcontent() {
-		SBWP_Ajax_Handler::ajax_list_wpcontent();
-	}
-
-	/**
-	 * バックアップファイルのダウンロードを処理する
-	 *
-	 * @return void
-	 */
-	public static function handle_download_backup() {
-		SBWP_Ajax_Handler::handle_download_backup();
-	}
-
-	/**
-	 * 選択されたバックアップファイルを削除する
-	 */
-	public static function handle_delete_selected_backups() {
-		SBWP_Ajax_Handler::handle_delete_selected_backups();
 	}
 
 	/**

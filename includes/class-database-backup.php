@@ -46,7 +46,7 @@ class SBWP_Database_Backup {
 			}
 			$dump_method = 'PHPdump';
 		} else {
-			SBWP_Progress_Manager::set_progress('mysqldump完了', false, null);
+			SBWP_Progress_Manager::set_progress(__('mysqldump completed', 'simple-backup-for-wp'), false, null);
 			$dump_method = 'mysqldump';
 		}
 
@@ -56,7 +56,7 @@ class SBWP_Database_Backup {
 		$final_path = $sql_path;
 		$compression = 'zip';
 		if ($compression === 'zip') {
-			SBWP_Progress_Manager::set_progress('ZIP圧縮開始', false, null);
+			SBWP_Progress_Manager::set_progress(__('Starting ZIP compression', 'simple-backup-for-wp'), false, null);
 			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
 			if (function_exists('set_time_limit')) { @set_time_limit(0); }
 			if (!class_exists('ZipArchive')) {
@@ -96,7 +96,7 @@ class SBWP_Database_Backup {
 		global $wpdb;
 		$handle = @fopen($sql_path, 'wb');
 		if (!$handle) {
-			return new WP_Error('sbwp_phpdump_open', 'SQLファイルを書き出せませんでした');
+			return new WP_Error('sbwp_phpdump_open', __('Unable to write SQL file', 'simple-backup-for-wp'));
 		}
 		$site = site_url();
 		$header = "-- Simple Backup for WP PHP dump\n";
@@ -108,7 +108,7 @@ class SBWP_Database_Backup {
 		$tables = $wpdb->get_col('SHOW TABLES');
 		if (empty($tables)) {
 			fclose($handle);
-			return new WP_Error('sbwp_phpdump_tables', 'テーブルが見つかりませんでした');
+			return new WP_Error('sbwp_phpdump_tables', __('No tables found', 'simple-backup-for-wp'));
 		}
 
 		$total_tables = count($tables);
@@ -116,7 +116,7 @@ class SBWP_Database_Backup {
 
 		foreach ($tables as $table) {
 			$current_table++;
-			SBWP_Progress_Manager::set_progress("テーブル処理中: {$table} ({$current_table}/{$total_tables})", false, null);
+			SBWP_Progress_Manager::set_progress(sprintf(__('Processing table: %1$s (%2$d/%3$d)', 'simple-backup-for-wp'), $table, $current_table, $total_tables), false, null);
 			
 			// DROP + CREATE
 			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
@@ -165,14 +165,14 @@ class SBWP_Database_Backup {
 				
 				// 行数ベースのプログレス更新（テーブル内の進捗）
 				if ($total_rows > 0 && $processed_rows % 1000 === 0) {
-					SBWP_Progress_Manager::set_progress("テーブル処理中: {$table} ({$processed_rows}/{$total_rows} 行)", false, null);
+					SBWP_Progress_Manager::set_progress(sprintf(__('Processing table: %1$s (%2$d/%3$d rows)', 'simple-backup-for-wp'), $table, $processed_rows, $total_rows), false, null);
 				}
 			}
 		}
 
 		fclose($handle);
 		if (!file_exists($sql_path) || filesize($sql_path) === 0) {
-			return new WP_Error('sbwp_phpdump_empty', 'PHPダンプに失敗しました（空ファイル）');
+			return new WP_Error('sbwp_phpdump_empty', __('PHP dump failed (empty file)', 'simple-backup-for-wp'));
 		}
 		return true;
 	}
@@ -186,7 +186,7 @@ class SBWP_Database_Backup {
 	protected static function dump_database_with_mysqldump($sql_path) {
 		// Validate exec availability
 		if (!function_exists('escapeshellarg') || !function_exists('exec')) {
-			return new WP_Error('sbwp_exec', 'サーバーでコマンド実行が許可されていません');
+			return new WP_Error('sbwp_exec', __('Command execution is not allowed on this server', 'simple-backup-for-wp'));
 		}
 		// Build mysqldump command
 		$db_host = defined('DB_HOST') ? DB_HOST : 'localhost';
@@ -225,7 +225,7 @@ class SBWP_Database_Backup {
 
 		@exec($command . ' 2>&1', $output, $code);
 		if ((int) $code !== 0 || !file_exists($sql_path) || filesize($sql_path) === 0) {
-			return new WP_Error('sbwp_dump', 'mysqldumpに失敗しました: ' . implode("\n", (array) $output));
+			return new WP_Error('sbwp_dump', sprintf(__('mysqldump failed: %s', 'simple-backup-for-wp'), implode("\n", (array) $output)));
 		}
 		return true;
 	}

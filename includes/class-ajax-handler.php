@@ -247,10 +247,10 @@ class SBWP_Ajax_Handler {
 	 */
 	public static function handle_delete_selected_backups() {
 		if (!current_user_can('manage_options')) {
-			wp_die(__('権限がありません'));
+			wp_die(__('You do not have permission.', 'simple-backup-for-wp'));
 		}
 		if (!wp_verify_nonce($_POST['sbwp_delete_selected_nonce'] ?? '', 'sbwp_delete_selected_backups')) {
-			wp_die(__('セキュリティチェックに失敗しました'));
+			wp_die(__('Security check failed.', 'simple-backup-for-wp'));
 		}
 		$files = isset($_POST['files']) && is_array($_POST['files']) ? array_map('sanitize_text_field', $_POST['files']) : [];
 		$opts = wp_parse_args(get_option(SBWP_Core::OPTION_KEY, []), SBWP_Core::defaults());

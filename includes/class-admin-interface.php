@@ -192,7 +192,7 @@ class SBWP_Admin_Interface {
 			<form id="sbwp-reset-form" class="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="sbwp_reset_settings" />
 				<?php wp_nonce_field('sbwp_reset_settings', 'sbwp_reset_nonce'); ?>
-                <button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js(__('Reset settings to defaults?\nBackup files will not be deleted', 'simple-backup-for-wp')); ?>');"><?php echo esc_html(__('Reset settings', 'simple-backup-for-wp')); ?></button>
+                <button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js(__('Reset settings to defaults? Backup files will not be deleted.', 'simple-backup-for-wp')); ?>');"><?php echo esc_html(__('Reset settings', 'simple-backup-for-wp')); ?></button>
 			</form>
 
 
@@ -322,9 +322,9 @@ class SBWP_Admin_Interface {
 
 		if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
 			<div class="notice notice-success is-dismissible" id="sbwp-settings-saved">
-				<p>設定を保存しました</p>
+				<p><?php echo esc_html(__('Settings saved', 'simple-backup-for-wp')); ?></p>
 				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-settings-saved').style.display='none';">
-					<span class="screen-reader-text">この通知を非表示にする</span>
+					<span class="screen-reader-text"><?php echo esc_html(__('Dismiss this notice', 'simple-backup-for-wp')); ?></span>
 				</button>
 			</div>
 		<?php endif;

@@ -3,15 +3,23 @@ msgstr ""
 "Project-Id-Version: simple-backup-for-wp 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-10-08 00:00+0000\n"
-"PO-Revision-Date: 2025-10-08 00:00+0000\n"
+"PO-Revision-Date: 2025-10-08 22:52+0900\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Cursor AI\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Poedit 3.7\n"
+
+#: includes/class-admin-interface.php
+msgid "Settings saved"
+msgstr "設定を保存しました"
+
+#: includes/class-admin-interface.php
+msgid "Dismiss this notice"
+msgstr "この通知を非表示にする"
 
 #: includes/class-admin-interface.php
 msgid "Settings"
@@ -47,8 +55,12 @@ msgid "Save Settings"
 msgstr "設定を保存"
 
 #: includes/class-admin-interface.php
-msgid "Reset settings to defaults?\nBackup files will not be deleted"
-msgstr "設定を初期状態に戻しますか？\nバックアップファイルは削除されません"
+msgid ""
+"Reset settings to defaults?\n"
+"Backup files will not be deleted"
+msgstr ""
+"設定を初期状態に戻しますか？\n"
+"バックアップファイルは削除されません"
 
 #: includes/class-admin-interface.php
 msgid "Reset settings"
@@ -102,6 +114,10 @@ msgstr "選択したファイルを削除"
 #: includes/class-admin-interface.php
 msgid "Delete the selected files. Are you sure?"
 msgstr "選択したファイルを削除します。よろしいですか？"
+
+#: includes/class-admin-interface.php
+msgid "Reset settings to defaults? Backup files will not be deleted."
+msgstr "設定を初期状態に戻しますか？バックアップファイルは削除されません。"
 
 #: includes/class-ajax-handler.php
 msgid "Backup started"
@@ -161,11 +177,11 @@ msgstr "完了"
 
 #: includes/class-ajax-handler.php
 msgid "You do not have permission."
-msgstr "権限がありません"
+msgstr "権限がありません。"
 
 #: includes/class-ajax-handler.php
 msgid "Security check failed."
-msgstr "セキュリティチェックに失敗しました"
+msgstr "セキュリティチェックに失敗しました。"
 
 #: includes/class-ajax-handler.php
 msgid "Settings have been reset"
@@ -173,19 +189,19 @@ msgstr "設定をリセットしました"
 
 #: includes/class-ajax-handler.php
 msgid "No file name specified."
-msgstr "ファイル名が指定されていません"
+msgstr "ファイル名が指定されていません。"
 
 #: includes/class-ajax-handler.php
 msgid "Invalid file name."
-msgstr "無効なファイル名です"
+msgstr "無効なファイル名です。"
 
 #: includes/class-ajax-handler.php
 msgid "File not found."
-msgstr "ファイルが見つかりません"
+msgstr "ファイルが見つかりません。"
 
 #: includes/class-ajax-handler.php
 msgid "Invalid file path."
-msgstr "不正なファイルパスです"
+msgstr "無効なファイルパスです。"
 
 #: includes/class-ajax-handler.php
 msgid "Selected files have been deleted"
@@ -270,5 +286,3 @@ msgstr "バックアップ中..."
 #: assets/js/admin.js (localized via window.sbwpI18n)
 msgid "Starting backup..."
 msgstr "バックアップを開始しています..."
-
-

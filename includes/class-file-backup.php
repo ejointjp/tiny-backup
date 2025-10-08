@@ -34,7 +34,7 @@ class SBWP_File_Backup {
 		$tmp = $zipPath . '.part';
 		$zip = new ZipArchive();
 		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-			return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
+			return new WP_Error('sbwp_zip_open', __('Failed to create ZIP file', 'simple-backup-for-wp'));
 		}
 		$addedAny = false;
 		$items = array_values(array_unique($items));

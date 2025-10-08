@@ -311,16 +311,8 @@ class SBWP_Admin_Interface {
 		<div style="display:flex;align-items:center;gap:6px;max-width:100%;">
 			<code style="white-space:nowrap;"><?php echo esc_html(trailingslashit(WP_CONTENT_DIR)); ?></code>
 			<?php
-				$base = trailingslashit(WP_CONTENT_DIR);
-				$rel = '';
-				$stored = wp_normalize_path($opts['target_dir']);
-				$base_n = wp_normalize_path($base);
-				if (strpos($stored, $base_n) === 0) {
-					$rel = ltrim(substr($stored, strlen($base_n)), '/');
-				}
-				if ($rel === '') {
-					$rel = SBWP_Core::DEFAULT_DIR_SUFFIX;
-				}
+				// 保存されている値は既に相対パスなので、そのまま使用
+				$rel = !empty($opts['target_dir']) ? ltrim($opts['target_dir'], '/') : SBWP_Core::DEFAULT_DIR_SUFFIX;
 			?>
 			<input type="text" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($rel); ?>" class="regular-text code" placeholder="<?php echo esc_attr(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>" />
 		</div>

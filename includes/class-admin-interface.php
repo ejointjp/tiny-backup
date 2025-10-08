@@ -99,7 +99,7 @@ class SBWP_Admin_Interface {
 	public static function field_files_selection() {
 		$sbwp_files_nonce = wp_create_nonce('sbwp_files_ops');
 		?>
-		<div id="sbwp-files-ui">
+		<div id="sbwp-files-ui" class="sbwp-file-related">
 			<div style="max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
 				<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
 			</div>
@@ -110,6 +110,36 @@ class SBWP_Admin_Interface {
 			var treeEl = document.getElementById('sbwp-files-tree');
 			var settingsForm = document.getElementById('sbwp-settings-form');
 			if (!treeEl) return;
+			
+			// ファイルバックアップチェックボックスの制御
+			function toggleFileRelatedSettings() {
+				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
+				if (backupFilesCheckbox) {
+					var fileRelatedElements = document.querySelectorAll('.sbwp-file-related');
+					fileRelatedElements.forEach(function(element) {
+						// 親のtr要素を取得
+						var row = element.closest('tr');
+						if (row) {
+							if (backupFilesCheckbox.checked) {
+								row.style.display = '';
+							} else {
+								row.style.display = 'none';
+							}
+						}
+					});
+				}
+			}
+			
+			// 初期状態の設定
+			document.addEventListener('DOMContentLoaded', function() {
+				toggleFileRelatedSettings();
+				
+				// チェックボックスの変更を監視
+				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
+				if (backupFilesCheckbox) {
+					backupFilesCheckbox.addEventListener('change', toggleFileRelatedSettings);
+				}
+			});
 			var selected = new Set();
 			var formBackup = document.getElementById('sbwp-form');
 			function compressSelected(list){

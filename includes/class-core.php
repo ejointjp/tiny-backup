@@ -11,8 +11,6 @@ if (!defined('ABSPATH')) {
 
 class SBWP_Core {
 	const OPTION_KEY = 'sbwp_settings';	// プラグインの設定を保存するためのオプションキー
-	const NONCE_ACTION = 'sbwp_backup_now';	// バックアップ実行時のnonceアクション名
-	const NONCE_NAME = 'sbwp_backup_now_nonce';	// バックアップ実行時のnonceフィールド名
 
 	/**
 	 * 設定の初期値（編集しやすいよう上部に集約）
@@ -86,7 +84,8 @@ class SBWP_Core {
 		update_option(self::OPTION_KEY, $opts);
 		// Ensure directory exists
 		if (!empty($opts['target_dir'])) {
-			wp_mkdir_p($opts['target_dir']);
+			$abs_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+			wp_mkdir_p($abs_dir);
 		}
 	}
 

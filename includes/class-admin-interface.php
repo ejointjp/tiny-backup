@@ -194,11 +194,9 @@ class SBWP_Admin_Interface {
 			<hr class="sbwp-divider" />
 			
 			<h2>バックアップ</h2>
-			<form id="sbwp-form" class="sbwp-backup-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-				<input type="hidden" name="action" value="sbwp_backup_now" />
-				<?php wp_nonce_field(SBWP_Core::NONCE_ACTION, SBWP_Core::NONCE_NAME); ?>
-				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false, ['id' => 'sbwp-backup-button']); ?>
-			</form>
+			<p>
+				<button type="button" class="button button-primary" id="sbwp-backup-button">今すぐバックアップ</button>
+			</p>
 			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">
 				<div id="sbwp-progress-message" class="sbwp-progress-message">
 					<div id="sbwp-progress-spinner" class="sbwp-progress-spinner"></div>

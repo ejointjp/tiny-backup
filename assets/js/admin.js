@@ -10,8 +10,6 @@
     var fileTree = document.getElementById('sbwp-files-tree');
     var settingsForm = document.getElementById('sbwp-settings-form');
     var backupForm = document.getElementById('sbwp-form');
-    
-    if (!fileTree) return;
 
     // ファイルバックアップチェックボックスの制御
     function toggleFileRelatedSettings() {
@@ -191,20 +189,7 @@
     }
 
 
-    // 「今すぐバックアップ」送信時に選択内容をhiddenで付与
-    if (backupForm) {
-        backupForm.addEventListener('submit', function(){
-            Array.from(backupForm.querySelectorAll('input[name="sbwp_selected_items[]"]')).forEach(function(n){ n.remove(); });
-            var compressed = compressSelected(selected);
-            compressed.forEach(function(rel){
-                var hidden = document.createElement('input');
-                hidden.type = 'hidden';
-                hidden.name = 'sbwp_selected_items[]';
-                hidden.value = rel;
-                backupForm.appendChild(hidden);
-            });
-        });
-    }
+    // 旧フォーム送信は廃止。選択内容はAJAXリクエストに付与する。
 
     // 設定保存時にも選択内容をhiddenで送信
     if (settingsForm) {
@@ -237,15 +222,13 @@
 
     // プログレス表示機能
     function initProgressDisplay() {
-        var form = document.getElementById('sbwp-form');
-        if (!form) return;
-        
-        var btn = form.querySelector('input[type="submit"],button[type="submit"],.button-primary');
+        var btn = document.getElementById('sbwp-backup-button');
+        if (!btn) return;
         var wrap = document.getElementById('sbwp-progress-wrap');
         var message = document.getElementById('sbwp-progress-message');
         var spinner = document.getElementById('sbwp-progress-spinner');
         var timer = null;
-        var originalButtonText = btn ? btn.value || btn.textContent : '';
+        var originalButtonText = btn ? (btn.value || btn.textContent) : '';
         
         function poll() {
             var url = window.ajaxurl + '?action=sbwp_progress&_=' + Date.now();
@@ -288,7 +271,7 @@
                 .catch(function() { /* ignore */ });
         }
         
-        form.addEventListener('submit', function(ev) {
+        btn.addEventListener('click', function(ev) {
             ev.preventDefault();
             if (btn) {
                 btn.disabled = true;
@@ -315,6 +298,11 @@
             var requestData = new FormData();
             requestData.append('action', 'sbwp_start_backup');
             requestData.append('nonce', window.sbwpAjaxNonce || '');
+            // 選択された項目を送信（親優先で圧縮）
+            var compressedSelectedItems = compressSelected(selected);
+            compressedSelectedItems.forEach(function(rel){
+                requestData.append('sbwp_selected_items[]', rel);
+            });
             fetch(window.ajaxurl, {method: 'POST', body: requestData, credentials: 'same-origin'})
                 .then(function(r) { return r.json(); })
                 .then(function(responseData) {

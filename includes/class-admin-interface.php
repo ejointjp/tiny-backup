@@ -94,7 +94,6 @@ class SBWP_Admin_Interface {
 	 * @return array サニタイズされた設定値
 	 */
 	public static function sanitize_settings($input) {
-		$defaults = SBWP_Core::defaults();
 		$output = [];
 		// filename templates are fixed by code; do not store in options
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';

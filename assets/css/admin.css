@@ -76,17 +76,38 @@
 /* ローディングスピナー */
 .sbwp-progress-spinner {
     display: none;
-    width: 20px;
-    height: 20px;
-    border: 2px solid #e5e5ea;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #cccccc;
     border-top: 2px solid #007cba;
     border-radius: 50%;
-    animation: sbwp-spin 1s linear infinite;
+    animation: sbwp-spin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+
+/* スピナーが表示されている時 */
+.sbwp-progress-spinner.sbwp-visible {
+    display: inline-block !important;
 }
 
 @keyframes sbwp-spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+}
+
+/* スピナーが表示されている時のメッセージスタイル */
+.sbwp-progress-message:has(.sbwp-progress-spinner) {
+    background: #f8f9fa;
+    border-color: #007cba;
+    color: #1e3a8a;
+    font-weight: 500;
+}
+
+/* スピナーとテキストの配置 */
+.sbwp-progress-message {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 /* バックアップボタンの状態 */

@@ -257,7 +257,16 @@
                     var statusMessage = responseData.message || '';
                     
                     if (message && statusMessage) {
-                        message.textContent = statusMessage;
+                        // スピナーを表示してメッセージを更新
+                        if (spinner) {
+                            spinner.classList.add('sbwp-visible');
+                        }
+                        var textSpan = message.querySelector('span');
+                        if (textSpan) {
+                            textSpan.textContent = statusMessage;
+                        } else {
+                            message.innerHTML = '<div id="sbwp-progress-spinner" class="sbwp-progress-spinner sbwp-visible"></div><span>' + statusMessage + '</span>';
+                        }
                     }
                     
                     if (done) {
@@ -268,7 +277,11 @@
                             btn.value = originalButtonText;
                             btn.textContent = originalButtonText;
                         }
-                        if (spinner) spinner.style.display = 'none';
+                        if (spinner) spinner.classList.remove('sbwp-visible');
+                        // 完了時はスピナーを非表示にしてチェックマークを表示
+                        if (message) {
+                            message.innerHTML = '<span>✓ ' + statusMessage + '</span>';
+                        }
                         setTimeout(function() { window.location.reload(); }, 1200);
                     }
                 })
@@ -283,8 +296,15 @@
                 btn.textContent = 'バックアップ中...';
             }
             if (wrap) wrap.classList.add('sbwp-visible');
-            if (spinner) spinner.style.display = 'inline-block';
-            if (message) message.textContent = 'バックアップを開始しています...';
+            if (spinner) spinner.classList.add('sbwp-visible');
+            if (message) {
+                var textSpan = message.querySelector('span');
+                if (textSpan) {
+                    textSpan.textContent = 'バックアップを開始しています...';
+                } else {
+                    message.innerHTML = '<div id="sbwp-progress-spinner" class="sbwp-progress-spinner sbwp-visible"></div><span>バックアップを開始しています...</span>';
+                }
+            }
             
             if (timer) {
                 clearInterval(timer);
@@ -309,7 +329,10 @@
                             btn.value = originalButtonText;
                             btn.textContent = originalButtonText;
                         }
-                        if (spinner) spinner.style.display = 'none';
+                        if (spinner) spinner.classList.remove('sbwp-visible');
+                        if (message) {
+                            message.innerHTML = '<span style="color: #d63638; font-weight: bold;">✗ バックアップに失敗しました</span>';
+                        }
                     }
                 })
                 .catch(function() {
@@ -322,7 +345,10 @@
                         btn.value = originalButtonText;
                         btn.textContent = originalButtonText;
                     }
-                    if (spinner) spinner.style.display = 'none';
+                    if (spinner) spinner.classList.remove('sbwp-visible');
+                    if (message) {
+                        message.innerHTML = '<span style="color: #d63638; font-weight: bold;">✗ ネットワークエラーが発生しました</span>';
+                    }
                 });
         });
     }

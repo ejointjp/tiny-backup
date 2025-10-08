@@ -296,7 +296,7 @@ class SBWP_Ajax_Handler {
 			}
 		}
 		// 一時的なメッセージを設定
-		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'ファイルを削除しますた'], 3);
+		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'ファイルを削除しました'], 3);
 		
 		$redirect = add_query_arg(['page' => 'sbwp'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);

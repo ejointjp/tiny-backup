@@ -105,6 +105,18 @@ class SBWP_Admin_Interface {
 				<ul id="sbwp-files-tree" class="sbwp-files-tree"></ul>
 			</div>
 		</div>
+		
+		<!-- デバッグ情報（固定位置） -->
+		<div id="sbwp-debug-info" style="position: fixed; top: 32px; right: 20px; width: 400px; max-height: 60vh; overflow-y: auto; padding: 15px; background: #f0f0f1; border: 1px solid #c3c4c7; border-radius: 4px; font-family: monospace; font-size: 12px; z-index: 9999; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+			<h4 style="margin-top: 0; color: #d63638;">🐛 デバッグ情報</h4>
+			<div style="margin-bottom: 10px;">
+				<strong>選択されたフォルダ:</strong> <span id="sbwp-selected-folders">なし</span>
+			</div>
+			<div>
+				<strong>wp-options値:</strong><br>
+				<pre id="sbwp-options-value" style="background: white; padding: 8px; border: 1px solid #ddd; border-radius: 3px; margin-top: 5px; white-space: pre-wrap; word-break: break-all; font-size: 11px;">なし</pre>
+			</div>
+		</div>
 		<script>
 		(function(){
 			var treeEl = document.getElementById('sbwp-files-tree');
@@ -142,6 +154,27 @@ class SBWP_Admin_Interface {
 			});
 			var selected = new Set();
 			var formBackup = document.getElementById('sbwp-form');
+			
+			// デバッグ情報を更新する関数
+			function updateDebugInfo() {
+				var selectedArray = Array.from(selected);
+				var selectedFoldersEl = document.getElementById('sbwp-selected-folders');
+				var optionsValueEl = document.getElementById('sbwp-options-value');
+				
+				if (selectedFoldersEl) {
+					selectedFoldersEl.textContent = selectedArray.length > 0 ? selectedArray.join(', ') : 'なし';
+				}
+				
+				if (optionsValueEl) {
+					// wp-optionsの値をシミュレート（実際の保存値）
+					var optionsValue = {
+						backup_files: document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]')?.checked || false,
+						target_dir: document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[target_dir]"]')?.value || '',
+						selected_folders: selectedArray
+					};
+					optionsValueEl.textContent = JSON.stringify(optionsValue, null, 2);
+				}
+			}
 			function compressSelected(list){
 				// 親が含まれていれば子は保存しない（親配下すべて対象）
 				var arr = Array.from(list);
@@ -176,37 +209,19 @@ class SBWP_Admin_Interface {
 				var li = document.createElement('li');
 				var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
 				cb.checked = selected.has(item.rel);
+				cb.disabled = false; // 親フォルダは常に有効
 				cb.addEventListener('change', function(){
-					if (cb.checked) selected.add(item.rel); else selected.delete(item.rel);
-					// 親フォルダのトグルで配下も一括反映（2階層仕様）
-					if (item.type === 'dir') {
-						var descendants = li.querySelectorAll('ul input[type="checkbox"]');
-						descendants.forEach(function(ch){
-							ch.checked = cb.checked;
-							var rel = ch.dataset.rel || '';
-							if (rel) { if (cb.checked) selected.add(rel); else selected.delete(rel); }
-						});
+					// 親フォルダは常に有効にしておく
+					cb.disabled = false;
+					
+					if (cb.checked) {
+						selected.add(item.rel);
+					} else {
+						selected.delete(item.rel);
 					}
-				// 子の変更に合わせて親のチェック状態を更新
-				var parentLi = li.parentElement && li.parentElement.parentElement ? li.parentElement.parentElement : null;
-				if (parentLi && parentLi.tagName && parentLi.tagName.toLowerCase() === 'li') {
-					var parentCb = parentLi.querySelector(':scope > input[type="checkbox"]');
-					if (parentCb) {
-						var childCbs = parentLi.querySelectorAll(':scope > ul input[type="checkbox"]');
-						var allChecked = true; var anyChecked = false;
-						childCbs.forEach(function(ch){ if (ch.checked) anyChecked = true; else allChecked = false; });
-						if (allChecked) {
-							parentCb.checked = true;
-							if (parentCb.dataset.rel) selected.add(parentCb.dataset.rel);
-						} else if (!anyChecked) {
-							parentCb.checked = false;
-							if (parentCb.dataset.rel) selected.delete(parentCb.dataset.rel);
-						} else {
-							parentCb.checked = false;
-							if (parentCb.dataset.rel) selected.delete(parentCb.dataset.rel);
-						}
-					}
-				}
+					
+					// デバッグ情報を更新
+					updateDebugInfo();
 				});
 				var label = document.createElement('label');
 				label.textContent = item.name + (item.type==='dir'?'/' :'');
@@ -230,13 +245,45 @@ class SBWP_Admin_Interface {
 								ulChild.className = 'sbwp-files-tree sbwp-files-tree-child';
 								children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
 								li.appendChild(ulChild);
-								// 親が既に選択されている場合は子にも反映
+								// 親フォルダ（themes/, plugins/など）のチェック状態を監視して、子フォルダの無効化を制御
 								var parentCb = li.querySelector(':scope > input[type="checkbox"]');
-								if (parentCb && parentCb.checked) {
-									ulChild.querySelectorAll('input[type="checkbox"]').forEach(function(ch){
-										ch.checked = true;
-										var rel = ch.dataset.rel || '';
-										if (rel) selected.add(rel);
+								if (parentCb) {
+									// 子フォルダの無効化/有効化を制御する関数
+									function toggleChildren(disabled) {
+										ulChild.querySelectorAll('input[type="checkbox"]').forEach(function(ch){
+											ch.disabled = disabled;
+											if (disabled) {
+												ch.checked = true;
+												ch.style.opacity = '0.5';
+												// 子フォルダは選択データから除外（親のみが選択されている状態）
+												var rel = ch.dataset.rel || '';
+												if (rel) selected.delete(rel);
+											} else {
+												ch.style.opacity = '1';
+												// 子フォルダの元の選択状態を復元
+												var rel = ch.dataset.rel || '';
+												ch.checked = selected.has(rel);
+											}
+										});
+									}
+									
+									// 親が既に選択されている場合は子を無効化
+									if (parentCb.checked) {
+										toggleChildren(true);
+									}
+									
+									// 親フォルダのチェック状態変更を監視
+									parentCb.addEventListener('change', function(){
+										if (parentCb.checked) {
+											// 親が選択された場合、子を無効化
+											toggleChildren(true);
+										} else {
+											// 親が解除された場合、子を有効化
+											toggleChildren(false);
+										}
+										
+										// デバッグ情報を更新
+										updateDebugInfo();
 									});
 								}
 							}
@@ -245,6 +292,9 @@ class SBWP_Admin_Interface {
 					ulRoot.appendChild(li);
 				});
 				treeEl.appendChild(ulRoot);
+				
+				// 初期デバッグ情報を更新
+				updateDebugInfo();
 			}
 
 			// 「今すぐバックアップ」送信時に選択内容をhiddenで付与

@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-class Simple_Backup_for_WP_Admin_Interface {
+class SBWP_Admin_Interface {
 	
 	/**
 	 * 管理画面にメニューページを追加する
@@ -32,7 +32,7 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * @return void
 	 */
 	public static function register_settings() {
-		register_setting('sbwp_settings_group', Simple_Backup_for_WP_Core::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
+		register_setting('sbwp_settings_group', SBWP_Core::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
 		// 単一セクション（見出しなし）
 		add_settings_section('sbwp_section_settings', '設定', '__return_false', 'sbwp');
 
@@ -50,16 +50,16 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * 設定の先頭に表示する横並びトグル（DB/ファイル）
 	 */
 	public static function field_backup_toggles() {
-		$opts = Simple_Backup_for_WP_Core::get_options();
+		$opts = SBWP_Core::get_options();
 		$ckDb = !empty($opts['backup_db']);
 		$ckFs = !empty($opts['backup_files']);
 		?>
 		<div style="display:flex; gap:18px; align-items:center;">
 			<label style="display:flex; align-items:center; gap:6px;">
-				<input type="checkbox" name="<?php echo esc_attr(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> データベースをバックアップ
+				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> データベースをバックアップ
 			</label>
 			<label style="display:flex; align-items:center; gap:6px;">
-				<input type="checkbox" name="<?php echo esc_attr(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> ファイルをバックアップ
+				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> ファイルをバックアップ
 			</label>
 		</div>
 		<?php
@@ -72,12 +72,12 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * @return array サニタイズされた設定値
 	 */
 	public static function sanitize_settings($input) {
-		$defaults = Simple_Backup_for_WP_Core::defaults();
+		$defaults = SBWP_Core::defaults();
 		$output = [];
 		// filename templates are fixed by code; do not store in options
 		$rel = isset($input['target_dir']) ? trim(wp_unslash($input['target_dir'])) : '';
 		$rel = ltrim($rel, '/');
-		$output['target_dir'] = ($rel !== '') ? $rel : Simple_Backup_for_WP_Core::DEFAULT_DIR_SUFFIX;
+		$output['target_dir'] = ($rel !== '') ? $rel : SBWP_Core::DEFAULT_DIR_SUFFIX;
 		// do not store files filename template
 		// backup switches (checkboxes)
 		$output['backup_db'] = !empty($input['backup_db']) ? 1 : 0;
@@ -126,7 +126,7 @@ class Simple_Backup_for_WP_Admin_Interface {
 			// 初期選択（保存済み）
 			try {
 				var preset = <?php 
-					$opts = Simple_Backup_for_WP_Core::get_options();
+					$opts = SBWP_Core::get_options();
 					$preset = isset($opts['selected_items']) && is_array($opts['selected_items']) ? array_values(array_map('strval', $opts['selected_items'])) : [];
 					echo wp_json_encode($preset);
 				?>;
@@ -235,11 +235,11 @@ class Simple_Backup_for_WP_Admin_Interface {
 			// 設定保存時にも選択内容をhiddenで送信
 			if (settingsForm) {
 				settingsForm.addEventListener('submit', function(){
-					Array.from(settingsForm.querySelectorAll('input[name="<?php echo esc_js(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[selected_items][]"]')).forEach(function(n){ n.remove(); });
+					Array.from(settingsForm.querySelectorAll('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[selected_items][]"]')).forEach(function(n){ n.remove(); });
 					compressSelected(selected).forEach(function(rel){
 						var h = document.createElement('input');
 						h.type = 'hidden';
-						h.name = '<?php echo esc_js(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[selected_items][]';
+						h.name = '<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[selected_items][]';
 						h.value = rel;
 						settingsForm.appendChild(h);
 					});
@@ -266,11 +266,11 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * データベースバックアップの有効/無効チェックボックス
 	 */
 	public static function field_backup_db_enabled() {
-		$opts = Simple_Backup_for_WP_Core::get_options();
+		$opts = SBWP_Core::get_options();
 		$checked = !empty($opts['backup_db']);
 		?>
 		<label>
-			<input type="checkbox" name="<?php echo esc_attr(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($checked, true); ?> /> データベースをバックアップ
+			<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($checked, true); ?> /> データベースをバックアップ
 		</label>
 		<?php
 	}
@@ -279,11 +279,11 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * ファイルバックアップの有効/無効チェックボックス
 	 */
 	public static function field_backup_files_enabled() {
-		$opts = Simple_Backup_for_WP_Core::get_options();
+		$opts = SBWP_Core::get_options();
 		$checked = !empty($opts['backup_files']);
 		?>
 		<label>
-			<input type="checkbox" name="<?php echo esc_attr(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($checked, true); ?> /> ファイルをバックアップ
+			<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($checked, true); ?> /> ファイルをバックアップ
 		</label>
 		<?php
 	}
@@ -306,7 +306,7 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * @return void
 	 */
 	public static function field_target_dir() {
-		$opts = Simple_Backup_for_WP_Core::get_options();
+		$opts = SBWP_Core::get_options();
 		?>
 		<div style="display:flex;align-items:center;gap:6px;max-width:100%;">
 			<code style="white-space:nowrap;"><?php echo esc_html(trailingslashit(WP_CONTENT_DIR)); ?></code>
@@ -319,12 +319,12 @@ class Simple_Backup_for_WP_Admin_Interface {
 					$rel = ltrim(substr($stored, strlen($base_n)), '/');
 				}
 				if ($rel === '') {
-					$rel = Simple_Backup_for_WP_Core::DEFAULT_DIR_SUFFIX;
+					$rel = SBWP_Core::DEFAULT_DIR_SUFFIX;
 				}
 			?>
-			<input type="text" name="<?php echo esc_attr(Simple_Backup_for_WP_Core::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($rel); ?>" class="regular-text code" placeholder="<?php echo esc_attr(Simple_Backup_for_WP_Core::DEFAULT_DIR_SUFFIX); ?>" />
+			<input type="text" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($rel); ?>" class="regular-text code" placeholder="<?php echo esc_attr(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>" />
 		</div>
-		<p class="description">wp-content 配下の相対パスのみ入力してください（例: <?php echo esc_html(Simple_Backup_for_WP_Core::DEFAULT_DIR_SUFFIX); ?>）。</p>
+		<p class="description">wp-content 配下の相対パスのみ入力してください（例: <?php echo esc_html(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>）。</p>
 		<?php
 	}
 
@@ -370,7 +370,7 @@ class Simple_Backup_for_WP_Admin_Interface {
 			<h2>バックアップ</h2>
 			<form id="sbwp-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
-				<?php wp_nonce_field(Simple_Backup_for_WP_Core::NONCE_ACTION, Simple_Backup_for_WP_Core::NONCE_NAME); ?>
+				<?php wp_nonce_field(SBWP_Core::NONCE_ACTION, SBWP_Core::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
 			</form>
 			<?php $sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup'); ?>
@@ -465,7 +465,7 @@ class Simple_Backup_for_WP_Admin_Interface {
 	 * @return void
 	 */
 	public static function render_backup_list() {
-		$opts = wp_parse_args(get_option(Simple_Backup_for_WP_Core::OPTION_KEY, []), Simple_Backup_for_WP_Core::defaults());
+		$opts = wp_parse_args(get_option(SBWP_Core::OPTION_KEY, []), SBWP_Core::defaults());
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		
 		if (!is_dir($backup_dir)) {
@@ -508,7 +508,7 @@ class Simple_Backup_for_WP_Admin_Interface {
 
 		foreach ($files as $file) {
 			$filename = basename($file);
-			$filesize = Simple_Backup_for_WP_Utilities::format_file_size(filesize($file));
+			$filesize = SBWP_Utilities::format_file_size(filesize($file));
 			$filetime = wp_date('Y-m-d H:i:s', filemtime($file));
 			$download_url = wp_nonce_url(
 				admin_url('admin-post.php?action=sbwp_download_backup&file=' . rawurlencode($filename)),

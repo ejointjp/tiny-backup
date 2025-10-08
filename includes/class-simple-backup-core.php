@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-class Simple_Backup_for_WP_Core {
+class SBWP_Core {
 	const OPTION_KEY = 'sbwp_settings';	// プラグインの設定を保存するためのオプションキー
 	const NONCE_ACTION = 'sbwp_backup_now';	// バックアップ実行時のnonceアクション名
 	const NONCE_NAME = 'sbwp_backup_now_nonce';	// バックアップ実行時のnonceフィールド名
@@ -62,7 +62,7 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function add_menu() {
-		Simple_Backup_for_WP_Admin_Interface::add_menu();
+		SBWP_Admin_Interface::add_menu();
 	}
 
 	/**
@@ -71,7 +71,7 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function register_settings() {
-		Simple_Backup_for_WP_Admin_Interface::register_settings();
+		SBWP_Admin_Interface::register_settings();
 	}
 
 	/**
@@ -129,7 +129,7 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function render_page() {
-		Simple_Backup_for_WP_Admin_Interface::render_page();
+		SBWP_Admin_Interface::render_page();
 	}
 
 	/**
@@ -139,7 +139,7 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function handle_backup_now() {
-		Simple_Backup_for_WP_Ajax_Handler::handle_backup_now();
+		SBWP_Ajax_Handler::handle_backup_now();
 	}
 
 	/**
@@ -148,7 +148,7 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function handle_reset_settings() {
-		Simple_Backup_for_WP_Ajax_Handler::handle_reset_settings();
+		SBWP_Ajax_Handler::handle_reset_settings();
 	}
 
 	/**
@@ -157,28 +157,28 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function show_admin_notices() {
-		Simple_Backup_for_WP_Admin_Interface::show_admin_notices();
+		SBWP_Admin_Interface::show_admin_notices();
 	}
 
 	/**
 	 * バックアップ開始のAJAX処理
 	 */
 	public static function ajax_start_backup() {
-		Simple_Backup_for_WP_Ajax_Handler::ajax_start_backup();
+		SBWP_Ajax_Handler::ajax_start_backup();
 	}
 
 	/**
 	 * プログレス取得のAJAX処理
 	 */
 	public static function ajax_progress() {
-		Simple_Backup_for_WP_Ajax_Handler::ajax_progress();
+		SBWP_Ajax_Handler::ajax_progress();
 	}
 
 	/**
 	 * wp-content 配下の項目を列挙する（AJAX）
 	 */
 	public static function ajax_list_wpcontent() {
-		Simple_Backup_for_WP_Ajax_Handler::ajax_list_wpcontent();
+		SBWP_Ajax_Handler::ajax_list_wpcontent();
 	}
 
 	/**
@@ -187,7 +187,7 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function handle_download_backup() {
-		Simple_Backup_for_WP_Ajax_Handler::handle_download_backup();
+		SBWP_Ajax_Handler::handle_download_backup();
 	}
 
 	/**
@@ -196,13 +196,13 @@ class Simple_Backup_for_WP_Core {
 	 * @return void
 	 */
 	public static function handle_delete_backup() {
-		Simple_Backup_for_WP_Ajax_Handler::handle_delete_backup();
+		SBWP_Ajax_Handler::handle_delete_backup();
 	}
 
 	/**
 	 * 選択されたバックアップファイルを削除する
 	 */
 	public static function handle_delete_selected_backups() {
-		Simple_Backup_for_WP_Ajax_Handler::handle_delete_selected_backups();
+		SBWP_Ajax_Handler::handle_delete_selected_backups();
 	}
 }

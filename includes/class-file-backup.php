@@ -9,15 +9,15 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-class Simple_Backup_for_WP_File_Backup {
+class SBWP_File_Backup {
 	
 	/**
 	 * 選択項目に基づくファイルバックアップ
 	 */
 	public static function perform_files_backup_selected(array $items) {
-		$opts = Simple_Backup_for_WP_Core::get_options();
+		$opts = SBWP_Core::get_options();
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-		$ensure = Simple_Backup_for_WP_Utilities::ensure_directory($backup_dir);
+		$ensure = SBWP_Utilities::ensure_directory($backup_dir);
 		if (is_wp_error($ensure)) {
 			return $ensure;
 		}
@@ -28,8 +28,8 @@ class Simple_Backup_for_WP_File_Backup {
 			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = Simple_Backup_for_WP_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
-		$zipBase = Simple_Backup_for_WP_Utilities::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
+		$zipTmpl = SBWP_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
+		$zipBase = SBWP_Utilities::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
 		$zip = new ZipArchive();
@@ -38,11 +38,11 @@ class Simple_Backup_for_WP_File_Backup {
 		}
 		$addedAny = false;
 		$items = array_values(array_unique($items));
-		$compressed = Simple_Backup_for_WP_Utilities::optimize_targets_by_parent($items, $base);
+		$compressed = SBWP_Utilities::optimize_targets_by_parent($items, $base);
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
 		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
 		if ($cliOk === true) {
-			Simple_Backup_for_WP_Progress_Manager::set_progress(100, 'ファイル圧縮完了（CLI）', true, null);
+			SBWP_Progress_Manager::set_progress(100, 'ファイル圧縮完了（CLI）', true, null);
 			return $zipPath;
 		}
 		// ファイルをZIPに追加
@@ -69,13 +69,13 @@ class Simple_Backup_for_WP_File_Backup {
 		$dir = WP_CONTENT_DIR;
 		$relTargets = [];
 		// 親優先最適化を適用
-		$optimized_targets = Simple_Backup_for_WP_Utilities::optimize_targets_by_parent($targets, $dir);
+		$optimized_targets = SBWP_Utilities::optimize_targets_by_parent($targets, $dir);
 		
 		foreach ($optimized_targets as $rel) {
 			$rel = ltrim((string)$rel, '/');
 			if ($rel === '') continue;
 			$full_path = $dir . '/' . $rel;
-			if (Simple_Backup_for_WP_Utilities::should_exclude_file($full_path, $dir)) continue;
+			if (SBWP_Utilities::should_exclude_file($full_path, $dir)) continue;
 			$relTargets[] = escapeshellarg($rel);
 		}
 		if (empty($relTargets)) { return false; }
@@ -83,7 +83,7 @@ class Simple_Backup_for_WP_File_Backup {
 		$parent = dirname($destTmp);
 		if (!is_dir($parent)) { wp_mkdir_p($parent); }
 		// zip -r -9 -q <destTmp> <targets...> (-x で除外)
-		$exclude = Simple_Backup_for_WP_Utilities::get_exclude_patterns();
+		$exclude = SBWP_Utilities::get_exclude_patterns();
 		$exclude[] = trim(str_replace(WP_CONTENT_DIR . '/', '', trailingslashit($parent)), '/').'/*';
 		$excludeArgs = '';
 		foreach ($exclude as $ex) {
@@ -105,10 +105,10 @@ class Simple_Backup_for_WP_File_Backup {
 	private static function iterate_files_in_targets(array $targets, $baseRoot, $backup_dir, callable $onFile) {
 		$realBackupDir = realpath($backup_dir);
 		$realBase = realpath($baseRoot);
-		$batch_size = (int) apply_filters('sbwp_file_batch_size', Simple_Backup_for_WP_Core::FILE_BATCH_SIZE); // バッチサイズ（フィルタ対応）
+		$batch_size = (int) apply_filters('sbwp_file_batch_size', SBWP_Core::FILE_BATCH_SIZE); // バッチサイズ（フィルタ対応）
 		
 		// 親優先ロジックに基づく最適化：重複する子パスを除去
-		$optimized_targets = Simple_Backup_for_WP_Utilities::optimize_targets_by_parent($targets, $baseRoot);
+		$optimized_targets = SBWP_Utilities::optimize_targets_by_parent($targets, $baseRoot);
 		
 		foreach ($optimized_targets as $rel) {
 			$abs = $baseRoot . $rel;
@@ -117,8 +117,8 @@ class Simple_Backup_for_WP_File_Backup {
 			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
 			
 			if (is_file($realAbs)) {
-				if (Simple_Backup_for_WP_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
-				if (!Simple_Backup_for_WP_Utilities::can_access_file($realAbs)) { continue; }
+				if (SBWP_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
+				if (!SBWP_Utilities::can_access_file($realAbs)) { continue; }
 				$onFile($realAbs);
 			} elseif (is_dir($realAbs)) {
 				// ディレクトリアクセス権限チェック
@@ -152,7 +152,7 @@ class Simple_Backup_for_WP_File_Backup {
 		foreach ($iterator as $path => $info) {
 			$realPath = realpath($path);
 			if ($realPath === false || is_dir($realPath)) { continue; }
-			if (Simple_Backup_for_WP_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
+			if (SBWP_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
 			
 			// シンボリックリンクの循環参照チェック
 			if (is_link($path)) {
@@ -167,7 +167,7 @@ class Simple_Backup_for_WP_File_Backup {
 			}
 			
 			// ファイルアクセス権限チェック
-			if (!Simple_Backup_for_WP_Utilities::can_access_file($realPath)) {
+			if (!SBWP_Utilities::can_access_file($realPath)) {
 				$skipped_count++;
 				if (apply_filters('sbwp_log_skipped_files', true)) {
 					@error_log(sprintf('SBWP: Skipped inaccessible file: %s', $realPath));
@@ -180,7 +180,7 @@ class Simple_Backup_for_WP_File_Backup {
 			
 			// バッチサイズに達したら処理
 			if ($count >= $batch_size) {
-				Simple_Backup_for_WP_Utilities::process_file_batch($files, $onFile);
+				SBWP_Utilities::process_file_batch($files, $onFile);
 				$files = [];
 				$count = 0;
 			}
@@ -189,7 +189,7 @@ class Simple_Backup_for_WP_File_Backup {
 		
 		// 残りのファイルを処理
 		if (!empty($files)) {
-			Simple_Backup_for_WP_Utilities::process_file_batch($files, $onFile);
+			SBWP_Utilities::process_file_batch($files, $onFile);
 		}
 	}
 
@@ -220,10 +220,10 @@ class Simple_Backup_for_WP_File_Backup {
 		if (!$realBase || !$realFile) return;
 		
 		// 除外チェック
-		if (Simple_Backup_for_WP_Utilities::should_exclude_file($realFile, $realBase)) return;
+		if (SBWP_Utilities::should_exclude_file($realFile, $realBase)) return;
 		
 		// ファイルアクセス権限チェック
-		if (!Simple_Backup_for_WP_Utilities::can_access_file($realFile)) {
+		if (!SBWP_Utilities::can_access_file($realFile)) {
 			return;
 		}
 		
@@ -231,7 +231,7 @@ class Simple_Backup_for_WP_File_Backup {
 		
 		// ZIPに追加
 		if ($zip->addFile($realFile, $rel)) {
-			$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, Simple_Backup_for_WP_Core::get_zip_level());
+			$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, SBWP_Core::get_zip_level());
 			$addedAny = true;
 		}
 	}

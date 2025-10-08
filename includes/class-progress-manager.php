@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-class Simple_Backup_for_WP_Progress_Manager {
+class SBWP_Progress_Manager {
 	
 	/**
 	 * プログレス状態を設定する

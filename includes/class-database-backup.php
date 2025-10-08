@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-class Simple_Backup_for_WP_Database_Backup {
+class SBWP_Database_Backup {
 	
 	/**
 	 * データベースのバックアップを実行する
@@ -19,14 +19,14 @@ class Simple_Backup_for_WP_Database_Backup {
 	 */
 	public static function perform_backup() {
 		global $wpdb;
-		$opts = wp_parse_args(get_option(Simple_Backup_for_WP_Core::OPTION_KEY, []), Simple_Backup_for_WP_Core::defaults());
+		$opts = wp_parse_args(get_option(SBWP_Core::OPTION_KEY, []), SBWP_Core::defaults());
 		$abs_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-		$dir_check = Simple_Backup_for_WP_Utilities::ensure_directory($abs_dir);
+		$dir_check = SBWP_Utilities::ensure_directory($abs_dir);
 		if (is_wp_error($dir_check)) {
 			return $dir_check;
 		}
 
-		$base_filename = Simple_Backup_for_WP_Utilities::replace_template_vars(Simple_Backup_for_WP_Core::DEFAULT_DB_FILENAME_TEMPLATE);
+		$base_filename = SBWP_Utilities::replace_template_vars(SBWP_Core::DEFAULT_DB_FILENAME_TEMPLATE);
 		// remove known extensions if user accidentally included them
 		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($abs_dir);
@@ -71,7 +71,7 @@ class Simple_Backup_for_WP_Database_Backup {
 				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 			}
 			$zip->addFile($sql_path, basename($sql_path));
-			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, Simple_Backup_for_WP_Core::get_zip_level());
+			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, SBWP_Core::get_zip_level());
 			$zip->close();
 			@unlink($sql_path);
 			if (!@rename($tmp_path, $zip_path)) {
@@ -198,7 +198,7 @@ class Simple_Backup_for_WP_Database_Backup {
 		$parts[] = '--single-transaction';
 		$parts[] = '--quick';
 		$parts[] = '--hex-blob';
-		$maxpkt = apply_filters('sbwp_dump_max_allowed_packet', Simple_Backup_for_WP_Core::DUMP_MAX_ALLOWED_PACKET);
+		$maxpkt = apply_filters('sbwp_dump_max_allowed_packet', SBWP_Core::DUMP_MAX_ALLOWED_PACKET);
 		if (is_string($maxpkt) && $maxpkt !== '') {
 			$parts[] = '--max-allowed-packet=' . escapeshellarg($maxpkt);
 		}

@@ -19,8 +19,6 @@ require_once plugin_dir_path(__FILE__) . 'includes/class-admin-interface.php';
 require_once plugin_dir_path(__FILE__) . 'includes/class-ajax-handler.php';
 require_once plugin_dir_path(__FILE__) . 'includes/class-simple-backup-core.php';
 
-// 既存のクラス名を維持するためのエイリアス
-class_alias('Simple_Backup_for_WP_Core', 'Simple_Backup_for_WP_DB_Only');
 
 // プラグイン初期化
-Simple_Backup_for_WP_Core::init();
+SBWP_Core::init();

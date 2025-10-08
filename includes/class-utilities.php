@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-class Simple_Backup_for_WP_Utilities {
+class SBWP_Utilities {
 	
 	/**
 	 * ファイルが除外対象かチェック（堅牢化版）
@@ -34,7 +34,7 @@ class Simple_Backup_for_WP_Utilities {
 		}
 		
 		// バックアップディレクトリ除外（自己再帰防止強化）
-		$opts = Simple_Backup_for_WP_Core::get_options();
+		$opts = SBWP_Core::get_options();
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		$real_backup_dir = realpath($backup_dir);
 		$real_file_path = realpath($file_path);

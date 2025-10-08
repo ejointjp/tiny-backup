@@ -40,21 +40,87 @@ class SBWP_File_Backup {
 		$items = array_values(array_unique($items));
 		$compressed = SBWP_Utilities::optimize_targets_by_parent($items, $base);
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
+		SBWP_Progress_Manager::set_progress('CLI圧縮を試行中', false, null);
 		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
 		if ($cliOk === true) {
-			SBWP_Progress_Manager::set_progress(100, 'ファイル圧縮完了（CLI）', true, null);
+			SBWP_Progress_Manager::set_progress('ファイル圧縮完了（CLI）', true, null);
 			return $zipPath;
 		}
+		SBWP_Progress_Manager::set_progress('CLI圧縮失敗、PHP圧縮に切り替え', false, null);
 		// ファイルをZIPに追加
-		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny){
+		SBWP_Progress_Manager::set_progress('ファイル走査開始', false, null);
+		$file_count = 0;
+		$total_files = self::count_files_in_targets($compressed, $base);
+		SBWP_Progress_Manager::set_progress("ファイル走査完了: {$total_files} ファイル", false, null);
+		
+		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, &$file_count, $total_files){
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
+			$file_count++;
+			if ($file_count % 100 === 0 || $file_count === $total_files) {
+				SBWP_Progress_Manager::set_progress("ファイル圧縮中: {$file_count}/{$total_files}", false, null);
+			}
 		});
 		
 		$zip->close();
 		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
 		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
 		
+		SBWP_Progress_Manager::set_progress('ファイル圧縮完了', true, null);
 		return $zipPath;
+	}
+
+	/**
+	 * ターゲット内のファイル数をカウントする
+	 */
+	private static function count_files_in_targets(array $targets, $baseRoot) {
+		$count = 0;
+		$realBase = realpath($baseRoot);
+		$realBackupDir = realpath(trailingslashit(WP_CONTENT_DIR) . ltrim(SBWP_Core::get_options()['target_dir'], '/'));
+		
+		foreach ($targets as $rel) {
+			$abs = $baseRoot . $rel;
+			$realAbs = realpath($abs);
+			if ($realAbs === false) { continue; }
+			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
+			
+			if (is_file($realAbs)) {
+				if (SBWP_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
+				if (!SBWP_Utilities::can_access_file($realAbs)) { continue; }
+				$count++;
+			} elseif (is_dir($realAbs)) {
+				if (!is_readable($realAbs)) { continue; }
+				$count += self::count_files_in_directory($realAbs, $realBase);
+			}
+		}
+		return $count;
+	}
+
+	/**
+	 * ディレクトリ内のファイル数をカウントする
+	 */
+	private static function count_files_in_directory($dir, $baseRoot) {
+		$count = 0;
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
+			RecursiveIteratorIterator::LEAVES_ONLY
+		);
+		
+		$visited_paths = [];
+		foreach ($iterator as $path => $info) {
+			$realPath = realpath($path);
+			if ($realPath === false || is_dir($realPath)) { continue; }
+			if (SBWP_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
+			
+			// シンボリックリンクの循環参照チェック
+			if (is_link($path)) {
+				if (in_array($realPath, $visited_paths, true)) { continue; }
+				$visited_paths[] = $realPath;
+			}
+			
+			if (!SBWP_Utilities::can_access_file($realPath)) { continue; }
+			$count++;
+		}
+		return $count;
 	}
 
 	/**

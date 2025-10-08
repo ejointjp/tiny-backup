@@ -14,9 +14,8 @@ class SBWP_Progress_Manager {
 	/**
 	 * プログレス状態を設定する
 	 */
-	public static function set_progress($percent, $message, $done = false, $mbps = null) {
+	public static function set_progress($message, $done = false, $mbps = null) {
 		$payload = [
-			'percent' => max(0, min(100, (int) $percent)),
 			'message' => (string) $message,
 			'done' => (bool) $done,
 			'speed' => $mbps === null ? null : (float) $mbps,
@@ -30,7 +29,7 @@ class SBWP_Progress_Manager {
 	public static function get_progress() {
 		$payload = get_transient('sbwp_progress_' . get_current_user_id());
 		if (!is_array($payload)) {
-			$payload = ['percent' => 0, 'message' => '待機中', 'done' => false, 'speed' => null];
+			$payload = ['message' => '待機中', 'done' => false, 'speed' => null];
 		}
 		return $payload;
 	}
@@ -40,5 +39,17 @@ class SBWP_Progress_Manager {
 	 */
 	public static function clear_progress() {
 		delete_transient('sbwp_progress_' . get_current_user_id());
+	}
+
+	/**
+	 * 段階的なプログレス更新（テキストベース）
+	 */
+	public static function update_progress_range($current, $total, $base_message, $message, $mbps = null) {
+		if ($total <= 0) {
+			$final_message = $base_message . ' - ' . $message;
+		} else {
+			$final_message = $base_message . ' - ' . $message . " ({$current}/{$total})";
+		}
+		self::set_progress($final_message, false, $mbps);
 	}
 }

@@ -39,14 +39,17 @@ class SBWP_Database_Backup {
 		$dump_method = '';
 
 		// 1) export SQL via mysqldump if available, fallback to PHP dumper
+		SBWP_Progress_Manager::set_progress('データベースダンプ開始', false, null);
 		$dump_result = self::dump_database_with_mysqldump($sql_path);
 		if (is_wp_error($dump_result)) {
+			SBWP_Progress_Manager::set_progress('mysqldump失敗、PHPダンプに切り替え', false, null);
 			$php_dump = self::dump_database_with_php($sql_path);
 			if (is_wp_error($php_dump)) {
 				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
 			}
 			$dump_method = 'PHPdump';
 		} else {
+			SBWP_Progress_Manager::set_progress('mysqldump完了', false, null);
 			$dump_method = 'mysqldump';
 		}
 
@@ -56,6 +59,7 @@ class SBWP_Database_Backup {
 		$final_path = $sql_path;
 		$compression = 'zip';
 		if ($compression === 'zip') {
+			SBWP_Progress_Manager::set_progress('ZIP圧縮開始', false, null);
 			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
 			if (function_exists('set_time_limit')) { @set_time_limit(0); }
 			if (!class_exists('ZipArchive')) {
@@ -78,6 +82,7 @@ class SBWP_Database_Backup {
 				@unlink($tmp_path);
 				return new WP_Error('sbwp_zip_rename', 'ZIPファイルのリネームに失敗しました');
 			}
+			SBWP_Progress_Manager::set_progress('ZIP圧縮完了', false, null);
 		$final_path = $zip_path;
 		}
 
@@ -109,7 +114,13 @@ class SBWP_Database_Backup {
 			return new WP_Error('sbwp_phpdump_tables', 'テーブルが見つかりませんでした');
 		}
 
+		$total_tables = count($tables);
+		$current_table = 0;
+
 		foreach ($tables as $table) {
+			$current_table++;
+			SBWP_Progress_Manager::set_progress("テーブル処理中: {$table} ({$current_table}/{$total_tables})", false, null);
+			
 			// DROP + CREATE
 			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
 			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
@@ -124,6 +135,10 @@ class SBWP_Database_Backup {
 			$offset = 0;
 			$columns = $wpdb->get_col("SHOW COLUMNS FROM `{$table}`", 0);
 			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
+			
+			// テーブルの行数を取得（プログレス計算用）
+			$total_rows = $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`");
+			$processed_rows = 0;
 			
 			while (true) {
 				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `{$table}` LIMIT %d OFFSET %d", $batch_size, $offset), ARRAY_A);
@@ -149,6 +164,12 @@ class SBWP_Database_Backup {
 				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode(",\n", $values_sql_parts) . ";\n";
 				fwrite($handle, $insert_sql);
 				$offset += $batch_size;
+				$processed_rows += count($rows);
+				
+				// 行数ベースのプログレス更新（テーブル内の進捗）
+				if ($total_rows > 0 && $processed_rows % 1000 === 0) {
+					SBWP_Progress_Manager::set_progress("テーブル処理中: {$table} ({$processed_rows}/{$total_rows} 行)", false, null);
+				}
 			}
 		}
 

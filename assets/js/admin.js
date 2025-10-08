@@ -35,26 +35,6 @@
         }
     }
     
-    // デバッグ情報を更新する関数
-    function updateDebugInfo() {
-        var selectedFolders = Array.from(selected);
-        var selectedFoldersEl = document.getElementById('sbwp-selected-folders');
-        var optionsValueEl = document.getElementById('sbwp-options-value');
-        
-        if (selectedFoldersEl) {
-            selectedFoldersEl.textContent = selectedFolders.length > 0 ? selectedFolders.join(', ') : 'なし';
-        }
-        
-        if (optionsValueEl) {
-            // wp-optionsの値をシミュレート（実際の保存値）
-            var optionsValue = {
-                backup_files: document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_files]"]')?.checked || false,
-                target_dir: document.querySelector('input[name="' + window.sbwpOptionKey + '[target_dir]"]')?.value || '',
-                selected_folders: selectedFolders
-            };
-            optionsValueEl.textContent = JSON.stringify(optionsValue, null, 2);
-        }
-    }
     
     // バックアップボタンの有効/無効を制御する関数
     function updateBackupButton() {
@@ -124,8 +104,6 @@
                 selected.delete(item.rel);
             }
             
-            // デバッグ情報を更新
-            updateDebugInfo();
             // バックアップボタンの状態を更新
             updateBackupButton();
         });
@@ -197,8 +175,6 @@
                                     toggleChildren(false);
                                 }
                                 
-                                // デバッグ情報を更新
-                                updateDebugInfo();
                                 // バックアップボタンの状態を更新
                                 updateBackupButton();
                             });
@@ -210,8 +186,6 @@
         });
         fileTree.appendChild(rootList);
         
-        // 初期デバッグ情報を更新
-        updateDebugInfo();
         // 初期バックアップボタンの状態を更新
         updateBackupButton();
     }
@@ -268,12 +242,10 @@
         
         var btn = form.querySelector('input[type="submit"],button[type="submit"],.button-primary');
         var wrap = document.getElementById('sbwp-progress-wrap');
-        var fill = document.getElementById('sbwp-progress-fill');
-        var percent = document.getElementById('sbwp-progress-percent');
-        var speed = document.getElementById('sbwp-progress-speed');
         var message = document.getElementById('sbwp-progress-message');
+        var spinner = document.getElementById('sbwp-progress-spinner');
         var timer = null;
-        var lastShown = 0;
+        var originalButtonText = btn ? btn.value || btn.textContent : '';
         
         function poll() {
             var url = window.ajaxurl + '?action=sbwp_progress&_=' + Date.now();
@@ -281,22 +253,22 @@
                 .then(function(r) { return r.json(); })
                 .then(function(responseData) {
                     if (!responseData) return;
-                    var progress = (responseData.percent || 0);
                     var done = !!responseData.done;
                     var statusMessage = responseData.message || '';
-                    var transferSpeed = responseData.speed;
-                    if (progress < lastShown) progress = lastShown; // 後退防止
-                    lastShown = progress;
-                    fill.style.width = progress + '%';
-                    percent.textContent = progress + '%';
-                    speed.textContent = (transferSpeed != null) ? (transferSpeed.toFixed(1) + ' MB/s') : '\u00a0';
+                    
                     if (message && statusMessage) {
                         message.textContent = statusMessage;
                     }
+                    
                     if (done) {
                         clearInterval(timer);
                         timer = null;
-                        btn.disabled = false;
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.value = originalButtonText;
+                            btn.textContent = originalButtonText;
+                        }
+                        if (spinner) spinner.style.display = 'none';
                         setTimeout(function() { window.location.reload(); }, 1200);
                     }
                 })
@@ -305,13 +277,15 @@
         
         form.addEventListener('submit', function(ev) {
             ev.preventDefault();
-            if (btn) btn.disabled = true;
+            if (btn) {
+                btn.disabled = true;
+                btn.value = 'バックアップ中...';
+                btn.textContent = 'バックアップ中...';
+            }
             if (wrap) wrap.classList.add('sbwp-visible');
-            lastShown = 0;
-            fill.style.width = '0%';
-            percent.textContent = '0%';
-            speed.textContent = '\u00a0';
+            if (spinner) spinner.style.display = 'inline-block';
             if (message) message.textContent = 'バックアップを開始しています...';
+            
             if (timer) {
                 clearInterval(timer);
                 timer = null;
@@ -330,7 +304,12 @@
                             clearInterval(timer);
                             timer = null;
                         }
-                        btn.disabled = false;
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.value = originalButtonText;
+                            btn.textContent = originalButtonText;
+                        }
+                        if (spinner) spinner.style.display = 'none';
                     }
                 })
                 .catch(function() {
@@ -338,7 +317,12 @@
                         clearInterval(timer);
                         timer = null;
                     }
-                    btn.disabled = false;
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.value = originalButtonText;
+                        btn.textContent = originalButtonText;
+                    }
+                    if (spinner) spinner.style.display = 'none';
                 });
         });
     }
@@ -366,7 +350,6 @@
 
     // グローバルに公開する関数（必要に応じて）
     window.SBWP_Admin = {
-        updateDebugInfo: updateDebugInfo,
         updateBackupButton: updateBackupButton,
         selected: selected
     };

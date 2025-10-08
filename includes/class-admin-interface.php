@@ -107,17 +107,6 @@ class SBWP_Admin_Interface {
 			</div>
 		</div>
 		
-		<!-- デバッグ情報（固定位置） -->
-		<div id="sbwp-debug-info" class="sbwp-debug-info">
-			<h4 class="sbwp-debug-title">🐛 デバッグ情報</h4>
-			<div class="sbwp-debug-section">
-				<strong>選択されたフォルダ:</strong> <span id="sbwp-selected-folders">なし</span>
-			</div>
-			<div>
-				<strong>wp-options値:</strong><br>
-				<pre id="sbwp-options-value" class="sbwp-debug-pre">なし</pre>
-			</div>
-		</div>
 		<script>
 		// JavaScript変数をグローバルに設定
 		window.sbwpFilesNonce = '<?php echo esc_js($sbwp_files_nonce); ?>';
@@ -197,7 +186,7 @@ class SBWP_Admin_Interface {
 			?>
 			<input type="text" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($rel); ?>" class="regular-text code" placeholder="<?php echo esc_attr(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>" />
 		</div>
-		<p class="description">wp-content 配下の相対パスのみ入力してください（例: <?php echo esc_html(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>）。</p>
+		<p class="description">wp-content 配下の相対パスのみ入力してください（例: <?php echo esc_html(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>）</p>
 		<?php
 	}
 
@@ -224,7 +213,7 @@ class SBWP_Admin_Interface {
 			<form id="sbwp-reset-form" class="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="sbwp_reset_settings" />
 				<?php wp_nonce_field('sbwp_reset_settings', 'sbwp_reset_nonce'); ?>
-				<button type="submit" class="button button-secondary" onclick="return confirm('設定を初期状態に戻しますか？\nバックアップファイルは削除されません。');">設定をリセット</button>
+				<button type="submit" class="button button-secondary" onclick="return confirm('設定を初期状態に戻しますか？\nバックアップファイルは削除されません');">設定をリセット</button>
 			</form>
 
 
@@ -238,16 +227,8 @@ class SBWP_Admin_Interface {
 			</form>
 			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">
 				<div id="sbwp-progress-message" class="sbwp-progress-message">
-					準備中...
-				</div>
-				<div class="sbwp-progress-container">
-					<div class="sbwp-progress-bar-container">
-						<div id="sbwp-progress-bar" class="sbwp-progress-bar">
-							<div id="sbwp-progress-fill" class="sbwp-progress-fill"></div>
-						</div>
-						<div id="sbwp-progress-percent" class="sbwp-progress-percent">0%</div>
-					</div>
-					<div id="sbwp-progress-speed" class="sbwp-progress-speed">&nbsp;</div>
+					<div id="sbwp-progress-spinner" class="sbwp-progress-spinner"></div>
+					<span>準備中...</span>
 				</div>
 			</div>
 
@@ -273,7 +254,7 @@ class SBWP_Admin_Interface {
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		
 		if (!is_dir($backup_dir)) {
-			echo '<p>バックアップファイルはありません。</p>';
+			echo '<p>バックアップファイルはありません</p>';
 			return;
 		}
 
@@ -281,7 +262,7 @@ class SBWP_Admin_Interface {
 		$files = glob($backup_dir . '/*.zip');
 		
 		if (empty($files)) {
-			echo '<p>バックアップファイルはありません。</p>';
+			echo '<p>バックアップファイルはありません</p>';
 			return;
 		}
 
@@ -357,18 +338,9 @@ class SBWP_Admin_Interface {
 			delete_transient('sbwp_flash_'.get_current_user_id());
 		}
 
-		if (!empty($_GET['sbwp_error'])): ?>
-			<div class="notice notice-error is-dismissible" id="sbwp-error">
-				<p><?php echo esc_html(wp_unslash($_GET['sbwp_error'])); ?></p>
-				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-error').style.display='none';">
-					<span class="screen-reader-text">この通知を非表示にする</span>
-				</button>
-			</div>
-		<?php endif; ?>
-
-		<?php if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
+		if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
 			<div class="notice notice-success is-dismissible" id="sbwp-settings-saved">
-				<p>設定を保存しました。</p>
+				<p>設定を保存しました</p>
 				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-settings-saved').style.display='none';">
 					<span class="screen-reader-text">この通知を非表示にする</span>
 				</button>

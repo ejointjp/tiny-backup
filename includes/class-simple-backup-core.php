@@ -46,7 +46,6 @@ class SBWP_Core {
 		add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_admin_assets']);
 		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
 		add_action('admin_post_sbwp_download_backup', [__CLASS__, 'handle_download_backup']);
-		add_action('admin_post_sbwp_delete_backup', [__CLASS__, 'handle_delete_backup']);
 		add_action('admin_post_sbwp_delete_selected_backups', [__CLASS__, 'handle_delete_selected_backups']);
 		add_action('admin_post_sbwp_reset_settings', [__CLASS__, 'handle_reset_settings']);
 		add_action('admin_notices', [__CLASS__, 'show_admin_notices']);
@@ -189,15 +188,6 @@ class SBWP_Core {
 	 */
 	public static function handle_download_backup() {
 		SBWP_Ajax_Handler::handle_download_backup();
-	}
-
-	/**
-	 * バックアップファイルの削除を処理する
-	 *
-	 * @return void
-	 */
-	public static function handle_delete_backup() {
-		SBWP_Ajax_Handler::handle_delete_backup();
 	}
 
 	/**

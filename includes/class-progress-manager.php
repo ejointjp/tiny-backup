@@ -29,7 +29,7 @@ class SBWP_Progress_Manager {
 	public static function get_progress() {
 		$payload = get_transient('sbwp_progress_' . get_current_user_id());
 		if (!is_array($payload)) {
-			$payload = ['message' => '待機中', 'done' => false, 'speed' => null];
+			$payload = ['message' => __('Idle', 'simple-backup-for-wp'), 'done' => false, 'speed' => null];
 		}
 		return $payload;
 	}

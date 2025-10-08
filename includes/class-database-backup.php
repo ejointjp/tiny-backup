@@ -36,10 +36,10 @@ class SBWP_Database_Backup {
 		$dump_method = '';
 
 		// 1) export SQL via mysqldump if available, fallback to PHP dumper
-		SBWP_Progress_Manager::set_progress('データベースダンプ開始', false, null);
+		SBWP_Progress_Manager::set_progress(__('Starting database dump', 'simple-backup-for-wp'), false, null);
 		$dump_result = self::dump_database_with_mysqldump($sql_path);
 		if (is_wp_error($dump_result)) {
-			SBWP_Progress_Manager::set_progress('mysqldump失敗、PHPダンプに切り替え', false, null);
+			SBWP_Progress_Manager::set_progress(__('mysqldump failed, switching to PHP dump', 'simple-backup-for-wp'), false, null);
 			$php_dump = self::dump_database_with_php($sql_path);
 			if (is_wp_error($php_dump)) {
 				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
@@ -61,7 +61,7 @@ class SBWP_Database_Backup {
 			if (function_exists('set_time_limit')) { @set_time_limit(0); }
 			if (!class_exists('ZipArchive')) {
 				@unlink($sql_path);
-				return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
+				return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'simple-backup-for-wp'));
 			}
 			$zip_path = $base_path . $base_filename . '.zip';
 			$tmp_path = $zip_path . '.part';
@@ -69,7 +69,7 @@ class SBWP_Database_Backup {
 			$zip = new ZipArchive();
 			if ($zip->open($tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
 				@unlink($sql_path);
-				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
+				return new WP_Error('sbwp_zip_open', __('Failed to create ZIP file', 'simple-backup-for-wp'));
 			}
 			$zip->addFile($sql_path, basename($sql_path));
 			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, SBWP_Core::get_zip_level());
@@ -77,9 +77,9 @@ class SBWP_Database_Backup {
 			@unlink($sql_path);
 			if (!@rename($tmp_path, $zip_path)) {
 				@unlink($tmp_path);
-				return new WP_Error('sbwp_zip_rename', 'ZIPファイルのリネームに失敗しました');
+				return new WP_Error('sbwp_zip_rename', __('Failed to finalize ZIP file', 'simple-backup-for-wp'));
 			}
-			SBWP_Progress_Manager::set_progress('ZIP圧縮完了', false, null);
+			SBWP_Progress_Manager::set_progress(__('ZIP compression completed', 'simple-backup-for-wp'), false, null);
 		$final_path = $zip_path;
 		}
 

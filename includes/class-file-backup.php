@@ -25,7 +25,7 @@ class SBWP_File_Backup {
 		if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
 		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 		if (!class_exists('ZipArchive')) {
-			return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
+			return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'simple-backup-for-wp'));
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
 		$zipTmpl = SBWP_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
@@ -40,32 +40,32 @@ class SBWP_File_Backup {
 		$items = array_values(array_unique($items));
 		$compressed = SBWP_Utilities::optimize_targets_by_parent($items, $base);
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
-		SBWP_Progress_Manager::set_progress('CLI圧縮を試行中', false, null);
+		SBWP_Progress_Manager::set_progress(__('Trying CLI compression', 'simple-backup-for-wp'), false, null);
 		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
 		if ($cliOk === true) {
-			SBWP_Progress_Manager::set_progress('ファイル圧縮完了（CLI）', true, null);
+			SBWP_Progress_Manager::set_progress(__('Files compression completed (CLI)', 'simple-backup-for-wp'), true, null);
 			return $zipPath;
 		}
-		SBWP_Progress_Manager::set_progress('CLI圧縮失敗、PHP圧縮に切り替え', false, null);
+		SBWP_Progress_Manager::set_progress(__('CLI compression failed, falling back to PHP', 'simple-backup-for-wp'), false, null);
 		// ファイルをZIPに追加
-		SBWP_Progress_Manager::set_progress('ファイル走査開始', false, null);
+		SBWP_Progress_Manager::set_progress(__('Starting file scan', 'simple-backup-for-wp'), false, null);
 		$file_count = 0;
 		$total_files = self::count_files_in_targets($compressed, $base);
-		SBWP_Progress_Manager::set_progress("ファイル走査完了: {$total_files} ファイル", false, null);
+		SBWP_Progress_Manager::set_progress(sprintf(__('File scan completed: %d files', 'simple-backup-for-wp'), $total_files), false, null);
 		
 		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, &$file_count, $total_files){
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
 			$file_count++;
 			if ($file_count % 100 === 0 || $file_count === $total_files) {
-				SBWP_Progress_Manager::set_progress("ファイル圧縮中: {$file_count}/{$total_files}", false, null);
+				SBWP_Progress_Manager::set_progress(sprintf(__('Compressing files: %1$d/%2$d', 'simple-backup-for-wp'), $file_count, $total_files), false, null);
 			}
 		});
 		
 		$zip->close();
-		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
-		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
+		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', __('No files to add', 'simple-backup-for-wp')); }
+		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', __('Failed to finalize ZIP file', 'simple-backup-for-wp')); }
 		
-		SBWP_Progress_Manager::set_progress('ファイル圧縮完了', true, null);
+		SBWP_Progress_Manager::set_progress(__('Files compression completed', 'simple-backup-for-wp'), true, null);
 		return $zipPath;
 	}
 

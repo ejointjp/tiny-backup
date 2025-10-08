@@ -152,7 +152,7 @@ class SBWP_Utilities {
 			wp_mkdir_p($dir);
 		}
 		if (!is_dir($dir) || !is_writable($dir)) {
-			return new WP_Error('sbwp_dir', '保存先ディレクトリに書き込みできません: ' . $dir);
+			return new WP_Error('sbwp_dir', sprintf(__('Cannot write to backup directory: %s', 'simple-backup-for-wp'), $dir));
 		}
 		return true;
 	}

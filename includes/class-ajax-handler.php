@@ -22,7 +22,7 @@ class SBWP_Ajax_Handler {
 		if (!wp_verify_nonce($nonce, 'sbwp_start_backup')) {
 			wp_send_json_error(['message' => 'bad_nonce'], 403);
 		}
-		SBWP_Progress_Manager::set_progress('バックアップ開始', false, null);
+		SBWP_Progress_Manager::set_progress(__('Backup started', 'simple-backup-for-wp'), false, null);
 		// 設定に応じてDB/ファイルのバックアップを実行
 		$opts = SBWP_Core::get_options();
 		$last_result_path = '';
@@ -36,25 +36,25 @@ class SBWP_Ajax_Handler {
 		if (!empty($opts['backup_db'])) $total_steps++;
 		if (!empty($opts['backup_files'])) $total_steps++;
 		
-		SBWP_Progress_Manager::set_progress("バックアップ設定確認: DB={$opts['backup_db']}, ファイル={$opts['backup_files']}", false, null);
+		SBWP_Progress_Manager::set_progress(sprintf(__('Checking backup settings: DB=%1$s, Files=%2$s', 'simple-backup-for-wp'), $opts['backup_db'], $opts['backup_files']), false, null);
 		
 		if (!empty($opts['backup_db'])) {
 			$current_step++;
-			SBWP_Progress_Manager::set_progress('データベースバックアップ開始', false, null);
+			SBWP_Progress_Manager::set_progress(__('Starting database backup', 'simple-backup-for-wp'), false, null);
 			$res = SBWP_Database_Backup::perform_backup();
 			if (is_wp_error($res)) { 
 				$error = $res; 
-				SBWP_Progress_Manager::set_progress('データベースバックアップエラー: ' . $res->get_error_message(), false, null);
+				SBWP_Progress_Manager::set_progress(sprintf(__('Database backup error: %s', 'simple-backup-for-wp'), $res->get_error_message()), false, null);
 			} else { 
 				$db_result_path = $res;
 				$last_result_path = $res;
-				SBWP_Progress_Manager::set_progress('データベースバックアップ完了', false, null);
+				SBWP_Progress_Manager::set_progress(__('Database backup completed', 'simple-backup-for-wp'), false, null);
 			}
 		}
 		
 		if (!empty($opts['backup_files'])) {
 			$current_step++;
-			SBWP_Progress_Manager::set_progress('ファイルバックアップ開始', false, null);
+			SBWP_Progress_Manager::set_progress(__('Starting files backup', 'simple-backup-for-wp'), false, null);
 			
 			// ユーザーが選択した項目があればそれを優先、なければ自動スキャン
 			$selected = isset($_POST['sbwp_selected_items']) ? (array) $_POST['sbwp_selected_items'] : [];
@@ -64,26 +64,26 @@ class SBWP_Ajax_Handler {
 				$selected = array_values(array_filter(array_map(function($p){ return ltrim((string)$p, '/'); }, $opts['selected_items'])));
 			}
 			
-			SBWP_Progress_Manager::set_progress('ファイル選択確認: ' . count($selected) . ' 項目', false, null);
+			SBWP_Progress_Manager::set_progress(sprintf(__('Selected files check: %d items', 'simple-backup-for-wp'), count($selected)), false, null);
 			
 			if (empty($selected)) {
-				$fres = new WP_Error('sbwp_files_none', 'ファイルバックアップ対象が選択されていません');
+				$fres = new WP_Error('sbwp_files_none', __('No file targets selected for backup', 'simple-backup-for-wp'));
 			} else {
 				$fres = SBWP_File_Backup::perform_files_backup_selected($selected);
 			}
 			if (is_wp_error($fres)) { 
 				$error = $error ?: $fres; 
-				SBWP_Progress_Manager::set_progress('ファイルバックアップエラー: ' . $fres->get_error_message(), false, null);
+				SBWP_Progress_Manager::set_progress(sprintf(__('Files backup error: %s', 'simple-backup-for-wp'), $fres->get_error_message()), false, null);
 			} else { 
 				$files_result_path = $fres;
 				$last_result_path = $fres;
-				SBWP_Progress_Manager::set_progress('ファイルバックアップ完了', false, null);
+				SBWP_Progress_Manager::set_progress(__('Files backup completed', 'simple-backup-for-wp'), false, null);
 			}
 		}
 		$result = $error ? $error : ($last_result_path ?: '');
 		if (is_wp_error($result)) {
-			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'error', 'text' => 'バックアップ失敗: ' . $result->get_error_message()], 60);
-			SBWP_Progress_Manager::set_progress('エラー: ' . $result->get_error_message(), true, null);
+			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'error', 'text' => sprintf(__('Backup failed: %s', 'simple-backup-for-wp'), $result->get_error_message())], 60);
+			SBWP_Progress_Manager::set_progress(sprintf(__('Error: %s', 'simple-backup-for-wp'), $result->get_error_message()), true, null);
 			wp_send_json_error(['message' => $result->get_error_message()]);
 		}
 		
@@ -99,8 +99,8 @@ class SBWP_Ajax_Handler {
 		$dump_method = get_transient('sbwp_last_dump_method');
 		$method_text = $dump_method ? " ({$dump_method})" : '';
 		$files_text = implode(', ', $backup_files);
-		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'バックアップ完了 ' . $files_text . $method_text], 60);
-		SBWP_Progress_Manager::set_progress('完了', true, null);
+		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => sprintf(__('Backup completed %s%s', 'simple-backup-for-wp'), $files_text, $method_text)], 60);
+		SBWP_Progress_Manager::set_progress(__('Completed', 'simple-backup-for-wp'), true, null);
 		wp_send_json_success(['path' => $result]);
 	}
 
@@ -174,14 +174,14 @@ class SBWP_Ajax_Handler {
 	 */
 	public static function handle_reset_settings() {
 		if (!current_user_can('manage_options')) {
-			wp_die(__('権限がありません'));
+			wp_die(__('You do not have permission.', 'simple-backup-for-wp'));
 		}
 		if (!wp_verify_nonce($_POST['sbwp_reset_nonce'] ?? '', 'sbwp_reset_settings')) {
-			wp_die(__('セキュリティチェックに失敗しました'));
+			wp_die(__('Security check failed.', 'simple-backup-for-wp'));
 		}
 		$defaults = SBWP_Core::defaults();
 		update_option(SBWP_Core::OPTION_KEY, $defaults);
-		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => '設定をリセットしました'], 3);
+		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => __('Settings have been reset', 'simple-backup-for-wp')], 3);
 		$redirect = add_query_arg(['page' => 'sbwp'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);
 		exit;
@@ -194,22 +194,22 @@ class SBWP_Ajax_Handler {
 	 */
 	public static function handle_download_backup() {
 		if (!current_user_can('manage_options')) {
-			wp_die(__('権限がありません'));
+			wp_die(__('You do not have permission.', 'simple-backup-for-wp'));
 		}
 
 		$filename = $_GET['file'] ?? '';
 		if (empty($filename)) {
-			wp_die(__('ファイル名が指定されていません'));
+			wp_die(__('No file name specified.', 'simple-backup-for-wp'));
 		}
 	
 		// ファイル名の検証
 		if (!SBWP_Utilities::validate_backup_filename($filename)) {
-			wp_die(__('無効なファイル名です'));
+			wp_die(__('Invalid file name.', 'simple-backup-for-wp'));
 		}
 
 		// nonce検証
 		if (!wp_verify_nonce($_GET['sbwp_download_nonce'] ?? '', 'sbwp_download_backup')) {
-			wp_die(__('セキュリティチェックに失敗しました'));
+			wp_die(__('Security check failed.', 'simple-backup-for-wp'));
 		}
 
 		$opts = wp_parse_args(get_option(SBWP_Core::OPTION_KEY, []), SBWP_Core::defaults());
@@ -217,14 +217,14 @@ class SBWP_Ajax_Handler {
 
 		// ファイルの存在確認
 		if (!file_exists($file_path)) {
-			wp_die(__('ファイルが見つかりません'));
+			wp_die(__('File not found.', 'simple-backup-for-wp'));
 		}
 
 		// ファイルがバックアップディレクトリ内にあることを確認（ディレクトリトラバーサル攻撃対策）
 		$real_file_path = realpath($file_path);
 		$real_backup_dir = realpath(trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/'));
 		if (strpos($real_file_path, $real_backup_dir) !== 0) {
-			wp_die(__('不正なファイルパスです'));
+			wp_die(__('Invalid file path.', 'simple-backup-for-wp'));
 		}
 
 		// ファイルのダウンロード
@@ -266,7 +266,7 @@ class SBWP_Ajax_Handler {
 			}
 		}
 		// 一時的なメッセージを設定
-		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => 'ファイルを削除しました'], 3);
+		set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => __('Selected files have been deleted', 'simple-backup-for-wp')], 3);
 		
 		$redirect = add_query_arg(['page' => 'sbwp'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);

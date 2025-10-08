@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Simple Backup for WP (DB Only - Minimal)
-Description: シンプルなデータベースバックアップ（SQL）プラグイン。ファイル名テンプレート、圧縮形式、保存先を設定可能。
+Description: Simple database backup (SQL) plugin. Configure filename templates, compression, and destination.
 Version: 0.1.0
 Author: Your Name
 */
@@ -9,6 +9,15 @@ Author: Your Name
 if (!defined('ABSPATH')) {
 	exit;
 }
+
+// テキストドメイン読み込み
+add_action('plugins_loaded', function () {
+	load_plugin_textdomain(
+		'simple-backup-for-wp',
+		false,
+		dirname(plugin_basename(__FILE__)) . '/languages'
+	);
+});
 
 // クラスファイルを読み込み
 require_once plugin_dir_path(__FILE__) . 'includes/class-utilities.php';

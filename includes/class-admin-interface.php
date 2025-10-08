@@ -56,14 +56,14 @@ class SBWP_Admin_Interface {
 	 */
 	public static function register_settings() {
 		register_setting('sbwp_settings_group', SBWP_Core::OPTION_KEY, [__CLASS__, 'sanitize_settings']);
-		// 単一セクション（見出しなし）
-		add_settings_section('sbwp_section_settings', '設定', '__return_false', 'sbwp');
+        // 単一セクション（見出しなし）
+        add_settings_section('sbwp_section_settings', __('Settings', 'simple-backup-for-wp'), '__return_false', 'sbwp');
 
-		// 最上部: 横並びチェックボックス（DB/ファイル）
-		add_settings_field('backup_toggles', 'バックアップ対象', [__CLASS__, 'field_backup_toggles'], 'sbwp', 'sbwp_section_settings');
+        // 最上部: 横並びチェックボックス（DB/ファイル）
+        add_settings_field('backup_toggles', __('Backup targets', 'simple-backup-for-wp'), [__CLASS__, 'field_backup_toggles'], 'sbwp', 'sbwp_section_settings');
 
-		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
-		add_settings_field('files_selection', 'バックアップファイルの選択<br>（wp-content配下のみ対象）', [__CLASS__, 'field_files_selection'], 'sbwp', 'sbwp_section_settings');
+        // ファイル設定: ファイル名テンプレート（固定のため表示なし）
+        add_settings_field('files_selection', __('Select backup items<br>(only under wp-content)', 'simple-backup-for-wp'), [__CLASS__, 'field_files_selection'], 'sbwp', 'sbwp_section_settings');
 
 		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
 	}
@@ -77,12 +77,12 @@ class SBWP_Admin_Interface {
 		$ckFs = !empty($opts['backup_files']);
 		?>
 		<div class="sbwp-backup-toggles">
-			<label>
-				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> データベースをバックアップ
-			</label>
-			<label>
-				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> ファイルをバックアップ
-			</label>
+            <label>
+                <input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> <?php echo esc_html(__('Backup database', 'simple-backup-for-wp')); ?>
+            </label>
+            <label>
+                <input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> <?php echo esc_html(__('Backup files', 'simple-backup-for-wp')); ?>
+            </label>
 		</div>
 		<?php
 	}
@@ -139,6 +139,13 @@ class SBWP_Admin_Interface {
 			$preset = isset($opts['selected_items']) && is_array($opts['selected_items']) ? array_values(array_map('strval', $opts['selected_items'])) : [];
 			echo wp_json_encode($preset);
 		?>;
+		window.sbwpI18n = {
+			pollingDoneCheck: <?php echo wp_json_encode(__('✓ ', 'simple-backup-for-wp')); ?>,
+			networkError: <?php echo wp_json_encode(__('Network error occurred', 'simple-backup-for-wp')); ?>,
+			backupFailed: <?php echo wp_json_encode(__('Backup failed', 'simple-backup-for-wp')); ?>,
+			backingUp: <?php echo wp_json_encode(__('Backing up...', 'simple-backup-for-wp')); ?>,
+			startingBackup: <?php echo wp_json_encode(__('Starting backup...', 'simple-backup-for-wp')); ?>
+		};
 		</script>
 		<?php
 	}
@@ -159,7 +166,7 @@ class SBWP_Admin_Interface {
 			?>
 			<input type="text" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[target_dir]" value="<?php echo esc_attr($rel); ?>" class="regular-text code" placeholder="<?php echo esc_attr(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>" />
 		</div>
-		<p class="description">wp-content 配下の相対パスのみ入力してください（例: <?php echo esc_html(SBWP_Core::DEFAULT_DIR_SUFFIX); ?>）</p>
+        <p class="description"><?php echo esc_html(__('Enter a relative path under wp-content (e.g. ', 'simple-backup-for-wp') . SBWP_Core::DEFAULT_DIR_SUFFIX . ')'); ?></p>
 		<?php
 	}
 
@@ -175,36 +182,36 @@ class SBWP_Admin_Interface {
 
 		?>
 		<div class="wrap sbwp-wrap">
-			<h1>Simple Backup for WP</h1>
+            <h1><?php echo esc_html(__('Simple Backup for WP', 'simple-backup-for-wp')); ?></h1>
 
 			<form id="sbwp-settings-form" class="sbwp-settings-form" method="post" action="options.php">
 				<?php settings_fields('sbwp_settings_group'); ?>
 				<?php do_settings_sections('sbwp'); ?>
 				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
-		<?php submit_button('設定を保存'); ?>
+        <?php submit_button(__('Save Settings', 'simple-backup-for-wp')); ?>
 			</form>
 			<form id="sbwp-reset-form" class="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="sbwp_reset_settings" />
 				<?php wp_nonce_field('sbwp_reset_settings', 'sbwp_reset_nonce'); ?>
-				<button type="submit" class="button button-secondary" onclick="return confirm('設定を初期状態に戻しますか？\nバックアップファイルは削除されません');">設定をリセット</button>
+                <button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js(__('Reset settings to defaults?\nBackup files will not be deleted', 'simple-backup-for-wp')); ?>');"><?php echo esc_html(__('Reset settings', 'simple-backup-for-wp')); ?></button>
 			</form>
 
 
 			<hr class="sbwp-divider" />
 			
-			<h2>バックアップ</h2>
+            <h2><?php echo esc_html(__('Backup', 'simple-backup-for-wp')); ?></h2>
 			<p>
-				<button type="button" class="button button-primary" id="sbwp-backup-button">今すぐバックアップ</button>
+                <button type="button" class="button button-primary" id="sbwp-backup-button"><?php echo esc_html(__('Run backup now', 'simple-backup-for-wp')); ?></button>
 			</p>
 			<?php
 				$opts = wp_parse_args(get_option(SBWP_Core::OPTION_KEY, []), SBWP_Core::defaults());
 				$save_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 			?>
-			<p class="description">バックアップファイルの保存先: <code><?php echo esc_html($save_dir); ?></code></p>
+            <p class="description"><?php echo esc_html(__('Backup destination: ', 'simple-backup-for-wp')); ?><code><?php echo esc_html($save_dir); ?></code></p>
 			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">
 				<div id="sbwp-progress-message" class="sbwp-progress-message">
 					<div id="sbwp-progress-spinner" class="sbwp-progress-spinner"></div>
-					<span>準備中...</span>
+                    <span><?php echo esc_html(__('Preparing...', 'simple-backup-for-wp')); ?></span>
 				</div>
 			</div>
 
@@ -212,7 +219,7 @@ class SBWP_Admin_Interface {
 
 			<!-- バックアップファイル一覧 -->
 			<div class="sbwp-backup-list">
-				<h3>バックアップファイル一覧</h3>
+                <h3><?php echo esc_html(__('Backup files', 'simple-backup-for-wp')); ?></h3>
 				<?php self::render_backup_list(); ?>
 			</div>
 
@@ -230,7 +237,7 @@ class SBWP_Admin_Interface {
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		
 		if (!is_dir($backup_dir)) {
-			echo '<p>バックアップファイルはありません</p>';
+			echo '<p>' . esc_html(__('No backup files found', 'simple-backup-for-wp')) . '</p>';
 			return;
 		}
 
@@ -238,7 +245,7 @@ class SBWP_Admin_Interface {
 		$files = glob($backup_dir . '/*.zip');
 		
 		if (empty($files)) {
-			echo '<p>バックアップファイルはありません</p>';
+			echo '<p>' . esc_html(__('No backup files found', 'simple-backup-for-wp')) . '</p>';
 			return;
 		}
 
@@ -254,16 +261,16 @@ class SBWP_Admin_Interface {
 			return $time_b - $time_a;
 		});
 
-		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'選択したファイルを削除します。よろしいですか？\');" class="sbwp-backup-actions">';
+		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'' . esc_js(__('Delete the selected files. Are you sure?', 'simple-backup-for-wp')) . '\');" class="sbwp-backup-actions">';
 		echo '<input type="hidden" name="action" value="sbwp_delete_selected_backups" />';
 		echo wp_nonce_field('sbwp_delete_selected_backups', 'sbwp_delete_selected_nonce', true, false);
 		echo '<table class="wp-list-table widefat striped sbwp-backup-table">';
 		echo '<thead><tr>';
 		echo '<th><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.sbwp-select-file\').forEach(function(el){el.checked=c;});" /></th>';
-		echo '<th>ファイル名</th>';
-		echo '<th>更新日時</th>';
-		echo '<th>サイズ</th>';
-		echo '<th>ダウンロード</th>';
+		echo '<th>' . esc_html(__('File name', 'simple-backup-for-wp')) . '</th>';
+		echo '<th>' . esc_html(__('Modified', 'simple-backup-for-wp')) . '</th>';
+		echo '<th>' . esc_html(__('Size', 'simple-backup-for-wp')) . '</th>';
+		echo '<th>' . esc_html(__('Download', 'simple-backup-for-wp')) . '</th>';
 		echo '</tr></thead>';
 		echo '<tbody>';
 
@@ -281,13 +288,13 @@ class SBWP_Admin_Interface {
 			echo '<td><code>' . esc_html($filename) . '</code></td>';
 			echo '<td>' . esc_html($filetime) . '</td>';
 			echo '<td>' . esc_html($filesize) . '</td>';
-			echo '<td><a href="' . esc_url($download_url) . '" class="button button-small">ダウンロード</a></td>';
+			echo '<td><a href="' . esc_url($download_url) . '" class="button button-small">' . esc_html(__('Download', 'simple-backup-for-wp')) . '</a></td>';
 			echo '</tr>';
 		}
 
 		echo '</tbody></table>';
 		echo '<div class="sbwp-backup-actions-buttons">';
-		echo '<button type="submit" class="button button-secondary">選択したファイルを削除</button>';
+		echo '<button type="submit" class="button button-secondary">' . esc_html(__('Delete selected files', 'simple-backup-for-wp')) . '</button>';
 		echo '</div>';
 		echo '</form>';
 	}

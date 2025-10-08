@@ -271,8 +271,8 @@
                 .catch(function() { /* ignore */ });
         }
         
-        btn.addEventListener('click', function(ev) {
-            ev.preventDefault();
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
             if (btn) {
                 btn.disabled = true;
                 btn.value = 'バックアップ中...';

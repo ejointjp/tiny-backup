@@ -73,15 +73,15 @@ class SBWP_Admin_Interface {
 	 */
 	public static function field_backup_toggles() {
 		$opts = SBWP_Core::get_options();
-		$ckDb = !empty($opts['backup_db']);
-		$ckFs = !empty($opts['backup_files']);
+		$isDatabaseBackupEnabled = !empty($opts['backup_db']);
+		$isFilesBackupEnabled = !empty($opts['backup_files']);
 		?>
 		<div class="sbwp-backup-toggles">
             <label>
-                <input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> <?php echo esc_html(__('Backup database', 'simple-backup-for-wp')); ?>
+				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($isDatabaseBackupEnabled, true); ?> /> <?php echo esc_html(__('Backup database', 'simple-backup-for-wp')); ?>
             </label>
 			<label>
-				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> <?php echo esc_html(_x('Backup files', 'checkbox label', 'simple-backup-for-wp')); ?>
+				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($isFilesBackupEnabled, true); ?> /> <?php echo esc_html(_x('Backup files', 'checkbox label', 'simple-backup-for-wp')); ?>
 			</label>
 		</div>
 		<?php

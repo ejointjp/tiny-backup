@@ -26,6 +26,7 @@ class SBWP_Admin_Interface {
 		);
 	}
 
+
 	/**
 	 * 設定フィールドを登録する
 	 *
@@ -54,11 +55,11 @@ class SBWP_Admin_Interface {
 		$ckDb = !empty($opts['backup_db']);
 		$ckFs = !empty($opts['backup_files']);
 		?>
-		<div style="display:flex; gap:18px; align-items:center;">
-			<label style="display:flex; align-items:center; gap:6px;">
+		<div class="sbwp-backup-toggles">
+			<label>
 				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> データベースをバックアップ
 			</label>
-			<label style="display:flex; align-items:center; gap:6px;">
+			<label>
 				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> ファイルをバックアップ
 			</label>
 		</div>
@@ -100,10 +101,9 @@ class SBWP_Admin_Interface {
 		$sbwp_files_nonce = wp_create_nonce('sbwp_files_ops');
 		?>
 		<div id="sbwp-files-ui" class="sbwp-file-related">
-			<div style="max-height:360px; overflow:auto; border:1px solid #ccd0d4; border-radius:4px; padding:8px; background:#fff;">
-				<ul id="sbwp-files-tree" style="list-style:none; margin:0; padding:0;"></ul>
+			<div class="sbwp-files-ui">
+				<ul id="sbwp-files-tree" class="sbwp-files-tree"></ul>
 			</div>
-
 		</div>
 		<script>
 		(function(){
@@ -120,11 +120,11 @@ class SBWP_Admin_Interface {
 						// 親のtr要素を取得
 						var row = element.closest('tr');
 						if (row) {
-							if (backupFilesCheckbox.checked) {
-								row.style.display = '';
-							} else {
-								row.style.display = 'none';
-							}
+						if (backupFilesCheckbox.checked) {
+							row.classList.remove('sbwp-hidden');
+						} else {
+							row.classList.add('sbwp-hidden');
+						}
 						}
 					});
 				}
@@ -174,7 +174,6 @@ class SBWP_Admin_Interface {
 
 			function makeItemLi(item){
 				var li = document.createElement('li');
-				li.style.margin = '2px 0';
 				var cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.rel = item.rel;
 				cb.checked = selected.has(item.rel);
 				cb.addEventListener('change', function(){
@@ -209,7 +208,7 @@ class SBWP_Admin_Interface {
 					}
 				}
 				});
-				var label = document.createElement('label'); label.style.marginLeft='6px'; label.style.cursor='pointer';
+				var label = document.createElement('label');
 				label.textContent = item.name + (item.type==='dir'?'/' :'');
 				li.appendChild(cb);
 				li.appendChild(label);
@@ -219,7 +218,7 @@ class SBWP_Admin_Interface {
 			function renderTwoLevel(rootItems){
 				treeEl.innerHTML = '';
 				var ulRoot = document.createElement('ul');
-				ulRoot.style.listStyle='none'; ulRoot.style.margin='0'; ulRoot.style.padding='0';
+				ulRoot.className = 'sbwp-files-tree';
 				rootItems.forEach(function(it){
 					var li = makeItemLi(it);
 					if (it.type === 'dir') {
@@ -228,7 +227,7 @@ class SBWP_Admin_Interface {
 							var children = (j.data.items || []).filter(function(c){ return c.type === 'dir'; });
 							if (children.length) {
 								var ulChild = document.createElement('ul');
-								ulChild.style.listStyle='none'; ulChild.style.margin='2px 0 0 14px'; ulChild.style.padding='2px 0 0 10px';
+								ulChild.className = 'sbwp-files-tree sbwp-files-tree-child';
 								children.forEach(function(ch){ ulChild.appendChild(makeItemLi(ch)); });
 								li.appendChild(ulChild);
 								// 親が既に選択されている場合は子にも反映
@@ -338,8 +337,8 @@ class SBWP_Admin_Interface {
 	public static function field_target_dir() {
 		$opts = SBWP_Core::get_options();
 		?>
-		<div style="display:flex;align-items:center;gap:6px;max-width:100%;">
-			<code style="white-space:nowrap;"><?php echo esc_html(trailingslashit(WP_CONTENT_DIR)); ?></code>
+		<div class="sbwp-target-dir">
+			<code><?php echo esc_html(trailingslashit(WP_CONTENT_DIR)); ?></code>
 			<?php
 				// 保存されている値は既に相対パスなので、そのまま使用
 				$rel = !empty($opts['target_dir']) ? ltrim($opts['target_dir'], '/') : SBWP_Core::DEFAULT_DIR_SUFFIX;
@@ -364,13 +363,13 @@ class SBWP_Admin_Interface {
 		<div class="wrap">
 			<h1>Simple Backup for WP</h1>
 
-			<form id="sbwp-settings-form" method="post" action="options.php" style="margin-top:1em;">
+			<form id="sbwp-settings-form" class="sbwp-settings-form" method="post" action="options.php">
 				<?php settings_fields('sbwp_settings_group'); ?>
 				<?php do_settings_sections('sbwp'); ?>
 				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
 		<?php submit_button('設定を保存'); ?>
 			</form>
-			<form id="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;">
+			<form id="sbwp-reset-form" class="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="sbwp_reset_settings" />
 				<?php wp_nonce_field('sbwp_reset_settings', 'sbwp_reset_nonce'); ?>
 				<button type="submit" class="button button-secondary" onclick="return confirm('設定を初期状態に戻しますか？\nバックアップファイルは削除されません。');">設定をリセット</button>
@@ -387,27 +386,27 @@ class SBWP_Admin_Interface {
 			})();
 			</script>
 
-			<hr style="margin-block: 2rem;" />
+			<hr class="sbwp-divider" />
 			
 			<h2>バックアップ</h2>
-			<form id="sbwp-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:1em;">
+			<form id="sbwp-form" class="sbwp-backup-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
 				<?php wp_nonce_field(SBWP_Core::NONCE_ACTION, SBWP_Core::NONCE_NAME); ?>
 				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
 			</form>
 			<?php $sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup'); ?>
-			<div id="sbwp-progress-wrap" style="margin-top:12px;display:none;">
-				<div id="sbwp-progress-message" style="margin-bottom:8px;padding:8px 12px;background:#f0f6fc;border:1px solid #c3d9ff;border-radius:4px;color:#1e3a8a;font-size:13px;min-height:20px;">
+			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">
+				<div id="sbwp-progress-message" class="sbwp-progress-message">
 					準備中...
 				</div>
-				<div style="display:flex;align-items:center;gap:8px;">
-					<div style="flex:1;min-width:240px;display:flex;align-items:center;gap:8px;">
-						<div id="sbwp-progress-bar" style="position:relative;height:12px;background:#e5e5ea;border-radius:6px;overflow:hidden;flex:1;">
-							<div id="sbwp-progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg, #007cba, #005a87);transition:width .3s ease;"></div>
+				<div class="sbwp-progress-container">
+					<div class="sbwp-progress-bar-container">
+						<div id="sbwp-progress-bar" class="sbwp-progress-bar">
+							<div id="sbwp-progress-fill" class="sbwp-progress-fill"></div>
 						</div>
-						<div id="sbwp-progress-percent" style="min-width:56px;text-align:right;color:#333;font-size:12px;font-weight:bold;">0%</div>
+						<div id="sbwp-progress-percent" class="sbwp-progress-percent">0%</div>
 					</div>
-					<div id="sbwp-progress-speed" style="min-width:90px;text-align:left;color:#666;font-size:12px;">&nbsp;</div>
+					<div id="sbwp-progress-speed" class="sbwp-progress-speed">&nbsp;</div>
 				</div>
 			</div>
 			<script>
@@ -447,7 +446,7 @@ class SBWP_Admin_Interface {
 				form.addEventListener('submit', function(ev){
 					ev.preventDefault();
 					if (btn) btn.disabled = true;
-					if (wrap) wrap.style.display = 'block';
+					if (wrap) wrap.classList.add('sbwp-visible');
 					lastShown = 0; fill.style.width = '0%'; percent.textContent = '0%'; speed.textContent = '\u00a0';
 					if (message) message.textContent = 'バックアップを開始しています...';
 					if (timer) { clearInterval(timer); timer = null; }
@@ -472,8 +471,8 @@ class SBWP_Admin_Interface {
 
 
 			<!-- バックアップファイル一覧 -->
-			<div style="margin-top: 40px;">
-			<h3 style="font-size: 1rem;">バックアップファイル一覧</h3>
+			<div class="sbwp-backup-list">
+				<h3>バックアップファイル一覧</h3>
 				<?php self::render_backup_list(); ?>
 			</div>
 
@@ -515,12 +514,12 @@ class SBWP_Admin_Interface {
 			return $time_b - $time_a;
 		});
 
-		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'選択したファイルを削除します。よろしいですか？\');" style="margin:8px 0;">';
+		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'選択したファイルを削除します。よろしいですか？\');" class="sbwp-backup-actions">';
 		echo '<input type="hidden" name="action" value="sbwp_delete_selected_backups" />';
 		echo wp_nonce_field('sbwp_delete_selected_backups', 'sbwp_delete_selected_nonce', true, false);
-		echo '<table class="wp-list-table widefat striped" style="width:100%; table-layout:auto;">';
+		echo '<table class="wp-list-table widefat striped sbwp-backup-table">';
 		echo '<thead><tr>';
-		echo '<th style="width:24px;"><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.sbwp-select-file\').forEach(function(el){el.checked=c;});" /></th>';
+		echo '<th><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.sbwp-select-file\').forEach(function(el){el.checked=c;});" /></th>';
 		echo '<th>ファイル名</th>';
 		echo '<th>更新日時</th>';
 		echo '<th>サイズ</th>';
@@ -547,7 +546,7 @@ class SBWP_Admin_Interface {
 		}
 
 		echo '</tbody></table>';
-		echo '<div style="margin-top:8px;">';
+		echo '<div class="sbwp-backup-actions-buttons">';
 		echo '<button type="submit" class="button button-secondary">選択したファイルを削除</button>';
 		echo '</div>';
 		echo '</form>';
@@ -586,7 +585,7 @@ class SBWP_Admin_Interface {
 
 		<?php if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
 			<div class="notice notice-success is-dismissible" id="sbwp-settings-saved">
-				<p>設定が保存されました。</p>
+				<p>設定を保存しました。</p>
 				<button type="button" class="notice-dismiss" onclick="document.getElementById('sbwp-settings-saved').style.display='none';">
 					<span class="screen-reader-text">この通知を非表示にする</span>
 				</button>

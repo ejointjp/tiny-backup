@@ -43,6 +43,7 @@ class SBWP_Core {
 	public static function init() {
 		add_action('admin_menu', [__CLASS__, 'add_menu']);
 		add_action('admin_init', [__CLASS__, 'register_settings']);
+		add_action('admin_enqueue_scripts', [__CLASS__, 'enqueue_admin_assets']);
 		add_action('admin_post_sbwp_backup_now', [__CLASS__, 'handle_backup_now']);
 		add_action('admin_post_sbwp_download_backup', [__CLASS__, 'handle_download_backup']);
 		add_action('admin_post_sbwp_delete_backup', [__CLASS__, 'handle_delete_backup']);
@@ -204,5 +205,20 @@ class SBWP_Core {
 	 */
 	public static function handle_delete_selected_backups() {
 		SBWP_Ajax_Handler::handle_delete_selected_backups();
+	}
+
+	/**
+	 * 管理画面のスタイルとスクリプトを読み込む
+	 */
+	public static function enqueue_admin_assets() {
+		$screen = get_current_screen();
+		if ($screen->id === 'tools_page_sbwp') {
+			wp_enqueue_style(
+				'sbwp-style',
+				plugin_dir_url(dirname(__FILE__)) . 'assets/css/admin.css',
+				[],
+				SBWP_Utilities::get_version()
+			);
+		}
 	}
 }

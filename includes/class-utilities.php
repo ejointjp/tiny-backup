@@ -287,4 +287,18 @@ class SBWP_Utilities {
 			$onFile($file);
 		}
 	}
+
+	/**
+	 * プラグインのバージョンを取得する
+	 *
+	 * @return string プラグインのバージョン
+	 */
+	public static function get_version() {
+		if (!function_exists('get_plugin_data')) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		
+		$plugin_data = get_plugin_data(plugin_dir_path(dirname(__FILE__)) . 'simple-backup-for-wp.php');
+		return $plugin_data['Version'] ?? '0.1.0';
+	}
 }

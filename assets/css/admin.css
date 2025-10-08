@@ -1,0 +1,174 @@
+/* Simple Backup for WP - Admin Styles */
+
+/* バックアップ対象チェックボックス */
+.sbwp-backup-toggles {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+}
+
+.sbwp-backup-toggles label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ファイル選択UI */
+.sbwp-files-ui {
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid #ccd0d4;
+    border-radius: 4px;
+    padding: 8px;
+    background: #fff;
+}
+
+.sbwp-files-tree {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sbwp-files-tree li {
+    margin: 2px 0;
+}
+
+.sbwp-files-tree label {
+    margin-left: 6px;
+    cursor: pointer;
+}
+
+/* 保存先ディレクトリ */
+.sbwp-target-dir {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.sbwp-target-dir code {
+    white-space: nowrap;
+}
+
+/* プログレス表示 */
+.sbwp-progress-wrap {
+    margin-top: 12px;
+    display: none;
+}
+
+.sbwp-progress-message {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background: #f0f6fc;
+    border: 1px solid #c3d9ff;
+    border-radius: 4px;
+    color: #1e3a8a;
+    font-size: 13px;
+    min-height: 20px;
+}
+
+.sbwp-progress-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sbwp-progress-bar-container {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sbwp-progress-bar {
+    position: relative;
+    height: 12px;
+    background: #e5e5ea;
+    border-radius: 6px;
+    overflow: hidden;
+    flex: 1;
+}
+
+.sbwp-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #007cba, #005a87);
+    transition: width .3s ease;
+}
+
+.sbwp-progress-percent {
+    min-width: 56px;
+    text-align: right;
+    color: #333;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.sbwp-progress-speed {
+    min-width: 90px;
+    text-align: left;
+    color: #666;
+    font-size: 12px;
+}
+
+/* バックアップファイル一覧 */
+.sbwp-backup-list {
+    margin-top: 40px;
+}
+
+.sbwp-backup-list h3 {
+    font-size: 1rem;
+}
+
+.sbwp-backup-table {
+    width: 100%;
+    table-layout: auto;
+}
+
+.sbwp-backup-table th {
+    width: 24px;
+}
+
+.sbwp-backup-actions {
+    margin-top: 8px;
+}
+
+
+/* フォーム */
+.sbwp-settings-form {
+    margin-top: 1em;
+}
+
+.sbwp-reset-form {
+    display: inline-block;
+}
+
+.sbwp-backup-form {
+    margin-top: 1em;
+}
+
+/* 区切り線 */
+.sbwp-divider {
+    margin-block: 2rem;
+}
+
+/* ファイルツリーの子要素 */
+.sbwp-files-tree-child {
+    margin: 2px 0 0 14px;
+    padding: 2px 0 0 10px;
+}
+
+/* バックアップアクション */
+.sbwp-backup-actions-buttons {
+    margin-top: 8px;
+}
+
+/* 表示/非表示制御 */
+.sbwp-hidden {
+    display: none !important;
+}
+
+.sbwp-visible {
+    display: block !important;
+}

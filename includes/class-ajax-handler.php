@@ -129,6 +129,7 @@ class SBWP_Ajax_Handler {
 				$full_path = $target . DIRECTORY_SEPARATOR . $entry;
 				if (SBWP_Utilities::should_exclude_file($full_path, $base)) continue;
 				if ($entry === basename(SBWP_Core::DEFAULT_DIR_SUFFIX)) continue; // 自プラグイン既定保存先はツリーから除外
+				if ($entry === 'upgrade') continue; // upgradeフォルダは除外
 				$full = $target . DIRECTORY_SEPARATOR . $entry;
 				$type = is_dir($full) ? 'dir' : 'file';
 				$relp = ltrim(trim($rel . '/' . $entry, '/'));

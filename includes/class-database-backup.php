@@ -31,9 +31,6 @@ class SBWP_Database_Backup {
 		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
 		$base_path = trailingslashit($abs_dir);
 		$sql_path = $base_path . $base_filename . '.sql';
-		$sql_size = 0;
-		if (file_exists($sql_path)) { $sql_size = (int) @filesize($sql_path); }
-		
 
 		// 使用したダンプ方法を記録
 		$dump_method = '';

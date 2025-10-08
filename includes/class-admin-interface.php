@@ -123,54 +123,6 @@ class SBWP_Admin_Interface {
 	}
 
 	/**
-	 * ファイルバックアップ用のファイル名テンプレート
-	 */
-	public static function field_files_filename_template() {
-		?>
-		<code>{db}-{date}-files.zip</code>
-		<p class="description">固定: {db}-{date}-files.zip</p>
-		<?php
-	}
-
-	/**
-	 * データベースバックアップの有効/無効チェックボックス
-	 */
-	public static function field_backup_db_enabled() {
-		$opts = SBWP_Core::get_options();
-		$checked = !empty($opts['backup_db']);
-		?>
-		<label>
-			<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($checked, true); ?> /> データベースをバックアップ
-		</label>
-		<?php
-	}
-
-	/**
-	 * ファイルバックアップの有効/無効チェックボックス
-	 */
-	public static function field_backup_files_enabled() {
-		$opts = SBWP_Core::get_options();
-		$checked = !empty($opts['backup_files']);
-		?>
-		<label>
-			<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($checked, true); ?> /> ファイルをバックアップ
-		</label>
-		<?php
-	}
-
-	/**
-	 * ファイル名テンプレート設定フィールドを出力する
-	 *
-	 * @return void
-	 */
-	public static function field_filename_template() {
-		?>
-		<code>{db}-{date}-db.zip</code>
-		<p class="description">固定: {db}-{date}-db.zip</p>
-		<?php
-	}
-
-	/**
 	 * 保存先ディレクトリ設定フィールドを出力する
 	 *
 	 * @return void

@@ -259,26 +259,6 @@ class SBWP_File_Backup {
 		}
 	}
 
-	/**
-	 * ディレクトリ配下を再帰でZipに追加
-	 * $addedAny は参照更新用のフラグ
-	 */
-	private static function zip_add_directory_recursive(ZipArchive $zip, $absDir, $baseRoot, &$addedAny) {
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator($absDir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
-			RecursiveIteratorIterator::SELF_FIRST
-		);
-		foreach ($iterator as $path => $info) {
-			$realPath = realpath($path);
-			if ($realPath === false) continue;
-			if (is_dir($realPath)) {
-				// ディレクトリエントリは省略（ZipArchiveはファイル追加時に生成される）
-				continue;
-			}
-			self::zip_add_single_file($zip, $realPath, $baseRoot, $addedAny);
-		}
-	}
-
 	/** 1ファイルをZipに追加（堅牢化版） */
 	private static function zip_add_single_file(ZipArchive $zip, $absFile, $baseRoot, &$addedAny) {
 		$realBase = realpath($baseRoot);

@@ -168,36 +168,6 @@ class SBWP_Ajax_Handler {
 	}
 
 	/**
-	 * バックアップ実行リクエストを処理する
-	 * 権限チェック、nonce検証、バックアップ実行、リダイレクトを行う
-	 *
-	 * @return void
-	 */
-	public static function handle_backup_now() {
-		if (!current_user_can('manage_options')) {
-			wp_die(__('権限がありません'));
-		}
-		check_admin_referer(SBWP_Core::NONCE_ACTION, SBWP_Core::NONCE_NAME);
-
-		$result = SBWP_Database_Backup::perform_backup();
-		
-		
-		$redirect = add_query_arg(['page' => 'sbwp'], admin_url('tools.php'));
-		if (is_wp_error($result)) {
-			$redirect = add_query_arg('sbwp_error', rawurlencode($result->get_error_message()), $redirect);
-		} else {
-			// 使用したダンプ方法を取得してメッセージに含める
-			$dump_method = get_transient('sbwp_last_dump_method');
-			$method_text = $dump_method ? " ({$dump_method})" : '';
-			$label = is_string($result) && substr($result, -4) === '.zip' ? 'ファイルバックアップ完了' : 'バックアップ完了';
-			// フラッシュ通知（ユーザー別）
-			set_transient('sbwp_flash_'.get_current_user_id(), ['type' => 'success', 'text' => $label . ': ' . $result . $method_text], 60);
-		}
-		wp_safe_redirect($redirect);
-		exit;
-	}
-
-	/**
 	 * 設定をデフォルトに初期化する
 	 *
 	 * @return void

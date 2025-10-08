@@ -17,7 +17,7 @@ require_once plugin_dir_path(__FILE__) . 'includes/class-database-backup.php';
 require_once plugin_dir_path(__FILE__) . 'includes/class-file-backup.php';
 require_once plugin_dir_path(__FILE__) . 'includes/class-admin-interface.php';
 require_once plugin_dir_path(__FILE__) . 'includes/class-ajax-handler.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-simple-backup-core.php';
+require_once plugin_dir_path(__FILE__) . 'includes/class-core.php';
 
 
 // プラグイン初期化

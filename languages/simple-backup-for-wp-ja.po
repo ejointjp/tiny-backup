@@ -1,0 +1,274 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: simple-backup-for-wp 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-10-08 00:00+0000\n"
+"PO-Revision-Date: 2025-10-08 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Cursor AI\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: includes/class-admin-interface.php
+msgid "Settings"
+msgstr "設定"
+
+#: includes/class-admin-interface.php
+msgid "Backup targets"
+msgstr "バックアップ対象"
+
+#: includes/class-admin-interface.php
+msgid "Select backup items<br>(only under wp-content)"
+msgstr "バックアップファイルの選択<br>（wp-content配下のみ対象）"
+
+#: includes/class-admin-interface.php
+msgid "Backup database"
+msgstr "データベースをバックアップ"
+
+#: includes/class-admin-interface.php
+msgctxt "checkbox label"
+msgid "Backup files"
+msgstr "ファイルをバックアップ"
+
+#: includes/class-admin-interface.php
+msgid "Enter a relative path under wp-content (e.g. "
+msgstr "wp-content 配下の相対パスのみ入力してください（例: "
+
+#: includes/class-admin-interface.php
+msgid "Simple Backup for WP"
+msgstr "Simple Backup for WP"
+
+#: includes/class-admin-interface.php
+msgid "Save Settings"
+msgstr "設定を保存"
+
+#: includes/class-admin-interface.php
+msgid "Reset settings to defaults?\nBackup files will not be deleted"
+msgstr "設定を初期状態に戻しますか？\nバックアップファイルは削除されません"
+
+#: includes/class-admin-interface.php
+msgid "Reset settings"
+msgstr "設定をリセット"
+
+#: includes/class-admin-interface.php
+msgid "Backup"
+msgstr "バックアップ"
+
+#: includes/class-admin-interface.php
+msgid "Run backup now"
+msgstr "今すぐバックアップ"
+
+#: includes/class-admin-interface.php
+msgid "Backup destination: "
+msgstr "バックアップファイルの保存先: "
+
+#: includes/class-admin-interface.php
+msgid "Preparing..."
+msgstr "準備中..."
+
+#: includes/class-admin-interface.php
+msgctxt "section title"
+msgid "Backup files"
+msgstr "バックアップファイル一覧"
+
+#: includes/class-admin-interface.php
+msgid "No backup files found"
+msgstr "バックアップファイルはありません"
+
+#: includes/class-admin-interface.php
+msgid "File name"
+msgstr "ファイル名"
+
+#: includes/class-admin-interface.php
+msgid "Modified"
+msgstr "更新日時"
+
+#: includes/class-admin-interface.php
+msgid "Size"
+msgstr "サイズ"
+
+#: includes/class-admin-interface.php
+msgid "Download"
+msgstr "ダウンロード"
+
+#: includes/class-admin-interface.php
+msgid "Delete selected files"
+msgstr "選択したファイルを削除"
+
+#: includes/class-admin-interface.php
+msgid "Delete the selected files. Are you sure?"
+msgstr "選択したファイルを削除します。よろしいですか？"
+
+#: includes/class-ajax-handler.php
+msgid "Backup started"
+msgstr "バックアップ開始"
+
+#: includes/class-ajax-handler.php
+msgid "Checking backup settings: DB=%1$s, Files=%2$s"
+msgstr "バックアップ設定確認: DB=%1$s, ファイル=%2$s"
+
+#: includes/class-ajax-handler.php
+msgid "Starting database backup"
+msgstr "データベースバックアップ開始"
+
+#: includes/class-ajax-handler.php
+msgid "Database backup error: %s"
+msgstr "データベースバックアップエラー: %s"
+
+#: includes/class-ajax-handler.php
+msgid "Database backup completed"
+msgstr "データベースバックアップ完了"
+
+#: includes/class-ajax-handler.php
+msgid "Starting files backup"
+msgstr "ファイルバックアップ開始"
+
+#: includes/class-ajax-handler.php
+msgid "Selected files check: %d items"
+msgstr "ファイル選択確認: %d 項目"
+
+#: includes/class-ajax-handler.php
+msgid "No file targets selected for backup"
+msgstr "ファイルバックアップ対象が選択されていません"
+
+#: includes/class-ajax-handler.php
+msgid "Files backup error: %s"
+msgstr "ファイルバックアップエラー: %s"
+
+#: includes/class-ajax-handler.php
+msgid "Files backup completed"
+msgstr "ファイルバックアップ完了"
+
+#: includes/class-ajax-handler.php
+msgid "Backup failed: %s"
+msgstr "バックアップ失敗: %s"
+
+#: includes/class-ajax-handler.php
+msgid "Error: %s"
+msgstr "エラー: %s"
+
+#: includes/class-ajax-handler.php
+msgid "Backup completed %s%s"
+msgstr "バックアップ完了 %s%s"
+
+#: includes/class-ajax-handler.php
+msgid "Completed"
+msgstr "完了"
+
+#: includes/class-ajax-handler.php
+msgid "You do not have permission."
+msgstr "権限がありません"
+
+#: includes/class-ajax-handler.php
+msgid "Security check failed."
+msgstr "セキュリティチェックに失敗しました"
+
+#: includes/class-ajax-handler.php
+msgid "Settings have been reset"
+msgstr "設定をリセットしました"
+
+#: includes/class-ajax-handler.php
+msgid "No file name specified."
+msgstr "ファイル名が指定されていません"
+
+#: includes/class-ajax-handler.php
+msgid "Invalid file name."
+msgstr "無効なファイル名です"
+
+#: includes/class-ajax-handler.php
+msgid "File not found."
+msgstr "ファイルが見つかりません"
+
+#: includes/class-ajax-handler.php
+msgid "Invalid file path."
+msgstr "不正なファイルパスです"
+
+#: includes/class-ajax-handler.php
+msgid "Selected files have been deleted"
+msgstr "ファイルを削除しました"
+
+#: includes/class-database-backup.php
+msgid "Starting database dump"
+msgstr "データベースダンプ開始"
+
+#: includes/class-database-backup.php
+msgid "mysqldump failed, switching to PHP dump"
+msgstr "mysqldump失敗、PHPダンプに切り替え"
+
+#: includes/class-database-backup.php
+msgid "ZIP extension is not available"
+msgstr "ZIP拡張が使用できません"
+
+#: includes/class-database-backup.php
+msgid "Failed to create ZIP file"
+msgstr "ZIPファイルを作成できませんでした"
+
+#: includes/class-database-backup.php
+msgid "Failed to finalize ZIP file"
+msgstr "ZIPファイルのリネームに失敗しました"
+
+#: includes/class-database-backup.php
+msgid "ZIP compression completed"
+msgstr "ZIP圧縮完了"
+
+#: includes/class-progress-manager.php
+msgid "Idle"
+msgstr "待機中"
+
+#: includes/class-file-backup.php
+msgid "Trying CLI compression"
+msgstr "CLI圧縮を試行中"
+
+#: includes/class-file-backup.php
+msgid "Files compression completed (CLI)"
+msgstr "ファイル圧縮完了（CLI）"
+
+#: includes/class-file-backup.php
+msgid "CLI compression failed, falling back to PHP"
+msgstr "CLI圧縮失敗、PHP圧縮に切り替え"
+
+#: includes/class-file-backup.php
+msgid "Starting file scan"
+msgstr "ファイル走査開始"
+
+#: includes/class-file-backup.php
+msgid "File scan completed: %d files"
+msgstr "ファイル走査完了: %d ファイル"
+
+#: includes/class-file-backup.php
+msgid "Compressing files: %1$d/%2$d"
+msgstr "ファイル圧縮中: %1$d/%2$d"
+
+#: includes/class-file-backup.php
+msgid "No files to add"
+msgstr "追加対象がありません"
+
+#: includes/class-file-backup.php
+msgid "Files compression completed"
+msgstr "ファイル圧縮完了"
+
+#: includes/class-utilities.php
+msgid "Cannot write to backup directory: %s"
+msgstr "保存先ディレクトリに書き込みできません: %s"
+
+#: assets/js/admin.js (localized via window.sbwpI18n)
+msgid "Network error occurred"
+msgstr "ネットワークエラーが発生しました"
+
+#: assets/js/admin.js (localized via window.sbwpI18n)
+msgid "Backup failed"
+msgstr "バックアップに失敗しました"
+
+#: assets/js/admin.js (localized via window.sbwpI18n)
+msgid "Backing up..."
+msgstr "バックアップ中..."
+
+#: assets/js/admin.js (localized via window.sbwpI18n)
+msgid "Starting backup..."
+msgstr "バックアップを開始しています..."
+
+

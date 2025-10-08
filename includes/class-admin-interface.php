@@ -80,9 +80,9 @@ class SBWP_Admin_Interface {
             <label>
                 <input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_db]" value="1" <?php checked($ckDb, true); ?> /> <?php echo esc_html(__('Backup database', 'simple-backup-for-wp')); ?>
             </label>
-            <label>
-                <input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> <?php echo esc_html(__('Backup files', 'simple-backup-for-wp')); ?>
-            </label>
+			<label>
+				<input type="checkbox" name="<?php echo esc_attr(SBWP_Core::OPTION_KEY); ?>[backup_files]" value="1" <?php checked($ckFs, true); ?> /> <?php echo esc_html(_x('Backup files', 'checkbox label', 'simple-backup-for-wp')); ?>
+			</label>
 		</div>
 		<?php
 	}
@@ -219,7 +219,7 @@ class SBWP_Admin_Interface {
 
 			<!-- バックアップファイル一覧 -->
 			<div class="sbwp-backup-list">
-                <h3><?php echo esc_html(__('Backup files', 'simple-backup-for-wp')); ?></h3>
+				<h3><?php echo esc_html(_x('Backup files', 'section title', 'simple-backup-for-wp')); ?></h3>
 				<?php self::render_backup_list(); ?>
 			</div>
 

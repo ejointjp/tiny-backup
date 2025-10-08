@@ -167,8 +167,6 @@ class Simple_Backup_for_WP_DB_Only {
 		add_action('wp_ajax_sbwp_start_backup', [__CLASS__, 'ajax_start_backup']);
 		// Files list endpoint for selection UI
 		add_action('wp_ajax_sbwp_list_wpcontent', [__CLASS__, 'ajax_list_wpcontent']);
-		// Realtime options viewer
-		add_action('wp_ajax_sbwp_get_options', [__CLASS__, 'ajax_get_options']);
 		register_activation_hook(__FILE__, [__CLASS__, 'on_activate']);
 	}
 
@@ -254,36 +252,6 @@ class Simple_Backup_for_WP_DB_Only {
 		set_transient('sbwp_progress_' . get_current_user_id(), $payload, 300);
 	}
 
-	/**
-	 * 処理メトリクスをログ出力（フィルタで有効/無効を制御可能）
-	 */
-	private static function log_metrics($scope, $bytes, $filesCount, $elapsedSec, array $extra = []) {
-		if (!apply_filters('sbwp_log_metrics', true)) {
-			return;
-		}
-		$scope = (string) $scope;
-		$bytes = (float) $bytes;
-		$filesCount = (int) $filesCount;
-		$elapsedSec = (float) max(0.0, $elapsedSec);
-		$avgMbps = $elapsedSec > 0 ? ($bytes / 1048576) / $elapsedSec : 0.0;
-		$extraStr = '';
-		if (!empty($extra)) {
-			$kv = [];
-			foreach ($extra as $k => $v) {
-				$kv[] = $k . '=' . $v;
-			}
-			$extraStr = ' ' . implode(' ', $kv);
-		}
-		@error_log(sprintf(
-			'SBWP(metrics:%s): size=%.1fMB files=%d time=%.2fs avg=%.2fMB/s%s',
-			$scope,
-			$bytes / 1048576,
-			$filesCount,
-			$elapsedSec,
-			$avgMbps,
-			$extraStr
-		));
-	}
 
 	public static function ajax_progress() {
 		if (!current_user_can('manage_options')) {
@@ -294,32 +262,6 @@ class Simple_Backup_for_WP_DB_Only {
 			$payload = ['percent' => 0, 'message' => '待機中', 'done' => false, 'speed' => null];
 		}
 		wp_send_json($payload);
-	}
-
-	/**
-	 * 現在のオプション値（wp_options/sbwp_settings）を返す（AJAX）
-	 */
-	public static function ajax_get_options() {
-		if (!current_user_can('manage_options')) {
-			wp_send_json_error(['message' => 'forbidden'], 403);
-		}
-		$nonce = isset($_GET['nonce']) ? sanitize_text_field(wp_unslash($_GET['nonce'])) : '';
-		if (!wp_verify_nonce($nonce, 'sbwp_get_options')) {
-			wp_send_json_error(['message' => 'bad_nonce'], 403);
-		}
-		$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
-		// 出力用に最小限の整形（型の揺れを抑える）
-		$out = [
-			'target_dir' => (string) ($opts['target_dir'] ?? ''),
-			'backup_db' => (int) (!empty($opts['backup_db'])),
-			'backup_files' => (int) (!empty($opts['backup_files'])),
-			'selected_items' => array_values(array_map('strval', (array) ($opts['selected_items'] ?? []))),
-			// templates are fixed by code; not persisted
-			'files_filename_template' => self::DEFAULT_FILES_FILENAME_TEMPLATE,
-			'filename_template' => self::DEFAULT_DB_FILENAME_TEMPLATE,
-			'updated_at' => current_time('Y-m-d H:i:s'),
-		];
-		wp_send_json_success($out);
 	}
 
 	/**
@@ -374,15 +316,6 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	/**
-	 * 選択された項目（wp-content配下のファイル/フォルダ）をZIPに固めて保存（AJAX）
-	 */
-	public static function ajax_create_file_backup() {
-		wp_send_json_error(['message' => 'endpoint_removed'], 410);
-	}
-
-    /* removed: perform_files_backup_auto (自動対象は廃止し、選択必須に統一) */
-
-	/**
 	 * 選択項目に基づくファイルバックアップ
 	 */
 	private static function perform_files_backup_selected(array $items) {
@@ -408,9 +341,6 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
 		}
 		$addedAny = false;
-		// 親指定があれば子重複を除去（親配下すべて含める仕様）
-		// 注意：この処理は既に optimize_targets_by_parent で最適化済みだが、
-		// 互換性のため残しておく（二重チェック）
 		$items = array_values(array_unique($items));
 		$compressed = self::optimize_targets_by_parent($items, $base);
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
@@ -419,54 +349,15 @@ class Simple_Backup_for_WP_DB_Only {
 			self::set_progress(100, 'ファイル圧縮完了（CLI）', true, null);
 			return $zipPath;
 		}
-		// 進捗・速度ログ用の事前集計（正確な集計）
-		$totalFiles = 0; $totalBytes = 0;
-		self::set_progress(5, 'ファイル一覧を収集中...', false, null);
-		
-		// 正確なファイル数とサイズを集計
-		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use (&$totalFiles, &$totalBytes){
-			$totalFiles++;
-			$sz = @filesize($absFile);
-			if ($sz !== false) { 
-				$totalBytes += (int) $sz; 
-			}
-		});
-		
-		self::set_progress(10, "ファイル一覧収集完了: {$totalFiles} ファイル, " . self::format_file_size($totalBytes), false, null);
-		// 追加処理（進捗更新）
-		$startT = microtime(true); $lastT = $startT; $interval = (float) apply_filters('sbwp_speed_log_interval', 0.2);
-		$writtenBytes = 0; $windowBytes = 0; $doneFiles = 0;
-		self::set_progress(15, 'ファイル圧縮開始', false, null);
-		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, $totalFiles, $totalBytes, &$doneFiles, &$writtenBytes, &$windowBytes, &$lastT, $startT, $interval){
-			// 追加
+		// ファイルをZIPに追加
+		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny){
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
-			$doneFiles++;
-			$sz = @filesize($absFile); if ($sz !== false) { $writtenBytes += (int) $sz; $windowBytes += (int) $sz; }
-			$now = microtime(true);
-			if ($now - $lastT >= $interval) {
-				$mbps = ($windowBytes / 1048576) / max(0.001, ($now - $lastT));
-				if (apply_filters('sbwp_log_speed', true)) {
-					@error_log(sprintf('SBWP(files): %.2f MB/s, files %d/%d, bytes %.1f/%.1f MB', $mbps, $doneFiles, max(1,$totalFiles), $writtenBytes/1048576, max(1,$totalBytes)/1048576));
-				}
-				// 10%から90%の範囲で進捗を表示（ファイル集計とZIP作成の完了分を考慮）
-				$file_percent = $totalBytes > 0 ? (($writtenBytes / $totalBytes) * 80) : (($doneFiles / max(1,$totalFiles)) * 80);
-				$percent = min(90, (int) (10 + $file_percent));
-				$current_file = basename($absFile);
-				$file_size = $sz !== false ? self::format_file_size($sz) : '不明';
-				self::set_progress($percent, "ファイル圧縮中: {$current_file} ({$doneFiles}/{$totalFiles}) - {$file_size}", false, $mbps);
-				$lastT = $now; $windowBytes = 0;
-			}
 		});
-		self::set_progress(95, 'ZIPファイルを最終化中...', false, null);
+		
 		$zip->close();
 		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', '追加対象がありません'); }
 		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', 'ZIPファイルのリネームに失敗しました'); }
-		// 完了メトリクス
-		$elapsed = max(0.001, microtime(true) - $startT);
-		self::log_metrics('files', (float)$writtenBytes, (int)$doneFiles, (float)$elapsed, [
-			'method' => 'php-zip'
-		]);
-		self::set_progress(100, 'ファイル圧縮完了', true, null);
+		
 		return $zipPath;
 	}
 
@@ -586,11 +477,6 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 		}
 		
-		// 最適化結果をログ出力
-		if (count($targets) !== count($optimized) && apply_filters('sbwp_log_optimization', true)) {
-			@error_log(sprintf('SBWP: Target optimization: %d -> %d items (removed %d redundant child paths)', 
-				count($targets), count($optimized), count($targets) - count($optimized)));
-		}
 		
 		return $optimized;
 	}
@@ -648,10 +534,6 @@ class Simple_Backup_for_WP_DB_Only {
 			}
 		}
 		
-		// スキップされたファイル数をログ出力
-		if ($skipped_count > 0 && apply_filters('sbwp_log_skipped_files', true)) {
-			@error_log(sprintf('SBWP: Skipped %d inaccessible files in %s', $skipped_count, $dir));
-		}
 		
 		// 残りのファイルを処理
 		if (!empty($files)) {
@@ -705,22 +587,15 @@ class Simple_Backup_for_WP_DB_Only {
 		
 		// ファイルアクセス権限チェック
 		if (!self::can_access_file($realFile)) {
-			if (apply_filters('sbwp_log_skipped_files', true)) {
-				@error_log(sprintf('SBWP: Skipped inaccessible file in ZIP: %s', $realFile));
-			}
 			return;
 		}
 		
 		$rel = ltrim(str_replace('\\', '/', substr($realFile, strlen($realBase))), '/');
 		
-		// ZIPに追加（エラーハンドリング付き）
+		// ZIPに追加
 		if ($zip->addFile($realFile, $rel)) {
 			$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, self::get_zip_level());
 			$addedAny = true;
-		} else {
-			if (apply_filters('sbwp_log_zip_errors', true)) {
-				@error_log(sprintf('SBWP: Failed to add file to ZIP: %s', $realFile));
-			}
 		}
 	}
 
@@ -1062,13 +937,6 @@ class Simple_Backup_for_WP_DB_Only {
 	}
 
 	/**
-	 * 圧縮形式設定フィールドを出力する
-	 *
-	 * @return void
-	 */
-/* removed: field_compression - compression is fixed to zip */
-
-	/**
 	 * 保存先ディレクトリ設定フィールドを出力する
 	 *
 	 * @return void
@@ -1115,12 +983,6 @@ class Simple_Backup_for_WP_DB_Only {
 				<?php do_settings_sections('sbwp'); ?>
 				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
 		<?php submit_button('設定を保存'); ?>
-		<?php $sbwp_opts_nonce = wp_create_nonce('sbwp_get_options'); ?>
-		<div style="margin-top:12px;">
-			<h3 style="margin:10px 0 6px;">現在のオプション値</h3>
-			<pre id="sbwp-options-view" style="max-height:200px; overflow:auto; background:#f6f7f7; padding:8px; border:1px solid #ccd0d4; border-radius:4px;"></pre>
-			<button type="button" class="button" id="sbwp-refresh-options">最新表示</button>
-		</div>
 			</form>
 			<form id="sbwp-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;">
 				<input type="hidden" name="action" value="sbwp_reset_settings" />
@@ -1136,19 +998,6 @@ class Simple_Backup_for_WP_DB_Only {
 					span.textContent = '.zip';
 				}
 				document.addEventListener('DOMContentLoaded', updateSuffix);
-				// options realtime viewer
-				function refreshOptions(){
-					var pre = document.getElementById('sbwp-options-view');
-					if (!pre) return;
-					var url = ajaxurl + '?action=sbwp_get_options&nonce=<?php echo esc_js($sbwp_opts_nonce); ?>&_=' + Date.now();
-					fetch(url, {credentials:'same-origin'})
-						.then(function(r){ return r.json(); })
-						.then(function(j){ pre.textContent = j && j.success ? JSON.stringify(j.data, null, 2) : 'error'; })
-						.catch(function(){ pre.textContent = 'error'; });
-				}
-				document.addEventListener('DOMContentLoaded', refreshOptions);
-				var btn = document.getElementById('sbwp-refresh-options');
-				if (btn) btn.addEventListener('click', refreshOptions);
 			})();
 			</script>
 
@@ -1295,7 +1144,6 @@ class Simple_Backup_for_WP_DB_Only {
 		exit;
 	}
 
-
 	/**
 	 * ファイル名テンプレート内の変数を実際の値に置換する
 	 *
@@ -1396,10 +1244,7 @@ class Simple_Backup_for_WP_DB_Only {
 				@unlink($tmp_path);
 				return new WP_Error('sbwp_zip_rename', 'ZIPファイルのリネームに失敗しました');
 			}
-			$bytes = @filesize($zip_path);
-			$elapsed = max(0.001, microtime(true) - $zStart);
-			self::log_metrics('db-zip', (float)$bytes, 1, (float)$elapsed, [ 'method' => 'php-zip' ]);
-			$final_path = $zip_path;
+		$final_path = $zip_path;
 		}
 
 		return $final_path;
@@ -1430,14 +1275,7 @@ class Simple_Backup_for_WP_DB_Only {
 			return new WP_Error('sbwp_phpdump_tables', 'テーブルが見つかりませんでした');
 		}
 
-		$total_tables = count($tables);
-		$current_table = 0;
-
 		foreach ($tables as $table) {
-			$current_table++;
-			$table_percent = (int) (($current_table - 1) / $total_tables * 100);
-			self::set_progress($table_percent, "テーブル構造をダンプ中: {$table} ({$current_table}/{$total_tables})", false, null);
-
 			// DROP + CREATE
 			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
 			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
@@ -1453,11 +1291,6 @@ class Simple_Backup_for_WP_DB_Only {
 			$columns = $wpdb->get_col("SHOW COLUMNS FROM `{$table}`", 0);
 			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
 			
-			// テーブルの総行数を取得（進捗計算用）
-			$total_rows = $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`");
-			$processed_rows = 0;
-			
-			$batch_count = 0;
 			while (true) {
 				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `{$table}` LIMIT %d OFFSET %d", $batch_size, $offset), ARRAY_A);
 				if (empty($rows)) {
@@ -1482,15 +1315,6 @@ class Simple_Backup_for_WP_DB_Only {
 				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode(",\n", $values_sql_parts) . ";\n";
 				fwrite($handle, $insert_sql);
 				$offset += $batch_size;
-				$processed_rows += count($rows);
-				$batch_count++;
-				
-				// バッチごとに進捗を更新（より頻繁に）
-				if ($batch_count % 5 === 0 || $processed_rows >= $total_rows) {
-					$table_progress = $total_rows > 0 ? (($processed_rows / $total_rows) * 100) : 100;
-					$overall_percent = (int) ((($current_table - 1) + ($table_progress / 100)) / $total_tables * 100);
-					self::set_progress($overall_percent, "テーブルデータをダンプ中: {$table} ({$processed_rows}/{$total_rows} 行)", false, null);
-				}
 			}
 		}
 
@@ -1554,7 +1378,6 @@ class Simple_Backup_for_WP_DB_Only {
 		return true;
 	}
 
-
 	/**
 	 * 管理画面に通知メッセージを表示する
 	 *
@@ -1594,8 +1417,6 @@ class Simple_Backup_for_WP_DB_Only {
 				</button>
 			</div>
 		<?php endif;
-		// After rendering, remove message/flags from URL so they don't persist on reload
-		echo '<script>(function(){try{var u=new URL(window.location);u.searchParams.delete("sbwp_error");u.searchParams.delete("settings-updated");u.searchParams.delete("sbwp_auto_backup");window.history.replaceState({},"",u);}catch(e){}})();</script>';
 	}
 
 	/**
@@ -1723,7 +1544,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 		// ファイルがバックアップディレクトリ内にあることを確認（ディレクトリトラバーサル攻撃対策）
 		$real_file_path = realpath($file_path);
-		$real_backup_dir = realpath($opts['target_dir']);
+		$real_backup_dir = realpath(trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/'));
 		if (strpos($real_file_path, $real_backup_dir) !== 0) {
 			wp_die(__('不正なファイルパスです。'));
 		}
@@ -1795,7 +1616,7 @@ class Simple_Backup_for_WP_DB_Only {
 
 		// ファイルがバックアップディレクトリ内にあることを確認（ディレクトリトラバーサル攻撃対策）
 		$real_file_path = realpath($file_path);
-		$real_backup_dir = realpath($opts['target_dir']);
+		$real_backup_dir = realpath(trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/'));
 		if (strpos($real_file_path, $real_backup_dir) !== 0) {
 			wp_die(__('不正なファイルパスです。'));
 		}
@@ -1811,8 +1632,6 @@ class Simple_Backup_for_WP_DB_Only {
 		wp_safe_redirect($redirect);
 		exit;
 	}
-
-/* removed: handle_delete_all_backups no longer used */
 
 	/**
 	 * 選択されたバックアップファイルを削除する

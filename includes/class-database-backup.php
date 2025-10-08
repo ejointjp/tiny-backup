@@ -1,0 +1,214 @@
+<?php
+/**
+ * データベースバックアップクラス
+ * 
+ * @package Simple_Backup_for_WP
+ */
+
+if (!defined('ABSPATH')) {
+	exit;
+}
+
+class Simple_Backup_for_WP_Database_Backup {
+	
+	/**
+	 * データベースのバックアップを実行する
+	 * mysqldumpまたはPHPによるダンプを実行し、指定された圧縮形式で保存する
+	 *
+	 * @return string|WP_Error 成功時はファイルパス、失敗時はWP_Error
+	 */
+	public static function perform_backup() {
+		global $wpdb;
+		$opts = wp_parse_args(get_option(Simple_Backup_for_WP_Core::OPTION_KEY, []), Simple_Backup_for_WP_Core::defaults());
+		$abs_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
+		$dir_check = Simple_Backup_for_WP_Utilities::ensure_directory($abs_dir);
+		if (is_wp_error($dir_check)) {
+			return $dir_check;
+		}
+
+		$base_filename = Simple_Backup_for_WP_Utilities::replace_template_vars(Simple_Backup_for_WP_Core::DEFAULT_DB_FILENAME_TEMPLATE);
+		// remove known extensions if user accidentally included them
+		$base_filename = preg_replace('/\.(sql\.gz|zip)$/i', '', $base_filename);
+		$base_path = trailingslashit($abs_dir);
+		$sql_path = $base_path . $base_filename . '.sql';
+		$sql_size = 0;
+		if (file_exists($sql_path)) { $sql_size = (int) @filesize($sql_path); }
+		
+
+		// 使用したダンプ方法を記録
+		$dump_method = '';
+
+		// 1) export SQL via mysqldump if available, fallback to PHP dumper
+		$dump_result = self::dump_database_with_mysqldump($sql_path);
+		if (is_wp_error($dump_result)) {
+			$php_dump = self::dump_database_with_php($sql_path);
+			if (is_wp_error($php_dump)) {
+				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
+			}
+			$dump_method = 'PHPdump';
+		} else {
+			$dump_method = 'mysqldump';
+		}
+
+		// ダンプ方法を一時的に保存（リダイレクト後に表示するため）
+		set_transient('sbwp_last_dump_method', $dump_method, 300); // 5分間保存
+
+		$final_path = $sql_path;
+		$compression = 'zip';
+		if ($compression === 'zip') {
+			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+			if (function_exists('set_time_limit')) { @set_time_limit(0); }
+			if (!class_exists('ZipArchive')) {
+				@unlink($sql_path);
+				return new WP_Error('sbwp_zip', 'ZIP拡張が使用できません');
+			}
+			$zip_path = $base_path . $base_filename . '.zip';
+			$tmp_path = $zip_path . '.part';
+			$zStart = microtime(true);
+			$zip = new ZipArchive();
+			if ($zip->open($tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+				@unlink($sql_path);
+				return new WP_Error('sbwp_zip_open', 'ZIPファイルを作成できませんでした');
+			}
+			$zip->addFile($sql_path, basename($sql_path));
+			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, Simple_Backup_for_WP_Core::get_zip_level());
+			$zip->close();
+			@unlink($sql_path);
+			if (!@rename($tmp_path, $zip_path)) {
+				@unlink($tmp_path);
+				return new WP_Error('sbwp_zip_rename', 'ZIPファイルのリネームに失敗しました');
+			}
+		$final_path = $zip_path;
+		}
+
+		return $final_path;
+	}
+
+	/**
+	 * PHPのみでデータベースをダンプする（mysqldumpが使えない環境向けフォールバック）
+	 *
+	 * @param string $sql_path 出力先SQLファイルパス
+	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
+	 */
+	protected static function dump_database_with_php($sql_path) {
+		global $wpdb;
+		$handle = @fopen($sql_path, 'wb');
+		if (!$handle) {
+			return new WP_Error('sbwp_phpdump_open', 'SQLファイルを書き出せませんでした');
+		}
+		$site = site_url();
+		$header = "-- Simple Backup for WP PHP dump\n";
+		$header .= "-- Site: {$site}\n";
+		$header .= "-- Generation Time: " . current_time('Y-m-d H:i:s') . "\n";
+		$header .= "-- Timezone: " . get_option('timezone_string', 'UTC') . "\n\n";
+		fwrite($handle, $header);
+
+		$tables = $wpdb->get_col('SHOW TABLES');
+		if (empty($tables)) {
+			fclose($handle);
+			return new WP_Error('sbwp_phpdump_tables', 'テーブルが見つかりませんでした');
+		}
+
+		foreach ($tables as $table) {
+			// DROP + CREATE
+			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
+			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
+			$create = $wpdb->get_row("SHOW CREATE TABLE `{$table}`", ARRAY_N);
+			if (!empty($create[1])) {
+				fwrite($handle, $create[1] . ";\n\n");
+			}
+
+			// Data
+			fwrite($handle, "--\n-- Dumping data for table `{$table}`\n--\n");
+			$batch_size = 500;
+			$offset = 0;
+			$columns = $wpdb->get_col("SHOW COLUMNS FROM `{$table}`", 0);
+			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
+			
+			while (true) {
+				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `{$table}` LIMIT %d OFFSET %d", $batch_size, $offset), ARRAY_A);
+				if (empty($rows)) {
+					break;
+				}
+				
+				$values_sql_parts = [];
+				foreach ($rows as $row) {
+					$vals = [];
+					foreach ($columns as $col) {
+						$val = array_key_exists($col, $row) ? $row[$col] : null;
+						if (is_null($val)) {
+							$vals[] = 'NULL';
+						} elseif (is_numeric($val) && !preg_match('/^0[0-9]+$/', (string) $val)) {
+							$vals[] = (string) $val;
+						} else {
+							$vals[] = "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string) $val) . "'";
+						}
+					}
+					$values_sql_parts[] = '(' . implode(', ', $vals) . ')';
+				}
+				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode(",\n", $values_sql_parts) . ";\n";
+				fwrite($handle, $insert_sql);
+				$offset += $batch_size;
+			}
+		}
+
+		fclose($handle);
+		if (!file_exists($sql_path) || filesize($sql_path) === 0) {
+			return new WP_Error('sbwp_phpdump_empty', 'PHPダンプに失敗しました（空ファイル）');
+		}
+		return true;
+	}
+
+	/**
+	 * mysqldumpコマンドを使用してデータベースをダンプする
+	 *
+	 * @param string $sql_path 出力先SQLファイルパス
+	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
+	 */
+	protected static function dump_database_with_mysqldump($sql_path) {
+		// Validate exec availability
+		if (!function_exists('escapeshellarg') || !function_exists('exec')) {
+			return new WP_Error('sbwp_exec', 'サーバーでコマンド実行が許可されていません');
+		}
+		// Build mysqldump command
+		$db_host = defined('DB_HOST') ? DB_HOST : 'localhost';
+		$db_name = defined('DB_NAME') ? DB_NAME : '';
+		$db_user = defined('DB_USER') ? DB_USER : '';
+		$db_pass = defined('DB_PASSWORD') ? DB_PASSWORD : '';
+
+		$host = $db_host;
+		$port = '';
+		if (strpos($db_host, ':') !== false) {
+			list($host_part, $port_part) = explode(':', $db_host, 2);
+			$host = $host_part;
+			$port = $port_part;
+		}
+
+		$cmd = 'mysqldump';
+		$parts = [];
+		$parts[] = $cmd;
+		$parts[] = '-h' . escapeshellarg($host);
+		if ($port !== '') {
+			$parts[] = '-P' . escapeshellarg($port);
+		}
+		$parts[] = '-u' . escapeshellarg($db_user);
+		if ($db_pass !== '') {
+			$parts[] = '-p' . escapeshellarg($db_pass);
+		}
+		$parts[] = '--single-transaction';
+		$parts[] = '--quick';
+		$parts[] = '--hex-blob';
+		$maxpkt = apply_filters('sbwp_dump_max_allowed_packet', Simple_Backup_for_WP_Core::DUMP_MAX_ALLOWED_PACKET);
+		if (is_string($maxpkt) && $maxpkt !== '') {
+			$parts[] = '--max-allowed-packet=' . escapeshellarg($maxpkt);
+		}
+		$parts[] = escapeshellarg($db_name);
+		$command = implode(' ', $parts) . ' > ' . escapeshellarg($sql_path);
+
+		@exec($command . ' 2>&1', $output, $code);
+		if ((int) $code !== 0 || !file_exists($sql_path) || filesize($sql_path) === 0) {
+			return new WP_Error('sbwp_dump', 'mysqldumpに失敗しました: ' . implode("\n", (array) $output));
+		}
+		return true;
+	}
+}

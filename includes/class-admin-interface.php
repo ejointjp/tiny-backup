@@ -139,6 +139,9 @@ class SBWP_Admin_Interface {
 						}
 						}
 					});
+					
+					// バックアップボタンの状態を更新
+					updateBackupButton();
 				}
 			}
 			
@@ -150,6 +153,12 @@ class SBWP_Admin_Interface {
 				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
 				if (backupFilesCheckbox) {
 					backupFilesCheckbox.addEventListener('change', toggleFileRelatedSettings);
+				}
+				
+				// データベースバックアップチェックボックスの変更を監視
+				var backupDatabaseCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_db]"]');
+				if (backupDatabaseCheckbox) {
+					backupDatabaseCheckbox.addEventListener('change', updateBackupButton);
 				}
 			});
 			var selected = new Set();
@@ -173,6 +182,38 @@ class SBWP_Admin_Interface {
 						selected_folders: selectedArray
 					};
 					optionsValueEl.textContent = JSON.stringify(optionsValue, null, 2);
+				}
+			}
+			
+			// バックアップボタンの有効/無効を制御する関数
+			function updateBackupButton() {
+				var backupButton = document.getElementById('sbwp-backup-button');
+				var backupFilesCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_files]"]');
+				var backupDatabaseCheckbox = document.querySelector('input[name="<?php echo esc_js(SBWP_Core::OPTION_KEY); ?>[backup_db]"]');
+				
+				if (!backupButton) return;
+				
+				var hasSelection = false;
+				
+				// データベースバックアップが選択されている場合
+				if (backupDatabaseCheckbox && backupDatabaseCheckbox.checked) {
+					hasSelection = true;
+				}
+				
+				// ファイルバックアップが選択されている場合（フォルダの選択は問わない）
+				if (backupFilesCheckbox && backupFilesCheckbox.checked) {
+					hasSelection = true;
+				}
+				
+				// ボタンの有効/無効を設定
+				backupButton.disabled = !hasSelection;
+				
+				if (hasSelection) {
+					backupButton.style.opacity = '1';
+					backupButton.style.cursor = 'pointer';
+				} else {
+					backupButton.style.opacity = '0.5';
+					backupButton.style.cursor = 'not-allowed';
 				}
 			}
 			function compressSelected(list){
@@ -222,6 +263,8 @@ class SBWP_Admin_Interface {
 					
 					// デバッグ情報を更新
 					updateDebugInfo();
+					// バックアップボタンの状態を更新
+					updateBackupButton();
 				});
 				var label = document.createElement('label');
 				label.textContent = item.name + (item.type==='dir'?'/' :'');
@@ -284,6 +327,8 @@ class SBWP_Admin_Interface {
 										
 										// デバッグ情報を更新
 										updateDebugInfo();
+										// バックアップボタンの状態を更新
+										updateBackupButton();
 									});
 								}
 							}
@@ -295,6 +340,8 @@ class SBWP_Admin_Interface {
 				
 				// 初期デバッグ情報を更新
 				updateDebugInfo();
+				// 初期バックアップボタンの状態を更新
+				updateBackupButton();
 			}
 
 			// 「今すぐバックアップ」送信時に選択内容をhiddenで付与
@@ -442,7 +489,7 @@ class SBWP_Admin_Interface {
 			<form id="sbwp-form" class="sbwp-backup-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="sbwp_backup_now" />
 				<?php wp_nonce_field(SBWP_Core::NONCE_ACTION, SBWP_Core::NONCE_NAME); ?>
-				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false); ?>
+				<?php submit_button('今すぐバックアップ', 'primary', 'submit', false, ['id' => 'sbwp-backup-button']); ?>
 			</form>
 			<?php $sbwp_ajax_nonce = wp_create_nonce('sbwp_start_backup'); ?>
 			<div id="sbwp-progress-wrap" class="sbwp-progress-wrap">

@@ -222,6 +222,7 @@
 
     // プログレス表示機能
     function initProgressDisplay() {
+        var __ = (window.wp && window.wp.i18n && window.wp.i18n.__) ? window.wp.i18n.__ : function(s){ return s; };
         var btn = document.getElementById('tnbu-backup-button');
         if (!btn) return;
         var wrap = document.getElementById('tnbu-progress-wrap');
@@ -263,8 +264,7 @@
                         if (spinner) spinner.classList.remove('tnbu-visible');
                         // 完了時はスピナーを非表示にしてチェックマークを表示
                         if (message) {
-                            var check = (window.tnbuI18n && window.tnbuI18n.pollingDoneCheck) ? window.tnbuI18n.pollingDoneCheck : '✓ ';
-                            message.innerHTML = '<span>' + check + statusMessage + '</span>';
+                            message.innerHTML = '<span>✓ ' + statusMessage + '</span>';
                         }
                         setTimeout(function() { window.location.reload(); }, 1200);
                     }
@@ -276,7 +276,7 @@
             e.preventDefault();
             if (btn) {
                 btn.disabled = true;
-                var backing = (window.tnbuI18n && window.tnbuI18n.backingUp) ? window.tnbuI18n.backingUp : 'Backing up...';
+                var backing = __('Backing up', 'tiny-backup') + '...';
                 btn.value = backing;
                 btn.textContent = backing;
             }
@@ -284,7 +284,7 @@
             if (spinner) spinner.classList.add('tnbu-visible');
             if (message) {
                 var textSpan = message.querySelector('span');
-                var starting = (window.tnbuI18n && window.tnbuI18n.startingBackup) ? window.tnbuI18n.startingBackup : 'Starting backup...';
+                var starting = __('Starting backup', 'tiny-backup') + '...';
                 if (textSpan) {
                     textSpan.textContent = starting;
                 } else {
@@ -322,7 +322,7 @@
                         }
                         if (spinner) spinner.classList.remove('tnbu-visible');
                         if (message) {
-                            var failed = (window.tnbuI18n && window.tnbuI18n.backupFailed) ? window.tnbuI18n.backupFailed : 'Backup failed';
+                            var failed = __('Backup failed', 'tiny-backup');
                             message.innerHTML = '<span style="color: #d63638; font-weight: bold;">✗ ' + failed + '</span>';
                         }
                     }
@@ -339,7 +339,7 @@
                     }
                     if (spinner) spinner.classList.remove('tnbu-visible');
                     if (message) {
-                        var neterr = (window.tnbuI18n && window.tnbuI18n.networkError) ? window.tnbuI18n.networkError : 'Network error occurred';
+                        var neterr = __('Network error occurred', 'tiny-backup');
                         message.innerHTML = '<span style="color: #d63638; font-weight: bold;">✗ ' + neterr + '</span>';
                     }
                 });

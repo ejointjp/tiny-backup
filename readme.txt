@@ -2,8 +2,8 @@
 Contributors: Takashi Fujisaki
 Tags: backup, database, files, zip, admin
 Requires at least: 6.0.0
-Tested up to: 6.8
-Requires PHP: 8.3
+Tested up to: 6.8.3
+Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -37,7 +37,9 @@ By default, backups are saved to `wp-content/tiny-backup`.
 
 = Can I change the destination directory? =
 
-The destination cannot be changed intentionally. If there are many requests, we may add this feature. = Are scheduled backups supported? =
+The destination cannot be changed intentionally. If there are many requests, we may add this feature.
+
+= Are scheduled backups supported? =
 
 Not currently supported. This initial version only supports manual backups. Scheduled backups may be added in a future version.
 

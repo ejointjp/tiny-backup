@@ -125,13 +125,16 @@ class TNBU_Database_Backup {
 			/* translators: 1: table name, 2: current index, 3: total tables */
 			TNBU_Progress_Manager::set_progress(sprintf(__('Processing table: %1$s (%2$d/%3$d)', 'tiny-backup'), $table, $current_table, $total_tables), false, null);
 			
+			// 识別子（テーブル名）を安全にクオート
+			$table_quoted = '`' . str_replace('`', '``', (string) $table) . '`';
+			
 			// DROP + CREATE
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
-			$create = $wpdb->get_row($wpdb->prepare("SHOW CREATE TABLE `%s`", $table), ARRAY_N);
+			$create = $wpdb->get_row("SHOW CREATE TABLE {$table_quoted}", ARRAY_N);
 			if (!empty($create[1])) {
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 				fwrite($handle, $create[1] . ";\n\n");
@@ -143,17 +146,22 @@ class TNBU_Database_Backup {
 			$batch_size = 500;
 			$offset = 0;
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
-			$columns = $wpdb->get_col($wpdb->prepare("SHOW COLUMNS FROM `%s`", $table), 0);
+			$columns = $wpdb->get_col("SHOW COLUMNS FROM {$table_quoted}", 0);
+			if (empty($columns)) {
+				// カラムが取得できないテーブルはスキップ
+				continue;
+			}
 			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
 			
 			// テーブルの行数を取得（プログレス計算用）
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
-			$total_rows = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `%s`", $table));
+			$total_rows = $wpdb->get_var("SELECT COUNT(*) FROM {$table_quoted}");
 			$processed_rows = 0;
 			
 			while (true) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
-				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `%s` LIMIT %d OFFSET %d", $table, $batch_size, $offset), ARRAY_A);
+				$sql_rows = $wpdb->prepare("SELECT * FROM {$table_quoted} LIMIT %d OFFSET %d", $batch_size, $offset);
+				$rows = $wpdb->get_results($sql_rows, ARRAY_A);
 				if (empty($rows)) {
 					break;
 				}

@@ -270,7 +270,7 @@ class TNBU_Admin_Interface {
 
 		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'' . esc_js(__('Delete the selected files. Are you sure?', 'tiny-backup')) . '\');" class="tnbu-backup-actions">';
 		echo '<input type="hidden" name="action" value="tnbu_delete_selected_backups" />';
-		wp_nonce_field('tnbu_delete_selected_backups', 'tnbu_delete_selected_nonce', true, false);
+		echo wp_nonce_field('tnbu_delete_selected_backups', 'tnbu_delete_selected_nonce', true, false);
 		echo '<table class="wp-list-table widefat striped tnbu-backup-table">';
 		echo '<thead><tr>';
 		echo '<th><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.tnbu-select-file\').forEach(function(el){el.checked=c;});" /></th>';

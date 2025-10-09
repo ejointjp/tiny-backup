@@ -45,8 +45,8 @@ class TNBU_Ajax_Handler {
 			$res = TNBU_Database_Backup::perform_backup();
 			if (is_wp_error($res)) { 
 				$error = $res; 
-			/* translators: %s: error message */
-			TNBU_Progress_Manager::set_progress(sprintf(__('Database backup error: %s', 'tiny-backup'), $res->get_error_message()), false, null);
+				/* translators: %s: error message */
+				TNBU_Progress_Manager::set_progress(sprintf(__('Database backup error: %s', 'tiny-backup'), $res->get_error_message()), false, null);
 			} else { 
 				$db_result_path = $res;
 				$last_result_path = $res;
@@ -240,18 +240,34 @@ class TNBU_Ajax_Handler {
 			wp_die(esc_html__('Invalid file path.', 'tiny-backup'));
 		}
 
-		// ファイルのダウンロード
+		// ダウンロード
 		$file_size = filesize($file_path);
 		$mime_type = TNBU_Utilities::get_mime_type($filename);
 
+		// タイムアウト設定
+		if (function_exists('set_time_limit')) {
+			@set_time_limit(0);
+		}
+
+		// ヘッダー送信
 		header('Content-Type: ' . $mime_type);
 		header('Content-Disposition: attachment; filename="' . $filename . '"');
 		header('Content-Length: ' . $file_size);
 		header('Cache-Control: no-cache, must-revalidate');
-		header('Expires: 0');
+		header('Pragma: no-cache');
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Direct file output for download
-		readfile($file_path);
+		// ファイル送信
+		$fp = @fopen($file_path, 'rb');
+		if ($fp === false) {
+			wp_die(esc_html__('File open error.', 'tiny-backup'));
+		}
+
+		while (!feof($fp)) {
+			echo @fread($fp, 1024 * 1024); // 1MBずつ読み込み
+			@flush();
+		}
+
+		@fclose($fp);
 		exit;
 	}
 

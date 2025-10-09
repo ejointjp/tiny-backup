@@ -1,5 +1,5 @@
 /**
- * Simple Backup for WP - Admin JavaScript
+ * Tiny Backup - Admin JavaScript
  */
 
 (function() {
@@ -7,23 +7,23 @@
 
     // グローバル変数
     var selected = new Set();
-    var fileTree = document.getElementById('sbwp-files-tree');
-    var settingsForm = document.getElementById('sbwp-settings-form');
-    var backupForm = document.getElementById('sbwp-form');
+    var fileTree = document.getElementById('tnbu-files-tree');
+    var settingsForm = document.getElementById('tnbu-settings-form');
+    var backupForm = document.getElementById('tnbu-form');
 
     // ファイルバックアップチェックボックスの制御
     function toggleFileRelatedSettings() {
-        var backupFilesCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_files]"]');
+        var backupFilesCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_files]"]');
         if (backupFilesCheckbox) {
-            var fileRelatedElements = document.querySelectorAll('.sbwp-file-related');
+            var fileRelatedElements = document.querySelectorAll('.tnbu-file-related');
             fileRelatedElements.forEach(function(element) {
                 // 親のtr要素を取得
                 var row = element.closest('tr');
                 if (row) {
                     if (backupFilesCheckbox.checked) {
-                        row.classList.remove('sbwp-hidden');
+                        row.classList.remove('tnbu-hidden');
                     } else {
-                        row.classList.add('sbwp-hidden');
+                        row.classList.add('tnbu-hidden');
                     }
                 }
             });
@@ -36,9 +36,9 @@
     
     // バックアップボタンの有効/無効を制御する関数
     function updateBackupButton() {
-        var backupButton = document.getElementById('sbwp-backup-button');
-        var backupFilesCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_files]"]');
-        var backupDatabaseCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_db]"]');
+        var backupButton = document.getElementById('tnbu-backup-button');
+        var backupFilesCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_files]"]');
+        var backupDatabaseCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_db]"]');
         
         if (!backupButton) return;
         
@@ -114,8 +114,8 @@
 
     function apiList(path) {
         var requestData = new FormData();
-        requestData.append('action', 'sbwp_list_wpcontent');
-        requestData.append('nonce', window.sbwpFilesNonce || '');
+        requestData.append('action', 'tnbu_list_wpcontent');
+        requestData.append('nonce', window.tnbuFilesNonce || '');
         requestData.append('path', path || '');
         return fetch(window.ajaxurl || '/wp-admin/admin-ajax.php', { method:'POST', body: requestData, credentials:'same-origin' })
             .then(function(r){ return r.json(); });
@@ -124,7 +124,7 @@
     function renderTwoLevel(rootItems){
         fileTree.innerHTML = '';
         var rootList = document.createElement('ul');
-        rootList.className = 'sbwp-files-tree';
+        rootList.className = 'tnbu-files-tree';
         rootItems.forEach(function(it){
             var listItem = makeItemLi(it);
             if (it.type === 'dir') {
@@ -133,7 +133,7 @@
                     var children = (responseData.data.items || []).filter(function(c){ return c.type === 'dir'; });
                     if (children.length) {
                         var childList = document.createElement('ul');
-                        childList.className = 'sbwp-files-tree sbwp-files-tree-child';
+                        childList.className = 'tnbu-files-tree tnbu-files-tree-child';
                         children.forEach(function(ch){ childList.appendChild(makeItemLi(ch)); });
                         listItem.appendChild(childList);
                         // 親フォルダ（themes/, plugins/など）のチェック状態を監視して、子フォルダの無効化を制御
@@ -194,11 +194,11 @@
     // 設定保存時にも選択内容をhiddenで送信
     if (settingsForm) {
         settingsForm.addEventListener('submit', function(){
-            Array.from(settingsForm.querySelectorAll('input[name="' + window.sbwpOptionKey + '[selected_items][]"]')).forEach(function(n){ n.remove(); });
+            Array.from(settingsForm.querySelectorAll('input[name="' + window.tnbuOptionKey + '[selected_items][]"]')).forEach(function(n){ n.remove(); });
             compressSelected(selected).forEach(function(rel){
                 var h = document.createElement('input');
                 h.type = 'hidden';
-                h.name = window.sbwpOptionKey + '[selected_items][]';
+                h.name = window.tnbuOptionKey + '[selected_items][]';
                 h.value = rel;
                 settingsForm.appendChild(h);
             });
@@ -206,8 +206,8 @@
     }
 
     // 初期選択（保存済み）
-    if (window.sbwpPresetItems && window.sbwpPresetItems.length > 0) {
-        window.sbwpPresetItems.forEach(function(p){ selected.add(p); });
+    if (window.tnbuPresetItems && window.tnbuPresetItems.length > 0) {
+        window.tnbuPresetItems.forEach(function(p){ selected.add(p); });
     }
 
     // ファイルツリーの初期化
@@ -222,16 +222,16 @@
 
     // プログレス表示機能
     function initProgressDisplay() {
-        var btn = document.getElementById('sbwp-backup-button');
+        var btn = document.getElementById('tnbu-backup-button');
         if (!btn) return;
-        var wrap = document.getElementById('sbwp-progress-wrap');
-        var message = document.getElementById('sbwp-progress-message');
-        var spinner = document.getElementById('sbwp-progress-spinner');
+        var wrap = document.getElementById('tnbu-progress-wrap');
+        var message = document.getElementById('tnbu-progress-message');
+        var spinner = document.getElementById('tnbu-progress-spinner');
         var timer = null;
         var originalButtonText = btn ? (btn.value || btn.textContent) : '';
         
         function poll() {
-            var url = window.ajaxurl + '?action=sbwp_progress&_=' + Date.now();
+            var url = window.ajaxurl + '?action=tnbu_progress&_=' + Date.now();
             fetch(url, {credentials: 'same-origin'})
                 .then(function(r) { return r.json(); })
                 .then(function(responseData) {
@@ -242,13 +242,13 @@
                     if (message && statusMessage) {
                         // スピナーを表示してメッセージを更新
                         if (spinner) {
-                            spinner.classList.add('sbwp-visible');
+                            spinner.classList.add('tnbu-visible');
                         }
                         var textSpan = message.querySelector('span');
                         if (textSpan) {
                             textSpan.textContent = statusMessage;
                         } else {
-                            message.innerHTML = '<div id="sbwp-progress-spinner" class="sbwp-progress-spinner sbwp-visible"></div><span>' + statusMessage + '</span>';
+                            message.innerHTML = '<div id="tnbu-progress-spinner" class="tnbu-progress-spinner tnbu-visible"></div><span>' + statusMessage + '</span>';
                         }
                     }
                     
@@ -260,10 +260,10 @@
                             btn.value = originalButtonText;
                             btn.textContent = originalButtonText;
                         }
-                        if (spinner) spinner.classList.remove('sbwp-visible');
+                        if (spinner) spinner.classList.remove('tnbu-visible');
                         // 完了時はスピナーを非表示にしてチェックマークを表示
                         if (message) {
-                            var check = (window.sbwpI18n && window.sbwpI18n.pollingDoneCheck) ? window.sbwpI18n.pollingDoneCheck : '✓ ';
+                            var check = (window.tnbuI18n && window.tnbuI18n.pollingDoneCheck) ? window.tnbuI18n.pollingDoneCheck : '✓ ';
                             message.innerHTML = '<span>' + check + statusMessage + '</span>';
                         }
                         setTimeout(function() { window.location.reload(); }, 1200);
@@ -276,19 +276,19 @@
             e.preventDefault();
             if (btn) {
                 btn.disabled = true;
-                var backing = (window.sbwpI18n && window.sbwpI18n.backingUp) ? window.sbwpI18n.backingUp : 'Backing up...';
+                var backing = (window.tnbuI18n && window.tnbuI18n.backingUp) ? window.tnbuI18n.backingUp : 'Backing up...';
                 btn.value = backing;
                 btn.textContent = backing;
             }
-            if (wrap) wrap.classList.add('sbwp-visible');
-            if (spinner) spinner.classList.add('sbwp-visible');
+            if (wrap) wrap.classList.add('tnbu-visible');
+            if (spinner) spinner.classList.add('tnbu-visible');
             if (message) {
                 var textSpan = message.querySelector('span');
-                var starting = (window.sbwpI18n && window.sbwpI18n.startingBackup) ? window.sbwpI18n.startingBackup : 'Starting backup...';
+                var starting = (window.tnbuI18n && window.tnbuI18n.startingBackup) ? window.tnbuI18n.startingBackup : 'Starting backup...';
                 if (textSpan) {
                     textSpan.textContent = starting;
                 } else {
-                    message.innerHTML = '<div id="sbwp-progress-spinner" class="sbwp-progress-spinner sbwp-visible"></div><span>' + starting + '</span>';
+                    message.innerHTML = '<div id="tnbu-progress-spinner" class="tnbu-progress-spinner tnbu-visible"></div><span>' + starting + '</span>';
                 }
             }
             
@@ -299,12 +299,12 @@
             timer = setInterval(poll, 500);
             
             var requestData = new FormData();
-            requestData.append('action', 'sbwp_start_backup');
-            requestData.append('nonce', window.sbwpAjaxNonce || '');
+            requestData.append('action', 'tnbu_start_backup');
+            requestData.append('nonce', window.tnbuAjaxNonce || '');
             // 選択された項目を送信（親優先で圧縮）
             var compressedSelectedItems = compressSelected(selected);
             compressedSelectedItems.forEach(function(rel){
-                requestData.append('sbwp_selected_items[]', rel);
+                requestData.append('tnbu_selected_items[]', rel);
             });
             fetch(window.ajaxurl, {method: 'POST', body: requestData, credentials: 'same-origin'})
                 .then(function(r) { return r.json(); })
@@ -320,9 +320,9 @@
                             btn.value = originalButtonText;
                             btn.textContent = originalButtonText;
                         }
-                        if (spinner) spinner.classList.remove('sbwp-visible');
+                        if (spinner) spinner.classList.remove('tnbu-visible');
                         if (message) {
-                            var failed = (window.sbwpI18n && window.sbwpI18n.backupFailed) ? window.sbwpI18n.backupFailed : 'Backup failed';
+                            var failed = (window.tnbuI18n && window.tnbuI18n.backupFailed) ? window.tnbuI18n.backupFailed : 'Backup failed';
                             message.innerHTML = '<span style="color: #d63638; font-weight: bold;">✗ ' + failed + '</span>';
                         }
                     }
@@ -337,9 +337,9 @@
                         btn.value = originalButtonText;
                         btn.textContent = originalButtonText;
                     }
-                    if (spinner) spinner.classList.remove('sbwp-visible');
+                    if (spinner) spinner.classList.remove('tnbu-visible');
                     if (message) {
-                        var neterr = (window.sbwpI18n && window.sbwpI18n.networkError) ? window.sbwpI18n.networkError : 'Network error occurred';
+                        var neterr = (window.tnbuI18n && window.tnbuI18n.networkError) ? window.tnbuI18n.networkError : 'Network error occurred';
                         message.innerHTML = '<span style="color: #d63638; font-weight: bold;">✗ ' + neterr + '</span>';
                     }
                 });
@@ -352,13 +352,13 @@
         toggleFileRelatedSettings();
         
         // チェックボックスの変更を監視
-        var backupFilesCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_files]"]');
+        var backupFilesCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_files]"]');
         if (backupFilesCheckbox) {
             backupFilesCheckbox.addEventListener('change', toggleFileRelatedSettings);
         }
         
         // データベースバックアップチェックボックスの変更を監視
-        var backupDatabaseCheckbox = document.querySelector('input[name="' + window.sbwpOptionKey + '[backup_db]"]');
+        var backupDatabaseCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_db]"]');
         if (backupDatabaseCheckbox) {
             backupDatabaseCheckbox.addEventListener('change', updateBackupButton);
         }
@@ -368,7 +368,7 @@
     });
 
     // グローバルに公開する関数（必要に応じて）
-    window.SBWP_Admin = {
+    window.TNBU_Admin = {
         updateBackupButton: updateBackupButton,
         selected: selected
     };

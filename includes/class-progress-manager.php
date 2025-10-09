@@ -2,14 +2,14 @@
 /**
  * プログレス管理クラス
  * 
- * @package Simple_Backup_for_WP
+ * @package Tiny_Backup
  */
 
 if (!defined('ABSPATH')) {
 	exit;
 }
 
-class SBWP_Progress_Manager {
+class TNBU_Progress_Manager {
 	
 	/**
 	 * バックアップ処理の進捗メッセージと完了状態を保存
@@ -20,14 +20,14 @@ class SBWP_Progress_Manager {
 			'done' => (bool) $done,
 			'speed' => $mbps === null ? null : (float) $mbps,
 		];
-		set_transient('sbwp_progress_' . get_current_user_id(), $payload, 300);
+		set_transient('tnbu_progress_' . get_current_user_id(), $payload, 300);
 	}
 
 	/**
 	 * 現在のバックアップ処理の進捗状況を取得
 	 */
 	public static function get_progress() {
-		$payload = get_transient('sbwp_progress_' . get_current_user_id());
+		$payload = get_transient('tnbu_progress_' . get_current_user_id());
 		if (!is_array($payload)) {
 			$payload = ['message' => __('Idle', 'simple-backup-for-wp'), 'done' => false, 'speed' => null];
 		}
@@ -38,7 +38,7 @@ class SBWP_Progress_Manager {
 	 * プログレス状態をクリアする
 	 */
 	public static function clear_progress() {
-		delete_transient('sbwp_progress_' . get_current_user_id());
+		delete_transient('tnbu_progress_' . get_current_user_id());
 	}
 
 	/**

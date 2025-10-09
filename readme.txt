@@ -1,4 +1,4 @@
-=== Simple Backup for WP ===
+=== Tiny Backup ===
 Contributors: Takashi Fujisaki
 Tags: backup, database, files, zip, admin
 Requires at least: 6.0.0
@@ -12,7 +12,7 @@ Simple and minimal backup plugin for WordPress. Create database and files backup
 
 == Description ==
 
-Simple Backup for WP is a WordPress plugin that allows you to create backup files simply and without any complicated configuration.
+Tiny Backup is a WordPress plugin that allows you to create backup files simply and without any complicated configuration.
 You can create and download the bare minimum backup with just one click, stress-free.
 
 - Database backup (SQL inside ZIP)
@@ -26,14 +26,14 @@ This plugin is ideal for small to medium sites that need quick on-demand backups
 
 1. Upload the plugin to the `/wp-content/plugins/` directory or install via the WordPress Plugins screen.
 2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Go to Tools → Simple Backup for WP.
+3. Go to Tools → Tiny Backup.
 4. Choose backup targets and click "Run backup now".
 
 == Frequently Asked Questions ==
 
 = Where are backups saved? =
 
-By default, backups are saved to `wp-content/simple-backup-for-wp`.
+By default, backups are saved to `wp-content/tiny-backup`.
 
 = Can I change the destination directory? =
 

@@ -1,12 +1,12 @@
 <?php
 /*
-Plugin Name: Simple Backup for WP
+Plugin Name: Tiny Backup
 Description: Create database and files backups with minimal setup.
 Version: 0.1.0
 Author: Takashi Fujisaki
-Plugin URI: https://wordpress.org/plugins/simple-backup-for-wp/
+Plugin URI: https://wordpress.org/plugins/tiny-backup/
 Author URI: https://yuiami.jp
-Text Domain: simple-backup-for-wp
+Text Domain: tiny-backup
 Domain Path: /languages
 Requires at least: 6.0.0
 Requires PHP: 8.3
@@ -19,8 +19,6 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-// テキストドメイン読み込み（WordPress 4.6以降は自動読み込み）
-
 // クラスファイルを読み込み
 require_once plugin_dir_path(__FILE__) . 'includes/class-utilities.php';
 require_once plugin_dir_path(__FILE__) . 'includes/class-progress-manager.php';
@@ -32,7 +30,7 @@ require_once plugin_dir_path(__FILE__) . 'includes/class-core.php';
 
 
 // プラグイン初期化
-SBWP_Core::init();
+TNBU_Core::init();
 
 // 有効化フック（WPの定石としてメインファイルで登録）
-register_activation_hook(__FILE__, ['SBWP_Core', 'on_activate']);
+register_activation_hook(__FILE__, ['TNBU_Core', 'on_activate']);

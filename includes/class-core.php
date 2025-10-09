@@ -2,15 +2,15 @@
 /**
  * メインクラス
  * 
- * @package Simple_Backup_for_WP
+ * @package Tiny_Backup
  */
 
 if (!defined('ABSPATH')) {
 	exit;
 }
 
-class SBWP_Core {
-	const OPTION_KEY = 'sbwp_settings';	// プラグインの設定を保存するためのオプションキー
+class TNBU_Core {
+	const OPTION_KEY = 'tnbu_settings';	// プラグインの設定を保存するためのオプションキー
 
 	/**
 	 * 設定の初期値（編集しやすいよう上部に集約）
@@ -18,7 +18,7 @@ class SBWP_Core {
 	 */
 	const DEFAULT_DB_FILENAME_TEMPLATE = '{db}-{date}-db';
 	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
-	const DEFAULT_DIR_SUFFIX = 'simple-backup-for-wp'; // wp-content直下にこのサブフォルダを作成
+	const DEFAULT_DIR_SUFFIX = 'tiny-backup'; // wp-content直下にこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
 	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
@@ -30,7 +30,7 @@ class SBWP_Core {
 	 * 圧縮レベルを取得（フィルタ対応）
 	 */
 	public static function get_zip_level() {
-		return (int) apply_filters('sbwp_zip_level', self::ZIP_LEVEL);
+		return (int) apply_filters('tnbu_zip_level', self::ZIP_LEVEL);
 	}
 
 	/**
@@ -39,17 +39,17 @@ class SBWP_Core {
 	 * @return void
 	 */
 	public static function init() {
-		add_action('admin_menu', ['SBWP_Admin_Interface', 'add_menu']);
-		add_action('admin_init', ['SBWP_Admin_Interface', 'register_settings']);
-		add_action('admin_enqueue_scripts', ['SBWP_Admin_Interface', 'enqueue_admin_assets']);
-		add_action('admin_post_sbwp_download_backup', ['SBWP_Ajax_Handler', 'handle_download_backup']);
-		add_action('admin_post_sbwp_delete_selected_backups', ['SBWP_Ajax_Handler', 'handle_delete_selected_backups']);
-		add_action('admin_post_sbwp_reset_settings', ['SBWP_Ajax_Handler', 'handle_reset_settings']);
-		add_action('admin_notices', ['SBWP_Admin_Interface', 'show_admin_notices']);
-		add_action('wp_ajax_sbwp_progress', ['SBWP_Ajax_Handler', 'ajax_progress']);
-		add_action('wp_ajax_sbwp_start_backup', ['SBWP_Ajax_Handler', 'ajax_start_backup']);
+		add_action('admin_menu', ['TNBU_Admin_Interface', 'add_menu']);
+		add_action('admin_init', ['TNBU_Admin_Interface', 'register_settings']);
+		add_action('admin_enqueue_scripts', ['TNBU_Admin_Interface', 'enqueue_admin_assets']);
+		add_action('admin_post_tnbu_download_backup', ['TNBU_Ajax_Handler', 'handle_download_backup']);
+		add_action('admin_post_tnbu_delete_selected_backups', ['TNBU_Ajax_Handler', 'handle_delete_selected_backups']);
+		add_action('admin_post_tnbu_reset_settings', ['TNBU_Ajax_Handler', 'handle_reset_settings']);
+		add_action('admin_notices', ['TNBU_Admin_Interface', 'show_admin_notices']);
+		add_action('wp_ajax_tnbu_progress', ['TNBU_Ajax_Handler', 'ajax_progress']);
+		add_action('wp_ajax_tnbu_start_backup', ['TNBU_Ajax_Handler', 'ajax_start_backup']);
 		// Files list endpoint for selection UI
-		add_action('wp_ajax_sbwp_list_wpcontent', ['SBWP_Ajax_Handler', 'ajax_list_wpcontent']);
+		add_action('wp_ajax_tnbu_list_wpcontent', ['TNBU_Ajax_Handler', 'ajax_list_wpcontent']);
 	}
 
 	/**

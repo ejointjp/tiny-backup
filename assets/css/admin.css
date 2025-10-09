@@ -1,23 +1,23 @@
-.sbwp-wrap code {
+.tnbu-wrap code {
     background-color: transparent;
 }
 
 
 /* バックアップ対象チェックボックス */
-.sbwp-backup-toggles {
+.tnbu-backup-toggles {
     display: flex;
     gap: 18px;
     align-items: center;
 }
 
-.sbwp-backup-toggles label {
+.tnbu-backup-toggles label {
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
 /* ファイル選択UI */
-.sbwp-files-ui {
+.tnbu-files-ui {
     max-height: 360px;
     overflow: auto;
     border: 1px solid #ccd0d4;
@@ -26,40 +26,40 @@
     background: #fff;
 }
 
-.sbwp-files-tree {
+.tnbu-files-tree {
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
-.sbwp-files-tree li {
+.tnbu-files-tree li {
     margin: 2px 0;
 }
 
-.sbwp-files-tree label {
+.tnbu-files-tree label {
     margin-left: 6px;
     cursor: pointer;
 }
 
 /* 保存先ディレクトリ */
-.sbwp-target-dir {
+.tnbu-target-dir {
     display: flex;
     align-items: center;
     gap: 6px;
     max-width: 100%;
 }
 
-.sbwp-target-dir code {
+.tnbu-target-dir code {
     white-space: nowrap;
 }
 
 /* プログレス表示 */
-.sbwp-progress-wrap {
+.tnbu-progress-wrap {
     margin-top: 12px;
     display: none;
 }
 
-.sbwp-progress-message {
+.tnbu-progress-message {
     margin-bottom: 8px;
     padding: 12px 16px;
     background: #f0f6fc;
@@ -74,29 +74,29 @@
 }
 
 /* ローディングスピナー */
-.sbwp-progress-spinner {
+.tnbu-progress-spinner {
     display: none;
     width: 12px;
     height: 12px;
     border: 2px solid #cccccc;
     border-top: 2px solid #007cba;
     border-radius: 50%;
-    animation: sbwp-spin 0.8s linear infinite;
+    animation: tnbu-spin 0.8s linear infinite;
     flex-shrink: 0;
 }
 
 /* スピナーが表示されている時 */
-.sbwp-progress-spinner.sbwp-visible {
+.tnbu-progress-spinner.tnbu-visible {
     display: inline-block !important;
 }
 
-@keyframes sbwp-spin {
+@keyframes tnbu-spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
 
 /* スピナーが表示されている時のメッセージスタイル */
-.sbwp-progress-message:has(.sbwp-progress-spinner) {
+.tnbu-progress-message:has(.tnbu-progress-spinner) {
     background: #f8f9fa;
     border-color: #007cba;
     color: #1e3a8a;
@@ -104,85 +104,85 @@
 }
 
 /* スピナーとテキストの配置 */
-.sbwp-progress-message {
+.tnbu-progress-message {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
 /* バックアップボタンの状態 */
-.sbwp-backup-button:disabled {
+.tnbu-backup-button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
 
-.sbwp-backup-button:disabled:hover {
+.tnbu-backup-button:disabled:hover {
     background: #0073aa;
     border-color: #005a87;
 }
 
 /* バックアップファイル一覧 */
-.sbwp-backup-list {
+.tnbu-backup-list {
     margin-top: 40px;
 }
 
-.sbwp-backup-list h3 {
+.tnbu-backup-list h3 {
     font-size: 1rem;
 }
 
-.sbwp-backup-table {
+.tnbu-backup-table {
     width: 100%;
     table-layout: auto;
 }
 
-.sbwp-backup-table th {
+.tnbu-backup-table th {
     width: 24px;
 }
 
-.sbwp-backup-table input[type="checkbox"] {
+.tnbu-backup-table input[type="checkbox"] {
     margin: 0 0.5rem;
 }
 
-.sbwp-backup-actions {
+.tnbu-backup-actions {
     margin-top: 8px;
 }
 
 
 /* フォーム */
-.sbwp-settings-form {
+.tnbu-settings-form {
     margin-top: 1em;
 }
 
-.sbwp-reset-form {
+.tnbu-reset-form {
     display: inline-block;
 }
 
-.sbwp-backup-form {
+.tnbu-backup-form {
     margin-top: 1em;
 }
 
 /* 区切り線 */
-.sbwp-divider {
+.tnbu-divider {
     margin-block: 2rem;
 }
 
 /* ファイルツリーの子要素 */
-.sbwp-files-tree-child {
+.tnbu-files-tree-child {
     margin: 2px 0 0 14px;
     padding: 2px 0 0 10px;
 }
 
 /* バックアップアクション */
-.sbwp-backup-actions-buttons {
+.tnbu-backup-actions-buttons {
     margin-top: 8px;
 }
 
 /* 表示/非表示制御 */
-.sbwp-hidden {
+.tnbu-hidden {
     display: none !important;
 }
 
-.sbwp-visible {
+.tnbu-visible {
     display: block !important;
 }
 

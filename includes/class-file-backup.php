@@ -2,22 +2,22 @@
 /**
  * ファイルバックアップクラス
  * 
- * @package Simple_Backup_for_WP
+ * @package Tiny_Backup
  */
 
 if (!defined('ABSPATH')) {
 	exit;
 }
 
-class SBWP_File_Backup {
+class TNBU_File_Backup {
 	
 	/**
 	 * 指定されたファイル・フォルダをZIP圧縮してバックアップ
 	 */
 	public static function perform_files_backup_selected(array $items) {
-		$opts = SBWP_Core::get_options();
+		$opts = TNBU_Core::get_options();
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-		$ensure = SBWP_Utilities::ensure_directory($backup_dir);
+		$ensure = TNBU_Utilities::ensure_directory($backup_dir);
 		if (is_wp_error($ensure)) {
 			return $ensure;
 		}
@@ -26,50 +26,50 @@ class SBWP_File_Backup {
 		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Required for long-running backup operations
 		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 		if (!class_exists('ZipArchive')) {
-			return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'simple-backup-for-wp'));
+			return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'tiny-backup'));
 		}
 		$base = trailingslashit(WP_CONTENT_DIR);
-		$zipTmpl = SBWP_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
-		$zipBase = SBWP_Utilities::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
+		$zipTmpl = TNBU_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
+		$zipBase = TNBU_Utilities::replace_template_vars(strtr($zipTmpl, ['{db}' => (defined('DB_NAME')?DB_NAME:'wp')]));
 		$zipPath = trailingslashit($backup_dir) . $zipBase . '.zip';
 		$tmp = $zipPath . '.part';
 		$zip = new ZipArchive();
 		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-			return new WP_Error('sbwp_zip_open', __('Failed to create ZIP file', 'simple-backup-for-wp'));
+			return new WP_Error('sbwp_zip_open', __('Failed to create ZIP file', 'tiny-backup'));
 		}
 		$addedAny = false;
 		$items = array_values(array_unique($items));
-		$compressed = SBWP_Utilities::optimize_targets_by_parent($items, $base);
+		$compressed = TNBU_Utilities::optimize_targets_by_parent($items, $base);
 		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
-		SBWP_Progress_Manager::set_progress(__('Trying CLI compression', 'simple-backup-for-wp'), false, null);
+		TNBU_Progress_Manager::set_progress(__('Trying CLI compression', 'tiny-backup'), false, null);
 		$cliOk = self::try_zip_with_cli($compressed, $zipPath);
 		if ($cliOk === true) {
-			SBWP_Progress_Manager::set_progress(__('Files compression completed (CLI)', 'simple-backup-for-wp'), true, null);
+			TNBU_Progress_Manager::set_progress(__('Files compression completed (CLI)', 'tiny-backup'), true, null);
 			return $zipPath;
 		}
-		SBWP_Progress_Manager::set_progress(__('CLI compression failed, falling back to PHP', 'simple-backup-for-wp'), false, null);
+		TNBU_Progress_Manager::set_progress(__('CLI compression failed, falling back to PHP', 'tiny-backup'), false, null);
 		// ファイルをZIPに追加
-		SBWP_Progress_Manager::set_progress(__('Starting file scan', 'simple-backup-for-wp'), false, null);
+		TNBU_Progress_Manager::set_progress(__('Starting file scan', 'tiny-backup'), false, null);
 		$file_count = 0;
 		$total_files = self::count_files_in_targets($compressed, $base);
 		/* translators: %d: number of files */
-		SBWP_Progress_Manager::set_progress(sprintf(__('File scan completed: %d files', 'simple-backup-for-wp'), $total_files), false, null);
+		TNBU_Progress_Manager::set_progress(sprintf(__('File scan completed: %d files', 'tiny-backup'), $total_files), false, null);
 		
 		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, &$file_count, $total_files){
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
 			$file_count++;
 			if ($file_count % 100 === 0 || $file_count === $total_files) {
 				/* translators: 1: processed file count, 2: total files */
-				SBWP_Progress_Manager::set_progress(sprintf(__('Compressing files: %1$d/%2$d', 'simple-backup-for-wp'), $file_count, $total_files), false, null);
+				TNBU_Progress_Manager::set_progress(sprintf(__('Compressing files: %1$d/%2$d', 'tiny-backup'), $file_count, $total_files), false, null);
 			}
 		});
 		
 		$zip->close();
-		if (!$addedAny) { wp_delete_file($tmp); return new WP_Error('sbwp_files_empty', __('No files to add', 'simple-backup-for-wp')); }
+		if (!$addedAny) { wp_delete_file($tmp); return new WP_Error('sbwp_files_empty', __('No files to add', 'tiny-backup')); }
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
-		if (!@rename($tmp, $zipPath)) { wp_delete_file($tmp); return new WP_Error('sbwp_zip_finalize', __('Failed to finalize ZIP file', 'simple-backup-for-wp')); }
+		if (!@rename($tmp, $zipPath)) { wp_delete_file($tmp); return new WP_Error('sbwp_zip_finalize', __('Failed to finalize ZIP file', 'tiny-backup')); }
 		
-		SBWP_Progress_Manager::set_progress(__('Files compression completed', 'simple-backup-for-wp'), true, null);
+		TNBU_Progress_Manager::set_progress(__('Files compression completed', 'tiny-backup'), true, null);
 		return $zipPath;
 	}
 
@@ -79,7 +79,7 @@ class SBWP_File_Backup {
 	private static function count_files_in_targets(array $targets, $baseRoot) {
 		$count = 0;
 		$realBase = realpath($baseRoot);
-		$realBackupDir = realpath(trailingslashit(WP_CONTENT_DIR) . ltrim(SBWP_Core::get_options()['target_dir'], '/'));
+		$realBackupDir = realpath(trailingslashit(WP_CONTENT_DIR) . ltrim(TNBU_Core::get_options()['target_dir'], '/'));
 		
 		foreach ($targets as $rel) {
 			$abs = $baseRoot . $rel;
@@ -88,8 +88,8 @@ class SBWP_File_Backup {
 			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
 			
 			if (is_file($realAbs)) {
-				if (SBWP_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
-				if (!SBWP_Utilities::can_access_file($realAbs)) { continue; }
+				if (TNBU_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
+				if (!TNBU_Utilities::can_access_file($realAbs)) { continue; }
 				$count++;
 			} elseif (is_dir($realAbs)) {
 				if (!is_readable($realAbs)) { continue; }
@@ -113,7 +113,7 @@ class SBWP_File_Backup {
 		foreach ($iterator as $path => $info) {
 			$realPath = realpath($path);
 			if ($realPath === false || is_dir($realPath)) { continue; }
-			if (SBWP_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
+			if (TNBU_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
 			
 			// シンボリックリンクの循環参照チェック
 			if (is_link($path)) {
@@ -121,7 +121,7 @@ class SBWP_File_Backup {
 				$visited_paths[] = $realPath;
 			}
 			
-			if (!SBWP_Utilities::can_access_file($realPath)) { continue; }
+			if (!TNBU_Utilities::can_access_file($realPath)) { continue; }
 			$count++;
 		}
 		return $count;
@@ -139,13 +139,13 @@ class SBWP_File_Backup {
 		$dir = WP_CONTENT_DIR;
 		$relTargets = [];
 		// 親優先最適化を適用
-		$optimized_targets = SBWP_Utilities::optimize_targets_by_parent($targets, $dir);
+		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent($targets, $dir);
 		
 		foreach ($optimized_targets as $rel) {
 			$rel = ltrim((string)$rel, '/');
 			if ($rel === '') continue;
 			$full_path = $dir . '/' . $rel;
-			if (SBWP_Utilities::should_exclude_file($full_path, $dir)) continue;
+			if (TNBU_Utilities::should_exclude_file($full_path, $dir)) continue;
 			$relTargets[] = escapeshellarg($rel);
 		}
 		if (empty($relTargets)) { return false; }
@@ -153,7 +153,7 @@ class SBWP_File_Backup {
 		$parent = dirname($destTmp);
 		if (!is_dir($parent)) { wp_mkdir_p($parent); }
 		// zip -r -9 -q <destTmp> <targets...> (-x で除外)
-		$exclude = SBWP_Utilities::get_exclude_patterns();
+		$exclude = TNBU_Utilities::get_exclude_patterns();
 		$exclude[] = trim(str_replace(WP_CONTENT_DIR . '/', '', trailingslashit($parent)), '/').'/*';
 		$excludeArgs = '';
 		foreach ($exclude as $ex) {
@@ -176,10 +176,10 @@ class SBWP_File_Backup {
 	private static function iterate_files_in_targets(array $targets, $baseRoot, $backup_dir, callable $onFile) {
 		$realBackupDir = realpath($backup_dir);
 		$realBase = realpath($baseRoot);
-		$batch_size = (int) apply_filters('sbwp_file_batch_size', SBWP_Core::FILE_BATCH_SIZE); // バッチサイズ（フィルタ対応）
+		$batch_size = (int) apply_filters('tnbu_file_batch_size', TNBU_Core::FILE_BATCH_SIZE); // バッチサイズ（フィルタ対応）
 		
 		// 親優先ロジックに基づく最適化：重複する子パスを除去
-		$optimized_targets = SBWP_Utilities::optimize_targets_by_parent($targets, $baseRoot);
+		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent($targets, $baseRoot);
 		
 		foreach ($optimized_targets as $rel) {
 			$abs = $baseRoot . $rel;
@@ -188,13 +188,13 @@ class SBWP_File_Backup {
 			if ($realBackupDir && strpos(wp_normalize_path($realAbs), wp_normalize_path($realBackupDir)) === 0) { continue; }
 			
 			if (is_file($realAbs)) {
-				if (SBWP_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
-				if (!SBWP_Utilities::can_access_file($realAbs)) { continue; }
+				if (TNBU_Utilities::should_exclude_file($realAbs, $realBase)) { continue; }
+				if (!TNBU_Utilities::can_access_file($realAbs)) { continue; }
 				$onFile($realAbs);
 			} elseif (is_dir($realAbs)) {
 				// ディレクトリアクセス権限チェック
 				if (!is_readable($realAbs)) {
-					if (apply_filters('sbwp_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
+					if (apply_filters('tnbu_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
 						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
 						@error_log(sprintf('SBWP: Skipped unreadable directory: %s', $realAbs));
 					}
@@ -224,13 +224,13 @@ class SBWP_File_Backup {
 		foreach ($iterator as $path => $info) {
 			$realPath = realpath($path);
 			if ($realPath === false || is_dir($realPath)) { continue; }
-			if (SBWP_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
+			if (TNBU_Utilities::should_exclude_file($realPath, $baseRoot)) { continue; }
 			
 			// シンボリックリンクの循環参照チェック
 			if (is_link($path)) {
 				if (in_array($realPath, $visited_paths, true)) {
 					$skipped_count++;
-					if (apply_filters('sbwp_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
+					if (apply_filters('tnbu_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
 						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
 						@error_log(sprintf('SBWP: Skipped circular symlink: %s', $path));
 					}
@@ -240,9 +240,9 @@ class SBWP_File_Backup {
 			}
 			
 			// ファイルアクセス権限チェック
-			if (!SBWP_Utilities::can_access_file($realPath)) {
+			if (!TNBU_Utilities::can_access_file($realPath)) {
 				$skipped_count++;
-				if (apply_filters('sbwp_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
+				if (apply_filters('tnbu_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
 					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
 					@error_log(sprintf('SBWP: Skipped inaccessible file: %s', $realPath));
 				}
@@ -254,7 +254,7 @@ class SBWP_File_Backup {
 			
 			// バッチサイズに達したら処理
 			if ($count >= $batch_size) {
-				SBWP_Utilities::process_file_batch($files, $onFile);
+				TNBU_Utilities::process_file_batch($files, $onFile);
 				$files = [];
 				$count = 0;
 			}
@@ -263,7 +263,7 @@ class SBWP_File_Backup {
 		
 		// 残りのファイルを処理
 		if (!empty($files)) {
-			SBWP_Utilities::process_file_batch($files, $onFile);
+			TNBU_Utilities::process_file_batch($files, $onFile);
 		}
 	}
 
@@ -274,10 +274,10 @@ class SBWP_File_Backup {
 		if (!$realBase || !$realFile) return;
 		
 		// 除外チェック
-		if (SBWP_Utilities::should_exclude_file($realFile, $realBase)) return;
+		if (TNBU_Utilities::should_exclude_file($realFile, $realBase)) return;
 		
 		// ファイルアクセス権限チェック
-		if (!SBWP_Utilities::can_access_file($realFile)) {
+		if (!TNBU_Utilities::can_access_file($realFile)) {
 			return;
 		}
 		
@@ -285,7 +285,7 @@ class SBWP_File_Backup {
 		
 		// ZIPに追加
 		if ($zip->addFile($realFile, $rel)) {
-			$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, SBWP_Core::get_zip_level());
+			$zip->setCompressionName($rel, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level());
 			$addedAny = true;
 		}
 	}

@@ -2,14 +2,14 @@
 /**
  * ユーティリティ関数クラス
  * 
- * @package Simple_Backup_for_WP
+ * @package Tiny_Backup
  */
 
 if (!defined('ABSPATH')) {
 	exit;
 }
 
-class SBWP_Utilities {
+class TNBU_Utilities {
 	
 	/**
 	 * ファイルが除外対象かチェック
@@ -34,7 +34,7 @@ class SBWP_Utilities {
 		}
 		
 		// バックアップディレクトリ除外（自己再帰防止強化）
-		$opts = SBWP_Core::get_options();
+		$opts = TNBU_Core::get_options();
 		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 		$real_backup_dir = realpath($backup_dir);
 		$real_file_path = realpath($file_path);
@@ -60,7 +60,7 @@ class SBWP_Utilities {
 			'.DS_Store',
 			'index.php', // wp-content/index.php
 		];
-		return apply_filters('sbwp_exclude_patterns', $patterns);
+		return apply_filters('tnbu_exclude_patterns', $patterns);
 	}
 
 	/**
@@ -153,7 +153,7 @@ class SBWP_Utilities {
 		}
 		if (!is_dir($dir) || !wp_is_writable($dir)) {
 			/* translators: %s: directory path */
-			return new WP_Error('sbwp_dir', sprintf(__('Cannot write to backup directory: %s', 'simple-backup-for-wp'), $dir));
+			return new WP_Error('sbwp_dir', sprintf(__('Cannot write to backup directory: %s', 'tiny-backup'), $dir));
 		}
 		return true;
 	}
@@ -299,7 +299,7 @@ class SBWP_Utilities {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 		
-		$plugin_data = get_plugin_data(plugin_dir_path(dirname(__FILE__)) . 'simple-backup-for-wp.php');
+		$plugin_data = get_plugin_data(plugin_dir_path(dirname(__FILE__)) . 'tiny-backup.php');
 		return $plugin_data['Version'] ?? '0.1.0';
 	}
 }

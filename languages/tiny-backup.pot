@@ -1,0 +1,364 @@
+# Copyright (C) 2025 Takashi Fujisaki
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Tiny Backup 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2025-10-09T05:45:25+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.11.0\n"
+"X-Domain: tiny-backup\n"
+
+#. Plugin Name of the plugin
+#: tiny-backup.php
+msgid "Tiny Backup"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: tiny-backup.php
+msgid "https://wordpress.org/plugins/tiny-backup/"
+msgstr ""
+
+#. Description of the plugin
+#: tiny-backup.php
+msgid "Create database and files backups with minimal setup."
+msgstr ""
+
+#. Author of the plugin
+#: tiny-backup.php
+msgid "Takashi Fujisaki"
+msgstr ""
+
+#. Author URI of the plugin
+#: tiny-backup.php
+msgid "https://yuiami.jp"
+msgstr ""
+
+#: includes/class-admin-interface.php:60
+msgid "Settings"
+msgstr ""
+
+#: includes/class-admin-interface.php:63
+msgid "Backup targets"
+msgstr ""
+
+#: includes/class-admin-interface.php:68
+msgid "Select backup items"
+msgstr ""
+
+#: includes/class-admin-interface.php:68
+msgid "only under wp-content"
+msgstr ""
+
+#: includes/class-admin-interface.php:88
+msgid "Backup database"
+msgstr ""
+
+#: includes/class-admin-interface.php:91
+msgctxt "checkbox label"
+msgid "Backup files"
+msgstr ""
+
+#: includes/class-admin-interface.php:151
+msgid "Network error occurred"
+msgstr ""
+
+#: includes/class-admin-interface.php:152
+msgid "Backup failed"
+msgstr ""
+
+#: includes/class-admin-interface.php:153
+msgid "Backing up"
+msgstr ""
+
+#: includes/class-admin-interface.php:154
+msgid "Starting backup"
+msgstr ""
+
+#: includes/class-admin-interface.php:176
+msgid "Enter a relative path under wp-content (e.g. "
+msgstr ""
+
+#: includes/class-admin-interface.php:198
+msgid "Save Settings"
+msgstr ""
+
+#: includes/class-admin-interface.php:203
+msgid "Reset settings to defaults? Backup files will not be deleted."
+msgstr ""
+
+#: includes/class-admin-interface.php:203
+msgid "Reset settings"
+msgstr ""
+
+#: includes/class-admin-interface.php:209
+msgid "Backup"
+msgstr ""
+
+#: includes/class-admin-interface.php:211
+msgid "Run backup now"
+msgstr ""
+
+#: includes/class-admin-interface.php:217
+msgid "Backup destination: "
+msgstr ""
+
+#: includes/class-admin-interface.php:221
+msgid "Preparing"
+msgstr ""
+
+#: includes/class-admin-interface.php:229
+msgctxt "section title"
+msgid "Backup files"
+msgstr ""
+
+#: includes/class-admin-interface.php:247
+#: includes/class-admin-interface.php:255
+msgid "No backup files found"
+msgstr ""
+
+#: includes/class-admin-interface.php:271
+msgid "Delete the selected files. Are you sure?"
+msgstr ""
+
+#: includes/class-admin-interface.php:277
+msgid "File name"
+msgstr ""
+
+#: includes/class-admin-interface.php:278
+msgid "Modified"
+msgstr ""
+
+#: includes/class-admin-interface.php:279
+msgid "Size"
+msgstr ""
+
+#: includes/class-admin-interface.php:280
+#: includes/class-admin-interface.php:298
+msgid "Download"
+msgstr ""
+
+#: includes/class-admin-interface.php:304
+msgid "Delete selected files"
+msgstr ""
+
+#: includes/class-admin-interface.php:334
+msgid "Settings saved."
+msgstr ""
+
+#: includes/class-admin-interface.php:336
+msgid "Dismiss this notice"
+msgstr ""
+
+#: includes/class-ajax-handler.php:25
+msgid "Backup started"
+msgstr ""
+
+#. translators: 1: whether DB backup is enabled (0/1), 2: whether Files backup is enabled (0/1)
+#: includes/class-ajax-handler.php:40
+msgid "Checking backup settings: DB=%1$s, Files=%2$s"
+msgstr ""
+
+#: includes/class-ajax-handler.php:44
+msgid "Starting database backup"
+msgstr ""
+
+#. translators: %s: error message
+#: includes/class-ajax-handler.php:49
+msgid "Database backup error: %s"
+msgstr ""
+
+#: includes/class-ajax-handler.php:53
+msgid "Database backup completed"
+msgstr ""
+
+#: includes/class-ajax-handler.php:59
+msgid "Starting files backup"
+msgstr ""
+
+#. translators: %d: number of selected items
+#: includes/class-ajax-handler.php:75
+msgid "Selected files check: %d items"
+msgstr ""
+
+#: includes/class-ajax-handler.php:78
+msgid "No file targets selected for backup"
+msgstr ""
+
+#. translators: %s: error message
+#: includes/class-ajax-handler.php:85
+msgid "Files backup error: %s"
+msgstr ""
+
+#: includes/class-ajax-handler.php:89
+msgid "Files backup completed: "
+msgstr ""
+
+#. translators: %s: error message
+#: includes/class-ajax-handler.php:95
+msgid "Backup failed: %s"
+msgstr ""
+
+#. translators: %s: error message
+#: includes/class-ajax-handler.php:97
+msgid "Error: %s"
+msgstr ""
+
+#. translators: 1: backup file names, 2: dump method suffix e.g. (mysqldump)
+#: includes/class-ajax-handler.php:114
+msgid "Backup completed: %1$s%2$s"
+msgstr ""
+
+#: includes/class-ajax-handler.php:115
+msgid "Completed"
+msgstr ""
+
+#: includes/class-ajax-handler.php:189
+#: includes/class-ajax-handler.php:210
+#: includes/class-ajax-handler.php:264
+msgid "You do not have permission."
+msgstr ""
+
+#: includes/class-ajax-handler.php:192
+#: includes/class-ajax-handler.php:225
+#: includes/class-ajax-handler.php:267
+msgid "Security check failed."
+msgstr ""
+
+#: includes/class-ajax-handler.php:196
+msgid "Settings have been reset."
+msgstr ""
+
+#: includes/class-ajax-handler.php:215
+msgid "No file name specified."
+msgstr ""
+
+#: includes/class-ajax-handler.php:220
+msgid "Invalid file name."
+msgstr ""
+
+#: includes/class-ajax-handler.php:233
+msgid "File not found."
+msgstr ""
+
+#: includes/class-ajax-handler.php:240
+msgid "Invalid file path."
+msgstr ""
+
+#: includes/class-ajax-handler.php:283
+msgid "Selected files have been deleted."
+msgstr ""
+
+#: includes/class-database-backup.php:39
+msgid "Starting database dump"
+msgstr ""
+
+#: includes/class-database-backup.php:42
+msgid "mysqldump failed, switching to PHP dump"
+msgstr ""
+
+#: includes/class-database-backup.php:49
+msgid "mysqldump completed"
+msgstr ""
+
+#: includes/class-database-backup.php:59
+msgid "Starting ZIP compression"
+msgstr ""
+
+#: includes/class-database-backup.php:65
+#: includes/class-file-backup.php:29
+msgid "ZIP extension is not available"
+msgstr ""
+
+#: includes/class-database-backup.php:73
+#: includes/class-file-backup.php:38
+msgid "Failed to create ZIP file"
+msgstr ""
+
+#: includes/class-database-backup.php:82
+#: includes/class-file-backup.php:70
+msgid "Failed to finalize ZIP file"
+msgstr ""
+
+#: includes/class-database-backup.php:84
+msgid "ZIP compression completed"
+msgstr ""
+
+#: includes/class-database-backup.php:102
+msgid "Unable to write SQL file"
+msgstr ""
+
+#: includes/class-database-backup.php:117
+msgid "No tables found"
+msgstr ""
+
+#. translators: 1: table name, 2: current index, 3: total tables
+#: includes/class-database-backup.php:126
+msgid "Processing table: %1$s (%2$d/%3$d)"
+msgstr ""
+
+#. translators: 1: table name, 2: processed rows, 3: total rows
+#: includes/class-database-backup.php:185
+msgid "Processing table: %1$s (%2$d/%3$d rows)"
+msgstr ""
+
+#: includes/class-database-backup.php:193
+msgid "PHP dump failed (empty file)"
+msgstr ""
+
+#: includes/class-database-backup.php:207
+msgid "Command execution is not allowed on this server"
+msgstr ""
+
+#. translators: %s: error output from mysqldump
+#: includes/class-database-backup.php:247
+msgid "mysqldump failed: %s"
+msgstr ""
+
+#: includes/class-file-backup.php:44
+msgid "Trying CLI compression"
+msgstr ""
+
+#: includes/class-file-backup.php:47
+msgid "Files compression completed (CLI)"
+msgstr ""
+
+#: includes/class-file-backup.php:50
+msgid "CLI compression failed, falling back to PHP"
+msgstr ""
+
+#: includes/class-file-backup.php:52
+msgid "Starting file scan"
+msgstr ""
+
+#. translators: %d: number of files
+#: includes/class-file-backup.php:56
+msgid "File scan completed: %d files"
+msgstr ""
+
+#. translators: 1: processed file count, 2: total files
+#: includes/class-file-backup.php:63
+msgid "Compressing files: %1$d/%2$d"
+msgstr ""
+
+#: includes/class-file-backup.php:68
+msgid "No files to add"
+msgstr ""
+
+#: includes/class-file-backup.php:72
+msgid "Files compression completed"
+msgstr ""
+
+#: includes/class-progress-manager.php:32
+msgid "Idle"
+msgstr ""
+
+#. translators: %s: directory path
+#: includes/class-utilities.php:156
+msgid "Cannot write to backup directory: %s"
+msgstr ""

@@ -26,10 +26,18 @@ class TNBU_Admin_Interface {
             wp_enqueue_script(
                 'tnbu-admin',
                 plugin_dir_url(dirname(__FILE__)) . 'assets/js/admin.js',
-                [],
+                ['wp-i18n'],
                 TNBU_Utilities::get_version(),
                 true
             );
+            // JS翻訳の設定（wp.i18n用）
+            if (function_exists('wp_set_script_translations')) {
+                wp_set_script_translations(
+                    'tnbu-admin',
+                    'tiny-backup',
+                    plugin_dir_path(dirname(__FILE__)) . 'languages'
+                );
+            }
         }
     }
 	
@@ -146,13 +154,6 @@ class TNBU_Admin_Interface {
 			$preset = isset($opts['selected_items']) && is_array($opts['selected_items']) ? array_values(array_map('strval', $opts['selected_items'])) : [];
 			echo wp_json_encode($preset);
 		?>;
-		window.tnbuI18n = {
-			pollingDoneCheck: <?php echo wp_json_encode('✓ '); ?>,
-			networkError: <?php echo wp_json_encode(__('Network error occurred', 'tiny-backup')); ?>,
-			backupFailed: <?php echo wp_json_encode(__('Backup failed', 'tiny-backup')); ?>,
-			backingUp: <?php echo wp_json_encode(__('Backing up', 'tiny-backup') . '...'); ?>,
-			startingBackup: <?php echo wp_json_encode(__('Starting backup', 'tiny-backup') . '...'); ?>
-		};
 		</script>
 		<?php
 	}

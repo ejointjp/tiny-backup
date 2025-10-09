@@ -306,6 +306,16 @@
             compressedSelectedItems.forEach(function(rel){
                 requestData.append('tnbu_selected_items[]', rel);
             });
+            
+            // 現在のフォームの設定値を送信（バックアップ実行前に保存するため）
+            var backupDbCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_db]"]');
+            var backupFilesCheckbox = document.querySelector('input[name="' + window.tnbuOptionKey + '[backup_files]"]');
+            if (backupDbCheckbox) {
+                requestData.append('tnbu_backup_db', backupDbCheckbox.checked ? '1' : '0');
+            }
+            if (backupFilesCheckbox) {
+                requestData.append('tnbu_backup_files', backupFilesCheckbox.checked ? '1' : '0');
+            }
             fetch(window.ajaxurl, {method: 'POST', body: requestData, credentials: 'same-origin'})
                 .then(function(r) { return r.json(); })
                 .then(function(responseData) {

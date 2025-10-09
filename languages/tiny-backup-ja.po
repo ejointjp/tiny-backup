@@ -136,87 +136,91 @@ msgstr "設定を保存しました。"
 msgid "Dismiss this notice"
 msgstr "この通知を非表示"
 
-#: includes/class-ajax-handler.php:25
+#: includes/class-ajax-handler.php:55
+msgid "Settings saved: DB=%1$s, Files=%2$s"
+msgstr "設定を保存しました: DB=%1$s, ファイル=%2$s"
+
+#: includes/class-ajax-handler.php:58
 msgid "Backup started"
 msgstr "バックアップを開始しました"
 
-#: includes/class-ajax-handler.php:40
+#: includes/class-ajax-handler.php:73
 msgid "Checking backup settings: DB=%1$s, Files=%2$s"
 msgstr "バックアップ設定を確認中: DB=%1$s, ファイル=%2$s"
 
-#: includes/class-ajax-handler.php:44
+#: includes/class-ajax-handler.php:76
 msgid "Starting database backup"
 msgstr "データベースのバックアップを開始"
 
-#: includes/class-ajax-handler.php:49
+#: includes/class-ajax-handler.php:81
 msgid "Database backup error: %s"
 msgstr "データベースのバックアップエラー: %s"
 
-#: includes/class-ajax-handler.php:53
+#: includes/class-ajax-handler.php:85
 msgid "Database backup completed"
 msgstr "データベースのバックアップが完了しました"
 
-#: includes/class-ajax-handler.php:59
+#: includes/class-ajax-handler.php:91
 msgid "Starting files backup"
 msgstr "ファイルのバックアップを開始"
 
-#: includes/class-ajax-handler.php:75
+#: includes/class-ajax-handler.php:107
 msgid "Selected files check: %d items"
 msgstr "選択ファイルの確認: %d 件"
 
-#: includes/class-ajax-handler.php:78
+#: includes/class-ajax-handler.php:110
 msgid "No file targets selected for backup"
 msgstr "バックアップ対象ファイルが選択されていません"
 
-#: includes/class-ajax-handler.php:85
+#: includes/class-ajax-handler.php:117
 msgid "Files backup error: %s"
 msgstr "ファイルバックアップのエラー: %s"
 
-#: includes/class-ajax-handler.php:89
+#: includes/class-ajax-handler.php:121
 msgid "Files backup completed: "
 msgstr "ファイルバックアップ完了: "
 
-#: includes/class-ajax-handler.php:95
+#: includes/class-ajax-handler.php:127
 msgid "Backup failed: %s"
 msgstr "バックアップに失敗しました: %s"
 
-#: includes/class-ajax-handler.php:97
+#: includes/class-ajax-handler.php:129
 msgid "Error: %s"
 msgstr "エラー: %s"
 
-#: includes/class-ajax-handler.php:114
+#: includes/class-ajax-handler.php:146
 msgid "Backup completed: %1$s%2$s"
 msgstr "バックアップが完了しました: %1$s%2$s"
 
-#: includes/class-ajax-handler.php:115
+#: includes/class-ajax-handler.php:147
 msgid "Completed"
 msgstr "完了"
 
-#: includes/class-ajax-handler.php:189
+#: includes/class-ajax-handler.php:221
 msgid "You do not have permission."
 msgstr "権限がありません。"
 
-#: includes/class-ajax-handler.php:192
+#: includes/class-ajax-handler.php:224
 msgid "Security check failed."
 msgstr "セキュリティチェックに失敗しました。"
 
-#: includes/class-ajax-handler.php:196
+#: includes/class-ajax-handler.php:228
 msgid "Settings have been reset."
 msgstr "設定を初期化しました。"
 
-#: includes/class-ajax-handler.php:215
+#: includes/class-ajax-handler.php:247
 msgid "No file name specified."
 msgstr "ファイル名が指定されていません。"
 
-#: includes/class-ajax-handler.php:220
+#: includes/class-ajax-handler.php:252
 msgid "Invalid file name."
 msgstr "ファイル名が不正です。"
 
-#: includes/class-ajax-handler.php:233
+#: includes/class-ajax-handler.php:265
 msgid "File not found."
 msgstr "ファイルが見つかりません。"
 
-#: includes/class-ajax-handler.php:240
+#: includes/class-ajax-handler.php:272
 msgid "Invalid file path."
 msgstr "ファイルパスが不正です。"
 
@@ -323,5 +327,9 @@ msgstr "待機中"
 #: includes/class-utilities.php:156
 msgid "Cannot write to backup directory: %s"
 msgstr "バックアップディレクトリに書き込めません: %s"
+
+#: includes/class-ajax-handler.php:345
+msgid "Selected files have been deleted."
+msgstr "選択したファイルを削除しました。"
 
 

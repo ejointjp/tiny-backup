@@ -22,9 +22,42 @@ class TNBU_Ajax_Handler {
 		if (!wp_verify_nonce($nonce, 'tnbu_start_backup')) {
 			wp_send_json_error(['message' => 'bad_nonce'], 403);
 		}
+		
+		// バックアップ実行前に設定を保存（変更された設定があれば保存する）
+		if (isset($_POST['tnbu_backup_db']) || isset($_POST['tnbu_backup_files'])) {
+			$current_opts = TNBU_Core::get_options();
+			$updated_opts = $current_opts;
+			
+			// チェックボックスの状態を更新
+			if (isset($_POST['tnbu_backup_db'])) {
+				$updated_opts['backup_db'] = (sanitize_text_field(wp_unslash($_POST['tnbu_backup_db'])) === '1') ? 1 : 0;
+			}
+			if (isset($_POST['tnbu_backup_files'])) {
+				$updated_opts['backup_files'] = (sanitize_text_field(wp_unslash($_POST['tnbu_backup_files'])) === '1') ? 1 : 0;
+			}
+			
+			// 選択されたアイテムを更新（常に更新する、空でも）
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Will be sanitized below
+			$selected = isset($_POST['tnbu_selected_items']) ? (array) wp_unslash($_POST['tnbu_selected_items']) : [];
+			$selected = array_map(function($p){ return ltrim((string) sanitize_text_field($p), '/'); }, $selected);
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Already sanitized above
+			$selected = array_values(array_filter(array_unique($selected), function($p){ 
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Already sanitized above
+				return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; 
+			}));
+			// 空の配列でも保存する（選択を解除した場合のため）
+			$updated_opts['selected_items'] = $selected;
+			
+			// 設定を保存
+			update_option(TNBU_Core::OPTION_KEY, $updated_opts);
+			
+			/* translators: 1: DB backup enabled (0/1), 2: Files backup enabled (0/1) */
+			TNBU_Progress_Manager::set_progress(sprintf(__('Settings saved: DB=%1$s, Files=%2$s', 'tiny-backup'), $updated_opts['backup_db'], $updated_opts['backup_files']), false, null);
+		}
+		
 		TNBU_Progress_Manager::set_progress(__('Backup started', 'tiny-backup'), false, null);
-		// 設定に応じてDB/ファイルのバックアップを実行
-		$opts = TNBU_Core::get_options();
+		// 設定に応じてDB/ファイルのバックアップを実行（キャッシュを強制リフレッシュ）
+		$opts = TNBU_Core::get_options(true);
 		$last_result_path = '';
 		$db_result_path = '';
 		$files_result_path = '';

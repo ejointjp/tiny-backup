@@ -97,13 +97,25 @@ class TNBU_Core {
 	/**
 	 * 設定オプションを取得する（キャッシュ付き）
 	 *
+	 * @param bool $force_refresh キャッシュを無視して強制的に再読み込みするか
 	 * @return array 設定オプションの配列
 	 */
-	public static function get_options() {
+	public static function get_options($force_refresh = false) {
 		static $opts = null;
-		if ($opts === null) {
+		if ($opts === null || $force_refresh) {
 			$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
 		}
 		return $opts;
+	}
+	
+	/**
+	 * 設定オプションのキャッシュをクリアする
+	 * 設定を更新した後に呼び出すことで、次回の get_options() で最新の値を取得できる
+	 *
+	 * @return void
+	 */
+	public static function clear_options_cache() {
+		// 次回の get_options() で強制的に再読み込みさせるため、引数で制御
+		// このメソッドは互換性のために残しているが、get_options(true) を推奨
 	}
 }

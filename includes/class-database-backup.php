@@ -247,12 +247,33 @@ class TNBU_Database_Backup {
 			$parts[] = '--max-allowed-packet=' . escapeshellarg($maxpkt);
 		}
 		$parts[] = escapeshellarg($db_name);
-		$command = implode(' ', $parts) . ' > ' . escapeshellarg($sql_path);
+		
+		// 標準エラー出力を一時ファイルにリダイレクト（SQLファイルに混入させないため）
+		$stderr_file = tempnam(sys_get_temp_dir(), 'tnbu_mysqldump_err_');
+		$command = implode(' ', $parts) . ' > ' . escapeshellarg($sql_path) . ' 2>' . escapeshellarg($stderr_file);
 
-		@exec($command . ' 2>&1', $output, $code);
+		@exec($command, $output, $code);
+		
+		// エラー出力を読み取り
+		$stderr = '';
+		if (file_exists($stderr_file)) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading temporary error log
+			$stderr = file_get_contents($stderr_file);
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Cleanup temporary file
+			@unlink($stderr_file);
+		}
+		
 		if ((int) $code !== 0 || !file_exists($sql_path) || filesize($sql_path) === 0) {
+			$error_msg = '';
+			if (!empty($stderr)) {
+				$error_msg = $stderr;
+			} elseif (!empty($output)) {
+				$error_msg = implode("\n", (array) $output);
+			} else {
+				$error_msg = __('Unknown error', 'tiny-backup');
+			}
 			/* translators: %s: error output from mysqldump */
-			return new WP_Error('sbwp_dump', sprintf(__('mysqldump failed: %s', 'tiny-backup'), implode("\n", (array) $output)));
+			return new WP_Error('sbwp_dump', sprintf(__('mysqldump failed: %s', 'tiny-backup'), $error_msg));
 		}
 		return true;
 	}

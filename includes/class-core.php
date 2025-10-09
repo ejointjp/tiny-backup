@@ -39,11 +39,6 @@ class TNBU_Core {
 	 * @return void
 	 */
 	public static function init() {
-		// 翻訳ファイルの読み込み
-		add_action('plugins_loaded', function(){
-			$rel = dirname(plugin_basename(__DIR__)); // tiny-backup
-			load_plugin_textdomain('tiny-backup', false, $rel . '/languages');
-		});
 		add_action('admin_menu', ['TNBU_Admin_Interface', 'add_menu']);
 		add_action('admin_init', ['TNBU_Admin_Interface', 'register_settings']);
 		add_action('admin_enqueue_scripts', ['TNBU_Admin_Interface', 'enqueue_admin_assets']);

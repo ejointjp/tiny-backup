@@ -196,30 +196,30 @@ class TNBU_Admin_Interface {
 				<?php settings_fields('tnbu_settings_group'); ?>
 				<?php do_settings_sections('tnbu'); ?>
 				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
-        <?php submit_button(__('Save Settings', 'tiny-backup')); ?>
+				<?php submit_button(__('Save Settings', 'tiny-backup')); ?>
 			</form>
 			<form id="tnbu-reset-form" class="tnbu-reset-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 				<input type="hidden" name="action" value="tnbu_reset_settings" />
 				<?php wp_nonce_field('tnbu_reset_settings', 'tnbu_reset_nonce'); ?>
-                <button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js(__('Reset settings to defaults? Backup files will not be deleted.', 'tiny-backup')); ?>');"><?php echo esc_html(__('Reset settings', 'tiny-backup')); ?></button>
+				<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js(__('Reset settings to defaults? Backup files will not be deleted.', 'tiny-backup')); ?>');"><?php echo esc_html(__('Reset settings', 'tiny-backup')); ?></button>
 			</form>
 
 
 			<hr class="tnbu-divider" />
 			
-            <h2><?php echo esc_html(__('Backup', 'tiny-backup')); ?></h2>
+			<h2><?php echo esc_html(__('Backup', 'tiny-backup')); ?></h2>
 			<p>
-                <button type="button" class="button button-primary" id="tnbu-backup-button"><?php echo esc_html(__('Run backup now', 'tiny-backup')); ?></button>
+				<button type="button" class="button button-primary" id="tnbu-backup-button"><?php echo esc_html(__('Run backup now', 'tiny-backup')); ?></button>
 			</p>
 			<?php
 				$opts = wp_parse_args(get_option(TNBU_Core::OPTION_KEY, []), TNBU_Core::defaults());
 				$save_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
 			?>
-            <p class="description"><?php echo esc_html(__('Backup destination: ', 'tiny-backup')); ?><code><?php echo esc_html($save_dir); ?></code></p>
+			<p class="description"><?php echo esc_html(__('Backup destination: ', 'tiny-backup')); ?><code><?php echo esc_html($save_dir); ?></code></p>
 			<div id="tnbu-progress-wrap" class="tnbu-progress-wrap">
 				<div id="tnbu-progress-message" class="tnbu-progress-message">
 					<div id="tnbu-progress-spinner" class="tnbu-progress-spinner"></div>
-                    <span><?php echo esc_html(__('Preparing', 'tiny-backup') . '...'); ?></span>
+					<span><?php echo esc_html(__('Preparing', 'tiny-backup') . '...'); ?></span>
 				</div>
 			</div>
 
@@ -271,7 +271,7 @@ class TNBU_Admin_Interface {
 
 		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'' . esc_js(__('Delete the selected files. Are you sure?', 'tiny-backup')) . '\');" class="tnbu-backup-actions">';
 		echo '<input type="hidden" name="action" value="tnbu_delete_selected_backups" />';
-		echo wp_nonce_field('tnbu_delete_selected_backups', 'tnbu_delete_selected_nonce', true, false);
+		wp_nonce_field('tnbu_delete_selected_backups', 'tnbu_delete_selected_nonce');
 		echo '<table class="wp-list-table widefat striped tnbu-backup-table">';
 		echo '<thead><tr>';
 		echo '<th><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.tnbu-select-file\').forEach(function(el){el.checked=c;});" /></th>';
@@ -329,7 +329,7 @@ class TNBU_Admin_Interface {
 			delete_transient('tnbu_flash_'.get_current_user_id());
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only notice
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Settings API auto-generated parameter, display only
 		if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
 			<div class="notice notice-success is-dismissible" id="tnbu-settings-saved">
 				<p><?php echo esc_html(__('Settings saved.', 'tiny-backup')); ?></p>

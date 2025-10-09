@@ -36,15 +36,13 @@ class TNBU_Ajax_Handler {
 				$updated_opts['backup_files'] = (sanitize_text_field(wp_unslash($_POST['tnbu_backup_files'])) === '1') ? 1 : 0;
 			}
 			
-			// 選択されたアイテムを更新（常に更新する、空でも）
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Will be sanitized below
-			$selected = isset($_POST['tnbu_selected_items']) ? (array) wp_unslash($_POST['tnbu_selected_items']) : [];
-			$selected = array_map(function($p){ return ltrim((string) sanitize_text_field($p), '/'); }, $selected);
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Already sanitized above
-			$selected = array_values(array_filter(array_unique($selected), function($p){ 
-				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Already sanitized above
-				return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; 
-			}));
+		// 選択されたアイテムを更新（常に更新する、空でも）
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in array_map below
+		$selected = isset($_POST['tnbu_selected_items']) ? (array) wp_unslash($_POST['tnbu_selected_items']) : [];
+		$selected = array_map(function($p){ return ltrim((string) sanitize_text_field($p), '/'); }, $selected);
+		$selected = array_values(array_filter(array_unique($selected), function($p){ 
+			return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; 
+		}));
 			// 空の配列でも保存する（選択を解除した場合のため）
 			$updated_opts['selected_items'] = $selected;
 			
@@ -91,15 +89,13 @@ class TNBU_Ajax_Handler {
 			$current_step++;
 			TNBU_Progress_Manager::set_progress(__('Starting files backup', 'tiny-backup'), false, null);
 			
-		// ユーザーが選択した項目があればそれを優先、なければ自動スキャン
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Will be sanitized below
-		$selected = isset($_POST['tnbu_selected_items']) ? (array) wp_unslash($_POST['tnbu_selected_items']) : [];
-		$selected = array_map(function($p){ return ltrim((string) sanitize_text_field($p), '/'); }, $selected);
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Already sanitized above
-		$selected = array_values(array_filter(array_unique($selected), function($p){ 
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Already sanitized above
-			return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; 
-		}));
+	// ユーザーが選択した項目があればそれを優先、なければ自動スキャン
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in array_map below
+	$selected = isset($_POST['tnbu_selected_items']) ? (array) wp_unslash($_POST['tnbu_selected_items']) : [];
+	$selected = array_map(function($p){ return ltrim((string) sanitize_text_field($p), '/'); }, $selected);
+	$selected = array_values(array_filter(array_unique($selected), function($p){ 
+		return $p !== '' && strpos($p, "..") === false && strpos($p, "\0") === false; 
+	}));
 			if (empty($selected) && !empty($opts['selected_items']) && is_array($opts['selected_items'])) {
 				$selected = array_values(array_filter(array_map(function($p){ return ltrim((string)$p, '/'); }, $opts['selected_items'])));
 			}
@@ -277,30 +273,43 @@ class TNBU_Ajax_Handler {
 		$file_size = filesize($file_path);
 		$mime_type = TNBU_Utilities::get_mime_type($filename);
 
-		// タイムアウト設定
-		if (function_exists('set_time_limit')) {
-			@set_time_limit(0);
-		}
+	// タイムアウト設定（長時間のダウンロード用）
+	// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,Squiz.PHP.DiscouragedFunctions.Discouraged -- Large file downloads require unlimited execution time
+	if (function_exists('set_time_limit')) {
+		@set_time_limit(0);
+	}
 
 		// ヘッダー送信
 		header('Content-Type: ' . $mime_type);
-		header('Content-Disposition: attachment; filename="' . $filename . '"');
-		header('Content-Length: ' . $file_size);
-		header('Cache-Control: no-cache, must-revalidate');
+		header('Content-Disposition: attachment; filename="' . wp_basename($filename) . '"');
+		header('Content-Length: ' . (string) $file_size);
+		header('Cache-Control: private, no-cache, must-revalidate');
 		header('Pragma: no-cache');
 
-		// ファイル送信
-		$fp = @fopen($file_path, 'rb');
-		if ($fp === false) {
-			wp_die(esc_html__('File open error.', 'tiny-backup'));
+		// WordPress Filesystem APIを使用してファイル送信
+		if (!function_exists('WP_Filesystem')) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
-
-		while (!feof($fp)) {
-			echo @fread($fp, 1024 * 1024); // 1MBずつ読み込み
-			@flush();
+		WP_Filesystem();
+		global $wp_filesystem;
+		
+		if (!$wp_filesystem->exists($file_path)) {
+			wp_die(esc_html__('File not found.', 'tiny-backup'));
 		}
-
-		@fclose($fp);
+		
+		$file_content = $wp_filesystem->get_contents($file_path);
+		if ($file_content === false) {
+			wp_die(esc_html__('File read error.', 'tiny-backup'));
+		}
+		
+		// チャンクごとに出力
+		$chunk_size = 1024 * 1024; // 1MB
+		$file_length = strlen($file_content);
+		for ($i = 0; $i < $file_length; $i += $chunk_size) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary file download, escaping would corrupt the data
+			echo substr($file_content, $i, $chunk_size);
+			flush();
+		}
 		exit;
 	}
 

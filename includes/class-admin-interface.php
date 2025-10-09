@@ -69,7 +69,8 @@ class SBWP_Admin_Interface {
 	}
 
 	/**
-	 * 設定の先頭に表示する横並びトグル（DB/ファイル）
+	 * バックアップ対象のトグルボタンを表示
+	 * データベースとファイルのバックアップ有効/無効を切り替え
 	 */
 	public static function field_backup_toggles() {
 		$opts = SBWP_Core::get_options();
@@ -115,7 +116,8 @@ class SBWP_Admin_Interface {
 	}
 
 	/**
-	 * ファイルバックアップ対象選択（ツリーUI）
+	 * ファイルバックアップ対象選択UIを表示
+	 * wp-content配下のファイル・フォルダをツリー形式で選択可能
 	 */
 	public static function field_files_selection() {
 		$sbwp_files_nonce = wp_create_nonce('sbwp_files_ops');
@@ -150,7 +152,7 @@ class SBWP_Admin_Interface {
 	}
 
 	/**
-	 * 保存先ディレクトリ設定フィールドを出力する
+	 * バックアップファイルの保存先を設定するフィールドを出力
 	 *
 	 * @return void
 	 */

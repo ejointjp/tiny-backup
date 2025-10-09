@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 class SBWP_Progress_Manager {
 	
 	/**
-	 * プログレス状態を設定する
+	 * バックアップ処理の進捗メッセージと完了状態を保存
 	 */
 	public static function set_progress($message, $done = false, $mbps = null) {
 		$payload = [
@@ -24,7 +24,7 @@ class SBWP_Progress_Manager {
 	}
 
 	/**
-	 * プログレス状態を取得する
+	 * 現在のバックアップ処理の進捗状況を取得
 	 */
 	public static function get_progress() {
 		$payload = get_transient('sbwp_progress_' . get_current_user_id());

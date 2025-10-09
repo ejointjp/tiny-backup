@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 class SBWP_Utilities {
 	
 	/**
-	 * ファイルが除外対象かチェック（堅牢化版）
+	 * ファイルが除外対象かチェック
 	 */
 	public static function should_exclude_file($file_path, $base_root = null) {
 		$patterns = self::get_exclude_patterns();

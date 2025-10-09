@@ -117,7 +117,7 @@ class SBWP_Ajax_Handler {
 	}
 
 	/**
-	 * プログレス取得のAJAX処理
+	 * バックアップ処理の進捗状況を取得するAJAX処理
 	 */
 	public static function ajax_progress() {
 		if (!current_user_can('manage_options')) {
@@ -180,7 +180,7 @@ class SBWP_Ajax_Handler {
 	}
 
 	/**
-	 * 設定をデフォルトに初期化する
+	 * プラグインの設定を初期値にリセット
 	 *
 	 * @return void
 	 */
@@ -201,6 +201,7 @@ class SBWP_Ajax_Handler {
 
 	/**
 	 * バックアップファイルのダウンロードを処理する
+	 * セキュリティチェック後にファイルをダウンロード
 	 *
 	 * @return void
 	 */

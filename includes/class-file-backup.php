@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 class SBWP_File_Backup {
 	
 	/**
-	 * 選択項目に基づくファイルバックアップ
+	 * 指定されたファイル・フォルダをZIP圧縮してバックアップ
 	 */
 	public static function perform_files_backup_selected(array $items) {
 		$opts = SBWP_Core::get_options();
@@ -218,7 +218,7 @@ class SBWP_File_Backup {
 		// シンボリックリンクの循環参照チェック用
 		$visited_paths = [];
 		
-		// バッチ処理でメモリ節約（堅牢化版）
+		// バッチ処理でメモリ節約
 		$count = 0;
 		$skipped_count = 0;
 		foreach ($iterator as $path => $info) {
@@ -267,7 +267,7 @@ class SBWP_File_Backup {
 		}
 	}
 
-	/** 1ファイルをZipに追加（堅牢化版） */
+	/** 1ファイルをZipに追加 */
 	private static function zip_add_single_file(ZipArchive $zip, $absFile, $baseRoot, &$addedAny) {
 		$realBase = realpath($baseRoot);
 		$realFile = realpath($absFile);

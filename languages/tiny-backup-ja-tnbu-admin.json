@@ -1,0 +1,25 @@
+{
+  "domain": "tiny-backup",
+  "locale_data": {
+    "tiny-backup": {
+      "": {
+        "domain": "tiny-backup",
+        "lang": "ja",
+        "plural-forms": "nplurals=1; plural=0;"
+      },
+      "Backing up": [
+        "バックアップ中"
+      ],
+      "Starting backup": [
+        "バックアップを開始しています"
+      ],
+      "Backup failed": [
+        "バックアップに失敗しました"
+      ],
+      "Network error occurred": [
+        "ネットワークエラーが発生しました"
+      ]
+    }
+  }
+}
+

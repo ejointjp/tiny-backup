@@ -168,8 +168,8 @@ msgid "Error: %s"
 msgstr "エラー: %s"
 
 #: includes/class-ajax-handler.php
-msgid "Backup completed %s%s"
-msgstr "バックアップ完了 %s%s"
+msgid "Backup completed %1$s%2$s"
+msgstr "バックアップ完了 %1$s%2$s"
 
 #: includes/class-ajax-handler.php
 msgid "Completed"
@@ -286,3 +286,39 @@ msgstr "バックアップ中..."
 #: assets/js/admin.js (localized via window.sbwpI18n)
 msgid "Starting backup..."
 msgstr "バックアップを開始しています..."
+
+#: includes/class-database-backup.php
+msgid "mysqldump completed"
+msgstr "mysqldump完了"
+
+#: includes/class-database-backup.php
+msgid "Starting ZIP compression"
+msgstr "ZIP圧縮開始"
+
+#: includes/class-database-backup.php
+msgid "Unable to write SQL file"
+msgstr "SQLファイルを書き出せませんでした"
+
+#: includes/class-database-backup.php
+msgid "No tables found"
+msgstr "テーブルが見つかりませんでした"
+
+#: includes/class-database-backup.php
+msgid "Processing table: %1$s (%2$d/%3$d)"
+msgstr "テーブル処理中: %1$s (%2$d/%3$d)"
+
+#: includes/class-database-backup.php
+msgid "Processing table: %1$s (%2$d/%3$d rows)"
+msgstr "テーブル処理中: %1$s (%2$d/%3$d 行)"
+
+#: includes/class-database-backup.php
+msgid "PHP dump failed (empty file)"
+msgstr "PHPダンプに失敗しました（空ファイル）"
+
+#: includes/class-database-backup.php
+msgid "Command execution is not allowed on this server"
+msgstr "サーバーでコマンド実行が許可されていません"
+
+#: includes/class-database-backup.php
+msgid "mysqldump failed: %s"
+msgstr "mysqldumpに失敗しました: %s"

@@ -19,14 +19,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-// テキストドメイン読み込み
-add_action('plugins_loaded', function () {
-	load_plugin_textdomain(
-		'simple-backup-for-wp',
-		false,
-		dirname(plugin_basename(__FILE__)) . '/languages'
-	);
-});
+// テキストドメイン読み込み（WordPress 4.6以降は自動読み込み）
 
 // クラスファイルを読み込み
 require_once plugin_dir_path(__FILE__) . 'includes/class-utilities.php';

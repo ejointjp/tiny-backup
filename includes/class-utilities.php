@@ -151,7 +151,8 @@ class SBWP_Utilities {
 		if (!file_exists($dir)) {
 			wp_mkdir_p($dir);
 		}
-		if (!is_dir($dir) || !is_writable($dir)) {
+		if (!is_dir($dir) || !wp_is_writable($dir)) {
+			/* translators: %s: directory path */
 			return new WP_Error('sbwp_dir', sprintf(__('Cannot write to backup directory: %s', 'simple-backup-for-wp'), $dir));
 		}
 		return true;

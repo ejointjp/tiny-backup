@@ -58,27 +58,29 @@ class SBWP_Database_Backup {
 		if ($compression === 'zip') {
 			SBWP_Progress_Manager::set_progress(__('Starting ZIP compression', 'simple-backup-for-wp'), false, null);
 			if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+			// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Required for long-running backup operations
 			if (function_exists('set_time_limit')) { @set_time_limit(0); }
-			if (!class_exists('ZipArchive')) {
-				@unlink($sql_path);
-				return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'simple-backup-for-wp'));
-			}
+		if (!class_exists('ZipArchive')) {
+			wp_delete_file($sql_path);
+			return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'simple-backup-for-wp'));
+		}
 			$zip_path = $base_path . $base_filename . '.zip';
 			$tmp_path = $zip_path . '.part';
 			$zStart = microtime(true);
 			$zip = new ZipArchive();
-			if ($zip->open($tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-				@unlink($sql_path);
-				return new WP_Error('sbwp_zip_open', __('Failed to create ZIP file', 'simple-backup-for-wp'));
-			}
-			$zip->addFile($sql_path, basename($sql_path));
-			$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, SBWP_Core::get_zip_level());
-			$zip->close();
-			@unlink($sql_path);
-			if (!@rename($tmp_path, $zip_path)) {
-				@unlink($tmp_path);
-				return new WP_Error('sbwp_zip_rename', __('Failed to finalize ZIP file', 'simple-backup-for-wp'));
-			}
+		if ($zip->open($tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+			wp_delete_file($sql_path);
+			return new WP_Error('sbwp_zip_open', __('Failed to create ZIP file', 'simple-backup-for-wp'));
+		}
+		$zip->addFile($sql_path, basename($sql_path));
+		$zip->setCompressionIndex(0, ZipArchive::CM_DEFLATE, SBWP_Core::get_zip_level());
+		$zip->close();
+		wp_delete_file($sql_path);
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
+		if (!@rename($tmp_path, $zip_path)) {
+			wp_delete_file($tmp_path);
+			return new WP_Error('sbwp_zip_rename', __('Failed to finalize ZIP file', 'simple-backup-for-wp'));
+		}
 			SBWP_Progress_Manager::set_progress(__('ZIP compression completed', 'simple-backup-for-wp'), false, null);
 		$final_path = $zip_path;
 		}
@@ -94,6 +96,7 @@ class SBWP_Database_Backup {
 	 */
 	protected static function dump_database_with_php($sql_path) {
 		global $wpdb;
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Direct file writing for SQL dump
 		$handle = @fopen($sql_path, 'wb');
 		if (!$handle) {
 			return new WP_Error('sbwp_phpdump_open', __('Unable to write SQL file', 'simple-backup-for-wp'));
@@ -103,10 +106,13 @@ class SBWP_Database_Backup {
 		$header .= "-- Site: {$site}\n";
 		$header .= "-- Generation Time: " . current_time('Y-m-d H:i:s') . "\n";
 		$header .= "-- Timezone: " . get_option('timezone_string', 'UTC') . "\n\n";
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 		fwrite($handle, $header);
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
 		$tables = $wpdb->get_col('SHOW TABLES');
 		if (empty($tables)) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 			fclose($handle);
 			return new WP_Error('sbwp_phpdump_tables', __('No tables found', 'simple-backup-for-wp'));
 		}
@@ -116,29 +122,38 @@ class SBWP_Database_Backup {
 
 		foreach ($tables as $table) {
 			$current_table++;
+			/* translators: 1: table name, 2: current index, 3: total tables */
 			SBWP_Progress_Manager::set_progress(sprintf(__('Processing table: %1$s (%2$d/%3$d)', 'simple-backup-for-wp'), $table, $current_table, $total_tables), false, null);
 			
 			// DROP + CREATE
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 			fwrite($handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n");
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 			fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
-			$create = $wpdb->get_row("SHOW CREATE TABLE `{$table}`", ARRAY_N);
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
+			$create = $wpdb->get_row($wpdb->prepare("SHOW CREATE TABLE `%s`", $table), ARRAY_N);
 			if (!empty($create[1])) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 				fwrite($handle, $create[1] . ";\n\n");
 			}
 
 			// Data
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 			fwrite($handle, "--\n-- Dumping data for table `{$table}`\n--\n");
 			$batch_size = 500;
 			$offset = 0;
-			$columns = $wpdb->get_col("SHOW COLUMNS FROM `{$table}`", 0);
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
+			$columns = $wpdb->get_col($wpdb->prepare("SHOW COLUMNS FROM `%s`", $table), 0);
 			$column_list = '`' . implode('`, `', array_map('esc_sql', $columns)) . '`';
 			
 			// テーブルの行数を取得（プログレス計算用）
-			$total_rows = $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`");
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
+			$total_rows = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `%s`", $table));
 			$processed_rows = 0;
 			
 			while (true) {
-				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `{$table}` LIMIT %d OFFSET %d", $batch_size, $offset), ARRAY_A);
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
+				$rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM `%s` LIMIT %d OFFSET %d", $table, $batch_size, $offset), ARRAY_A);
 				if (empty($rows)) {
 					break;
 				}
@@ -159,17 +174,20 @@ class SBWP_Database_Backup {
 					$values_sql_parts[] = '(' . implode(', ', $vals) . ')';
 				}
 				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode(",\n", $values_sql_parts) . ";\n";
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 				fwrite($handle, $insert_sql);
 				$offset += $batch_size;
 				$processed_rows += count($rows);
 				
 				// 行数ベースのプログレス更新（テーブル内の進捗）
 				if ($total_rows > 0 && $processed_rows % 1000 === 0) {
+					/* translators: 1: table name, 2: processed rows, 3: total rows */
 					SBWP_Progress_Manager::set_progress(sprintf(__('Processing table: %1$s (%2$d/%3$d rows)', 'simple-backup-for-wp'), $table, $processed_rows, $total_rows), false, null);
 				}
 			}
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 		fclose($handle);
 		if (!file_exists($sql_path) || filesize($sql_path) === 0) {
 			return new WP_Error('sbwp_phpdump_empty', __('PHP dump failed (empty file)', 'simple-backup-for-wp'));
@@ -225,6 +243,7 @@ class SBWP_Database_Backup {
 
 		@exec($command . ' 2>&1', $output, $code);
 		if ((int) $code !== 0 || !file_exists($sql_path) || filesize($sql_path) === 0) {
+			/* translators: %s: error output from mysqldump */
 			return new WP_Error('sbwp_dump', sprintf(__('mysqldump failed: %s', 'simple-backup-for-wp'), implode("\n", (array) $output)));
 		}
 		return true;

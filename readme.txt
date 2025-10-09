@@ -2,7 +2,7 @@
 Contributors: Takashi Fujisaki
 Tags: backup, database, files, zip, admin
 Requires at least: 6.0.0
-Tested up to: 6.8.3
+Tested up to: 6.8
 Requires PHP: 8.3
 Stable tag: 0.1.0
 License: GPLv2 or later

@@ -23,6 +23,7 @@ class SBWP_File_Backup {
 		}
 		// 長時間処理に備えたランタイム保護
 		if (function_exists('ignore_user_abort')) { @ignore_user_abort(true); }
+		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Required for long-running backup operations
 		if (function_exists('set_time_limit')) { @set_time_limit(0); }
 		if (!class_exists('ZipArchive')) {
 			return new WP_Error('sbwp_zip', __('ZIP extension is not available', 'simple-backup-for-wp'));
@@ -51,19 +52,22 @@ class SBWP_File_Backup {
 		SBWP_Progress_Manager::set_progress(__('Starting file scan', 'simple-backup-for-wp'), false, null);
 		$file_count = 0;
 		$total_files = self::count_files_in_targets($compressed, $base);
+		/* translators: %d: number of files */
 		SBWP_Progress_Manager::set_progress(sprintf(__('File scan completed: %d files', 'simple-backup-for-wp'), $total_files), false, null);
 		
 		self::iterate_files_in_targets($compressed, $base, $backup_dir, function($absFile) use ($zip, $base, &$addedAny, &$file_count, $total_files){
 			self::zip_add_single_file($zip, $absFile, $base, $addedAny);
 			$file_count++;
 			if ($file_count % 100 === 0 || $file_count === $total_files) {
+				/* translators: 1: processed file count, 2: total files */
 				SBWP_Progress_Manager::set_progress(sprintf(__('Compressing files: %1$d/%2$d', 'simple-backup-for-wp'), $file_count, $total_files), false, null);
 			}
 		});
 		
 		$zip->close();
-		if (!$addedAny) { @unlink($tmp); return new WP_Error('sbwp_files_empty', __('No files to add', 'simple-backup-for-wp')); }
-		if (!@rename($tmp, $zipPath)) { @unlink($tmp); return new WP_Error('sbwp_zip_finalize', __('Failed to finalize ZIP file', 'simple-backup-for-wp')); }
+		if (!$addedAny) { wp_delete_file($tmp); return new WP_Error('sbwp_files_empty', __('No files to add', 'simple-backup-for-wp')); }
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
+		if (!@rename($tmp, $zipPath)) { wp_delete_file($tmp); return new WP_Error('sbwp_zip_finalize', __('Failed to finalize ZIP file', 'simple-backup-for-wp')); }
 		
 		SBWP_Progress_Manager::set_progress(__('Files compression completed', 'simple-backup-for-wp'), true, null);
 		return $zipPath;
@@ -158,8 +162,9 @@ class SBWP_File_Backup {
 		$cmd = 'cd ' . escapeshellarg($dir) . ' && ' . escapeshellarg($zipBin) . ' -r -9 -q ' . escapeshellarg($destTmp) . ' ' . implode(' ', $relTargets) . $excludeArgs;
 		@exec($cmd . ' 2>&1', $o2, $c2);
 		if ((int)$c2 === 0 && file_exists($destTmp) && filesize($destTmp) > 0) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
 			if (@rename($destTmp, $destZipPath)) { return true; }
-			@unlink($destTmp);
+			wp_delete_file($destTmp);
 		}
 		return false;
 	}
@@ -189,7 +194,8 @@ class SBWP_File_Backup {
 			} elseif (is_dir($realAbs)) {
 				// ディレクトリアクセス権限チェック
 				if (!is_readable($realAbs)) {
-					if (apply_filters('sbwp_log_skipped_files', true)) {
+					if (apply_filters('sbwp_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
+						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
 						@error_log(sprintf('SBWP: Skipped unreadable directory: %s', $realAbs));
 					}
 					continue;
@@ -224,7 +230,8 @@ class SBWP_File_Backup {
 			if (is_link($path)) {
 				if (in_array($realPath, $visited_paths, true)) {
 					$skipped_count++;
-					if (apply_filters('sbwp_log_skipped_files', true)) {
+					if (apply_filters('sbwp_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
+						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
 						@error_log(sprintf('SBWP: Skipped circular symlink: %s', $path));
 					}
 					continue;
@@ -235,7 +242,8 @@ class SBWP_File_Backup {
 			// ファイルアクセス権限チェック
 			if (!SBWP_Utilities::can_access_file($realPath)) {
 				$skipped_count++;
-				if (apply_filters('sbwp_log_skipped_files', true)) {
+				if (apply_filters('sbwp_log_skipped_files', false) && defined('WP_DEBUG') && WP_DEBUG) {
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
 					@error_log(sprintf('SBWP: Skipped inaccessible file: %s', $realPath));
 				}
 				continue;

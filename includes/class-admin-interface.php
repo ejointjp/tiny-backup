@@ -262,7 +262,7 @@ class SBWP_Admin_Interface {
 
 		echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'' . esc_js(__('Delete the selected files. Are you sure?', 'simple-backup-for-wp')) . '\');" class="sbwp-backup-actions">';
 		echo '<input type="hidden" name="action" value="sbwp_delete_selected_backups" />';
-		echo wp_nonce_field('sbwp_delete_selected_backups', 'sbwp_delete_selected_nonce', true, false);
+		wp_nonce_field('sbwp_delete_selected_backups', 'sbwp_delete_selected_nonce', true, false);
 		echo '<table class="wp-list-table widefat striped sbwp-backup-table">';
 		echo '<thead><tr>';
 		echo '<th><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.sbwp-select-file\').forEach(function(el){el.checked=c;});" /></th>';
@@ -320,6 +320,7 @@ class SBWP_Admin_Interface {
 			delete_transient('sbwp_flash_'.get_current_user_id());
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only notice
 		if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
 			<div class="notice notice-success is-dismissible" id="sbwp-settings-saved">
 				<p><?php echo esc_html(__('Settings saved', 'simple-backup-for-wp')); ?></p>

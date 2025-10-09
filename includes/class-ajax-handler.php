@@ -86,7 +86,7 @@ class TNBU_Ajax_Handler {
 			} else { 
 				$files_result_path = $fres;
 				$last_result_path = $fres;
-				TNBU_Progress_Manager::set_progress(__('Files backup completed', 'tiny-backup'), false, null);
+				TNBU_Progress_Manager::set_progress(__('Files backup completed: ', 'tiny-backup'), false, null);
 			}
 		}
 		$result = $error ? $error : ($last_result_path ?: '');
@@ -111,7 +111,7 @@ class TNBU_Ajax_Handler {
 		$method_text = $dump_method ? " ({$dump_method})" : '';
 		$files_text = implode(', ', $backup_files);
 		/* translators: 1: backup file names, 2: dump method suffix e.g. (mysqldump) */
-		set_transient('tnbu_flash_'.get_current_user_id(), ['type' => 'success', 'text' => sprintf(__('Backup completed %1$s%2$s', 'tiny-backup'), $files_text, $method_text)], 60);
+		set_transient('tnbu_flash_'.get_current_user_id(), ['type' => 'success', 'text' => sprintf(__('Backup completed: %1$s%2$s', 'tiny-backup'), $files_text, $method_text)], 60);
 		TNBU_Progress_Manager::set_progress(__('Completed', 'tiny-backup'), true, null);
 		wp_send_json_success(['path' => $result]);
 	}
@@ -193,7 +193,7 @@ class TNBU_Ajax_Handler {
 		}
 		$defaults = TNBU_Core::defaults();
 		update_option(TNBU_Core::OPTION_KEY, $defaults);
-		set_transient('tnbu_flash_'.get_current_user_id(), ['type' => 'success', 'text' => __('Settings have been reset', 'tiny-backup')], 3);
+		set_transient('tnbu_flash_'.get_current_user_id(), ['type' => 'success', 'text' => __('Settings have been reset.', 'tiny-backup')], 3);
 		$redirect = add_query_arg(['page' => 'tnbu'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);
 		exit;
@@ -280,7 +280,7 @@ class TNBU_Ajax_Handler {
 			}
 		}
 		// 一時的なメッセージを設定
-		set_transient('tnbu_flash_'.get_current_user_id(), ['type' => 'success', 'text' => __('Selected files have been deleted', 'tiny-backup')], 3);
+		set_transient('tnbu_flash_'.get_current_user_id(), ['type' => 'success', 'text' => __('Selected files have been deleted.', 'tiny-backup')], 3);
 		
 		$redirect = add_query_arg(['page' => 'tnbu'], admin_url('tools.php'));
 		wp_safe_redirect($redirect);

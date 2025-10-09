@@ -63,7 +63,13 @@ class TNBU_Admin_Interface {
         add_settings_field('backup_toggles', __('Backup targets', 'tiny-backup'), [__CLASS__, 'field_backup_toggles'], 'tnbu', 'tnbu_section_settings');
 
         // ファイル設定: ファイル名テンプレート（固定のため表示なし）
-        add_settings_field('files_selection', __('Select backup items<br>(only under wp-content)', 'tiny-backup'), [__CLASS__, 'field_files_selection'], 'tnbu', 'tnbu_section_settings');
+        add_settings_field(
+            'files_selection',
+            __('Select backup items', 'tiny-backup') . '<br>' . __('only under wp-content', 'tiny-backup'),
+            [__CLASS__, 'field_files_selection'],
+            'tnbu',
+            'tnbu_section_settings'
+        );
 
 		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
 	}
@@ -141,11 +147,11 @@ class TNBU_Admin_Interface {
 			echo wp_json_encode($preset);
 		?>;
 		window.tnbuI18n = {
-			pollingDoneCheck: <?php echo wp_json_encode(__('✓ ', 'tiny-backup')); ?>,
+			pollingDoneCheck: <?php echo wp_json_encode('✓ '); ?>,
 			networkError: <?php echo wp_json_encode(__('Network error occurred', 'tiny-backup')); ?>,
 			backupFailed: <?php echo wp_json_encode(__('Backup failed', 'tiny-backup')); ?>,
-			backingUp: <?php echo wp_json_encode(__('Backing up...', 'tiny-backup')); ?>,
-			startingBackup: <?php echo wp_json_encode(__('Starting backup...', 'tiny-backup')); ?>
+			backingUp: <?php echo wp_json_encode(__('Backing up', 'tiny-backup') . '...'); ?>,
+			startingBackup: <?php echo wp_json_encode(__('Starting backup', 'tiny-backup') . '...'); ?>
 		};
 		</script>
 		<?php
@@ -183,7 +189,7 @@ class TNBU_Admin_Interface {
 
 		?>
 		<div class="wrap tnbu-wrap">
-            <h1><?php echo esc_html(__('Tiny Backup', 'tiny-backup')); ?></h1>
+            <h1><?php echo 'Tiny Backup'; ?></h1>
 
 			<form id="tnbu-settings-form" class="tnbu-settings-form" method="post" action="options.php">
 				<?php settings_fields('tnbu_settings_group'); ?>
@@ -212,7 +218,7 @@ class TNBU_Admin_Interface {
 			<div id="tnbu-progress-wrap" class="tnbu-progress-wrap">
 				<div id="tnbu-progress-message" class="tnbu-progress-message">
 					<div id="tnbu-progress-spinner" class="tnbu-progress-spinner"></div>
-                    <span><?php echo esc_html(__('Preparing...', 'tiny-backup')); ?></span>
+                    <span><?php echo esc_html(__('Preparing', 'tiny-backup') . '...'); ?></span>
 				</div>
 			</div>
 
@@ -325,7 +331,7 @@ class TNBU_Admin_Interface {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only notice
 		if (!empty($_GET['settings-updated']) && $_GET['settings-updated'] === 'true'): ?>
 			<div class="notice notice-success is-dismissible" id="tnbu-settings-saved">
-				<p><?php echo esc_html(__('Settings saved', 'tiny-backup')); ?></p>
+				<p><?php echo esc_html(__('Settings saved.', 'tiny-backup')); ?></p>
 				<button type="button" class="notice-dismiss" onclick="document.getElementById('tnbu-settings-saved').style.display='none';">
 					<span class="screen-reader-text"><?php echo esc_html(__('Dismiss this notice', 'tiny-backup')); ?></span>
 				</button>

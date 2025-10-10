@@ -15,22 +15,22 @@ License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 */
 
-if (!defined('ABSPATH')) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 // クラスファイルを読み込み
-require_once plugin_dir_path(__FILE__) . 'includes/class-utilities.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-progress-manager.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-database-backup.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-file-backup.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-admin-interface.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-ajax-handler.php';
-require_once plugin_dir_path(__FILE__) . 'includes/class-core.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-utilities.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-progress-manager.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-database-backup.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-file-backup.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-admin-interface.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-ajax-handler.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-core.php';
 
 
 // プラグイン初期化
 TNBU_Core::init();
 
 // 有効化フック（WPの定石としてメインファイルで登録）
-register_activation_hook(__FILE__, ['TNBU_Core', 'on_activate']);
+register_activation_hook( __FILE__, array( 'TNBU_Core', 'on_activate' ) );

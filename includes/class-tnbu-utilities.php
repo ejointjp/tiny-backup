@@ -1,54 +1,54 @@
 <?php
 /**
  * ユーティリティ関数クラス
- * 
+ *
  * @package Tiny_Backup
  */
 
-if (!defined('ABSPATH')) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 class TNBU_Utilities {
-	
+
 	/**
 	 * ファイルが除外対象かチェック
 	 */
-	public static function should_exclude_file($file_path, $base_root = null) {
+	public static function should_exclude_file( $file_path, $base_root = null ) {
 		$patterns = self::get_exclude_patterns();
-		$filename = basename($file_path);
-		
+		$filename = basename( $file_path );
+
 		// ファイル名パターンチェック
-		foreach ($patterns as $pattern) {
-			if ($filename === $pattern) {
+		foreach ( $patterns as $pattern ) {
+			if ( $filename === $pattern ) {
 				return true;
 			}
 		}
-		
+
 		// wp-content/index.php の特別チェック
-		if ($base_root && $filename === 'index.php') {
-			$rel_path = ltrim(str_replace('\\', '/', substr($file_path, strlen($base_root))), '/');
-			if ($rel_path === 'index.php') {
+		if ( $base_root && 'index.php' === $filename ) {
+			$rel_path = ltrim( str_replace( '\\', '/', substr( $file_path, strlen( $base_root ) ) ), '/' );
+			if ( 'index.php' === $rel_path ) {
 				return true;
 			}
 		}
-		
+
 		// バックアップディレクトリ除外（自己再帰防止強化）
-		$opts = TNBU_Core::get_options();
-		$backup_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-		$real_backup_dir = realpath($backup_dir);
-		$real_file_path = realpath($file_path);
-		
-		if ($real_backup_dir && $real_file_path) {
+		$opts            = TNBU_Core::get_options();
+		$backup_dir      = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+		$real_backup_dir = realpath( $backup_dir );
+		$real_file_path  = realpath( $file_path );
+
+		if ( $real_backup_dir && $real_file_path ) {
 			// 正規化されたパスで比較（より安全）
-			$normalized_backup = wp_normalize_path($real_backup_dir);
-			$normalized_file = wp_normalize_path($real_file_path);
-			
-			if (strpos($normalized_file, $normalized_backup) === 0) {
+			$normalized_backup = wp_normalize_path( $real_backup_dir );
+			$normalized_file   = wp_normalize_path( $real_file_path );
+
+			if ( strpos( $normalized_file, $normalized_backup ) === 0 ) {
 				return true;
 			}
 		}
-		
+
 		return false;
 	}
 
@@ -56,71 +56,71 @@ class TNBU_Utilities {
 	 * ファイル除外ルールを取得（フィルタ対応）
 	 */
 	public static function get_exclude_patterns() {
-		$patterns = [
+		$patterns = array(
 			'.DS_Store',
 			'index.php', // wp-content/index.php
-		];
-		return apply_filters('tnbu_exclude_patterns', $patterns);
+		);
+		return apply_filters( 'tnbu_exclude_patterns', $patterns );
 	}
 
 	/**
 	 * シンボリックリンクの循環参照をチェック
 	 */
-	public static function is_symlink_cycle($path, $visited = []) {
-		if (!is_link($path)) {
+	public static function is_symlink_cycle( $path, $visited = array() ) {
+		if ( ! is_link( $path ) ) {
 			return false;
 		}
-		
-		$real_path = realpath($path);
-		if ($real_path === false) {
+
+		$real_path = realpath( $path );
+		if ( false === $real_path ) {
 			return false; // 破損リンク
 		}
-		
+
 		// 既に訪問済みのパスかチェック
-		if (in_array($real_path, $visited, true)) {
+		if ( in_array( $real_path, $visited, true ) ) {
 			return true; // 循環参照発見
 		}
-		
+
 		$visited[] = $real_path;
-		
+
 		// ディレクトリの場合、さらに深くチェック
-		if (is_dir($real_path)) {
+		if ( is_dir( $real_path ) ) {
 			$iterator = new RecursiveIteratorIterator(
-				new RecursiveDirectoryIterator($real_path, FilesystemIterator::SKIP_DOTS),
+				new RecursiveDirectoryIterator( $real_path, FilesystemIterator::SKIP_DOTS ),
 				RecursiveIteratorIterator::SELF_FIRST
 			);
-			
-			foreach ($iterator as $item) {
-				if (is_link($item)) {
-					if (self::is_symlink_cycle($item, $visited)) {
+
+			foreach ( $iterator as $item ) {
+				if ( is_link( $item ) ) {
+					if ( self::is_symlink_cycle( $item, $visited ) ) {
 						return true;
 					}
 				}
 			}
 		}
-		
+
 		return false;
 	}
 
 	/**
 	 * ファイルアクセス権限をチェック
 	 */
-	public static function can_access_file($file_path) {
+	public static function can_access_file( $file_path ) {
 		// ファイル存在チェック
-		if (!file_exists($file_path)) {
+		if ( ! file_exists( $file_path ) ) {
 			return false;
 		}
-		
+
 		// 読み取り権限チェック
-		if (!is_readable($file_path)) {
+		if ( ! is_readable( $file_path ) ) {
 			return false;
 		}
-		
+
 		// シンボリックリンクの循環参照チェック
-		if (self::is_symlink_cycle($file_path)) {
+		if ( self::is_symlink_cycle( $file_path ) ) {
 			return false;
 		}
-		
+
 		return true;
 	}
 
@@ -130,13 +130,16 @@ class TNBU_Utilities {
 	 * @param string $template テンプレート文字列
 	 * @return string 置換された文字列
 	 */
-	public static function replace_template_vars($template) {
-		$date = current_time('Ymd-His');
-		$db = defined('DB_NAME') ? DB_NAME : 'wp';
-		$replaced = strtr($template, [
-			'{date}' => $date,
-			'{db}' => $db,
-		]);
+	public static function replace_template_vars( $template ) {
+		$date     = current_time( 'Ymd-His' );
+		$db       = defined( 'DB_NAME' ) ? DB_NAME : 'wp';
+		$replaced = strtr(
+			$template,
+			array(
+				'{date}' => $date,
+				'{db}'   => $db,
+			)
+		);
 		return $replaced;
 	}
 
@@ -147,13 +150,13 @@ class TNBU_Utilities {
 	 * @param string $dir チェックするディレクトリパス
 	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
 	 */
-	public static function ensure_directory($dir) {
-		if (!file_exists($dir)) {
-			wp_mkdir_p($dir);
+	public static function ensure_directory( $dir ) {
+		if ( ! file_exists( $dir ) ) {
+			wp_mkdir_p( $dir );
 		}
-		if (!is_dir($dir) || !wp_is_writable($dir)) {
+		if ( ! is_dir( $dir ) || ! wp_is_writable( $dir ) ) {
 			/* translators: %s: directory path */
-			return new WP_Error('sbwp_dir', sprintf(__('Cannot write to backup directory: %s', 'tiny-backup'), $dir));
+			return new WP_Error( 'sbwp_dir', sprintf( __( 'Cannot write to backup directory: %s', 'tiny-backup' ), $dir ) );
 		}
 		return true;
 	}
@@ -164,16 +167,16 @@ class TNBU_Utilities {
 	 * @param int $size ファイルサイズ（バイト）
 	 * @return string フォーマットされたサイズ
 	 */
-	public static function format_file_size($size) {
-		$units = ['B', 'KB', 'MB', 'GB'];
+	public static function format_file_size( $size ) {
+		$units      = array( 'B', 'KB', 'MB', 'GB' );
 		$unit_index = 0;
-		
-		while ($size >= 1024 && $unit_index < count($units) - 1) {
+
+		while ( $size >= 1024 && $unit_index < count( $units ) - 1 ) {
 			$size /= 1024;
-			$unit_index++;
+			++$unit_index;
 		}
-		
-		return round($size, 2) . ' ' . $units[$unit_index];
+
+		return round( $size, 2 ) . ' ' . $units[ $unit_index ];
 	}
 
 	/**
@@ -182,10 +185,10 @@ class TNBU_Utilities {
 	 * @param string $filename ファイル名
 	 * @return string MIMEタイプ
 	 */
-	public static function get_mime_type($filename) {
-		$extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-		
-		switch ($extension) {
+	public static function get_mime_type( $filename ) {
+		$extension = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+
+		switch ( $extension ) {
 			case 'sql':
 				return 'application/sql';
 			case 'zip':
@@ -201,33 +204,33 @@ class TNBU_Utilities {
 	 * @param string $filename ファイル名
 	 * @return string|false 検証されたファイル名、無効な場合はfalse
 	 */
-	public static function validate_backup_filename($filename) {
-		if (empty($filename)) {
+	public static function validate_backup_filename( $filename ) {
+		if ( empty( $filename ) ) {
 			return false;
 		}
-		
+
 		// 危険な文字をチェック
-		if (strpos($filename, '..') !== false || 
-			strpos($filename, '/') !== false || 
-			strpos($filename, '\\') !== false ||
-			strpos($filename, chr(0)) !== false) {
+		if ( strpos( $filename, '..' ) !== false ||
+			strpos( $filename, '/' ) !== false ||
+			strpos( $filename, '\\' ) !== false ||
+			strpos( $filename, chr( 0 ) ) !== false ) {
 			return false;
 		}
-		
+
 		// 許可された拡張子のみ
-		$allowed_extensions = ['.zip'];
+		$allowed_extensions  = array( '.zip' );
 		$has_valid_extension = false;
-		foreach ($allowed_extensions as $ext) {
-			if (substr($filename, -strlen($ext)) === $ext) {
+		foreach ( $allowed_extensions as $ext ) {
+			if ( substr( $filename, -strlen( $ext ) ) === $ext ) {
 				$has_valid_extension = true;
 				break;
 			}
 		}
-		
-		if (!$has_valid_extension) {
+
+		if ( ! $has_valid_extension ) {
 			return false;
 		}
-		
+
 		return $filename;
 	}
 
@@ -235,57 +238,66 @@ class TNBU_Utilities {
 	 * 親優先ロジックに基づいてターゲットを最適化
 	 * 親ディレクトリが選択されている場合、その子は不要
 	 */
-	public static function optimize_targets_by_parent(array $targets, $baseRoot) {
-		$optimized = [];
-		$processed = [];
-		
+	public static function optimize_targets_by_parent( array $targets ) {
+		$optimized = array();
+		$processed = array();
+
 		// パスを正規化してソート
-		$normalized_targets = array_map(function($rel) {
-			return ltrim(str_replace('\\', '/', $rel), '/');
-		}, $targets);
-		
+		$normalized_targets = array_map(
+			function ( $rel ) {
+				return ltrim( str_replace( '\\', '/', $rel ), '/' );
+			},
+			$targets
+		);
+
 		// 長いパスから短いパスへソート（親が先に処理されるように）
-		usort($normalized_targets, function($a, $b) {
-			$len_a = strlen($a);
-			$len_b = strlen($b);
-			if ($len_a === $len_b) {
-				return strcmp($a, $b);
+		usort(
+			$normalized_targets,
+			function ( $a, $b ) {
+				$len_a = strlen( $a );
+				$len_b = strlen( $b );
+				if ( $len_a === $len_b ) {
+					return strcmp( $a, $b );
+				}
+				return $len_b - $len_a; // 長いパス（子）を先に
 			}
-			return $len_b - $len_a; // 長いパス（子）を先に
-		});
-		
-		foreach ($normalized_targets as $rel) {
+		);
+
+		foreach ( $normalized_targets as $rel ) {
 			$is_covered = false;
-			
+
 			// 既に処理済みのパス（親）に含まれているかチェック
-			foreach ($processed as $parent) {
-				if ($rel !== $parent && strpos($rel, $parent . '/') === 0) {
+			foreach ( $processed as $parent ) {
+				if ( $rel !== $parent && strpos( $rel, $parent . '/' ) === 0 ) {
 					$is_covered = true;
 					break;
 				}
 			}
-			
-			if (!$is_covered) {
+
+			if ( ! $is_covered ) {
 				$optimized[] = $rel;
 				$processed[] = $rel;
 			}
 		}
-		
+
 		return $optimized;
 	}
 
 	/**
 	 * ファイルバッチを安定ソートして処理
 	 */
-	public static function process_file_batch(array $files, callable $onFile) {
+	public static function process_file_batch( array $files, callable $on_file ) {
 		// 自然順序ソート（安定ソート）
-		usort($files, function($a, $b) {
-			return strnatcasecmp($a, $b);
-		});
-		
+		usort(
+			$files,
+			function ( $a, $b ) {
+				return strnatcasecmp( $a, $b );
+			}
+		);
+
 		// バッチ内のファイルを処理
-		foreach ($files as $file) {
-			$onFile($file);
+		foreach ( $files as $file ) {
+			$on_file( $file );
 		}
 	}
 
@@ -295,11 +307,11 @@ class TNBU_Utilities {
 	 * @return string プラグインのバージョン
 	 */
 	public static function get_version() {
-		if (!function_exists('get_plugin_data')) {
+		if ( ! function_exists( 'get_plugin_data' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
-		
-		$plugin_data = get_plugin_data(plugin_dir_path(dirname(__FILE__)) . 'tiny-backup.php');
+
+		$plugin_data = get_plugin_data( plugin_dir_path( __DIR__ ) . 'tiny-backup.php' );
 		return $plugin_data['Version'] ?? '0.1.0';
 	}
 }

@@ -26,7 +26,7 @@ class TNBU_File_Backup {
 			@ignore_user_abort( true ); }
 
 		if ( function_exists( 'set_time_limit' ) ) {
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Required for long-running backup operations
+			// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged,WordPress.PHP.NoSilencedErrors.Discouraged -- Required for long-running backup operations
 			@set_time_limit( 0 ); }
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			return new WP_Error( 'sbwp_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
@@ -76,6 +76,7 @@ class TNBU_File_Backup {
 		if ( ! $added_any ) {
 			wp_delete_file( $tmp );
 			return new WP_Error( 'sbwp_files_empty', __( 'No files to add', 'tiny-backup' ) ); }
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
 		if ( ! @rename( $tmp, $zip_path ) ) {
 			wp_delete_file( $tmp );
@@ -230,11 +231,6 @@ class TNBU_File_Backup {
 			} elseif ( is_dir( $real_abs ) ) {
 				// ディレクトリアクセス権限チェック
 				if ( ! is_readable( $real_abs ) ) {
-					if ( apply_filters( 'tnbu_log_skipped_files', false ) && defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging only when WP_DEBUG is enabled
-						// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Debug logging requires error suppression
-						@error_log( sprintf( 'SBWP: Skipped unreadable directory: %s', $real_abs ) );
-					}
 					continue;
 				}
 				self::iterate_directory_optimized( $real_abs, $real_base, $on_file, $batch_size );
@@ -269,11 +265,6 @@ class TNBU_File_Backup {
 			if ( is_link( $path ) ) {
 				if ( in_array( $real_path, $visited_paths, true ) ) {
 					++$skipped_count;
-					if ( apply_filters( 'tnbu_log_skipped_files', false ) && defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-
-						// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Debug logging requires error suppression
-						@error_log( sprintf( 'SBWP: Skipped circular symlink: %s', $path ) );
-					}
 					continue;
 				}
 				$visited_paths[] = $real_path;
@@ -282,10 +273,6 @@ class TNBU_File_Backup {
 			// ファイルアクセス権限チェック
 			if ( ! TNBU_Utilities::can_access_file( $real_path ) ) {
 				++$skipped_count;
-				if ( apply_filters( 'tnbu_log_skipped_files', false ) && defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-					// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Debug logging requires error suppression
-					@error_log( sprintf( 'SBWP: Skipped inaccessible file: %s', $real_path ) );
-				}
 				continue;
 			}
 

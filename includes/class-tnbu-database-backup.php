@@ -62,7 +62,7 @@ class TNBU_Database_Backup {
 				@ignore_user_abort( true );
 			}
 			if ( function_exists( 'set_time_limit' ) ) {
-				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Required for long-running backup operations
+				// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged,WordPress.PHP.NoSilencedErrors.Discouraged -- Required for long-running backup operations
 				@set_time_limit( 0 );
 			}
 			if ( ! class_exists( 'ZipArchive' ) ) {

@@ -257,12 +257,13 @@ class TNBU_Database_Backup {
 		$stderr_file = tempnam( sys_get_temp_dir(), 'tnbu_mysqldump_err_' );
 		$command     = implode( ' ', $parts ) . ' > ' . escapeshellarg( $sql_path ) . ' 2>' . escapeshellarg( $stderr_file );
 
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- mysqldump command execution requires error suppression
 		@exec( $command, $output, $code );
 
 		// エラー出力を読み取り
 		$stderr = '';
 		if ( file_exists( $stderr_file ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading temporary error log
+
 			$stderr = file_get_contents( $stderr_file );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Cleanup temporary file
 			@unlink( $stderr_file );

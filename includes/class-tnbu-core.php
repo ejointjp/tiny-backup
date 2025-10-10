@@ -1,36 +1,36 @@
 <?php
 /**
  * メインクラス
- * 
+ *
  * @package Tiny_Backup
  */
 
-if (!defined('ABSPATH')) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 class TNBU_Core {
-	const OPTION_KEY = 'tnbu_settings';	// プラグインの設定を保存するためのオプションキー
+	const OPTION_KEY = 'tnbu_settings'; // プラグインの設定を保存するためのオプションキー
 
 	/**
 	 * 設定の初期値（編集しやすいよう上部に集約）
 	 * 必要に応じてここだけ変更すれば全体に反映されます。
 	 */
-	const DEFAULT_DB_FILENAME_TEMPLATE = '{db}-{date}-db';
+	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db';
 	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
-	const DEFAULT_DIR_SUFFIX = 'tiny-backup'; // wp-content直下にこのサブフォルダを作成
+	const DEFAULT_DIR_SUFFIX              = 'tiny-backup'; // wp-content直下にこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
-	const ZIP_LEVEL = 7; // 0-9（大きいほど高圧縮・低速）
+	const ZIP_LEVEL               = 7; // 0-9（大きいほど高圧縮・低速）
 	const DUMP_MAX_ALLOWED_PACKET = '256M'; // mysqldump用（空で無効化）
-	const FILE_BATCH_SIZE = 1000; // 大規模ディレクトリ対応：バッチサイズ
-	const PREVIEW_SAMPLE_SIZE = 1000; // 事前集計のサンプルサイズ
+	const FILE_BATCH_SIZE         = 1000; // 大規模ディレクトリ対応：バッチサイズ
+	const PREVIEW_SAMPLE_SIZE     = 1000; // 事前集計のサンプルサイズ
 
 	/**
 	 * 圧縮レベルを取得（フィルタ対応）
 	 */
 	public static function get_zip_level() {
-		return (int) apply_filters('tnbu_zip_level', self::ZIP_LEVEL);
+		return (int) apply_filters( 'tnbu_zip_level', self::ZIP_LEVEL );
 	}
 
 	/**
@@ -39,17 +39,17 @@ class TNBU_Core {
 	 * @return void
 	 */
 	public static function init() {
-		add_action('admin_menu', ['TNBU_Admin_Interface', 'add_menu']);
-		add_action('admin_init', ['TNBU_Admin_Interface', 'register_settings']);
-		add_action('admin_enqueue_scripts', ['TNBU_Admin_Interface', 'enqueue_admin_assets']);
-		add_action('admin_post_tnbu_download_backup', ['TNBU_Ajax_Handler', 'handle_download_backup']);
-		add_action('admin_post_tnbu_delete_selected_backups', ['TNBU_Ajax_Handler', 'handle_delete_selected_backups']);
-		add_action('admin_post_tnbu_reset_settings', ['TNBU_Ajax_Handler', 'handle_reset_settings']);
-		add_action('admin_notices', ['TNBU_Admin_Interface', 'show_admin_notices']);
-		add_action('wp_ajax_tnbu_progress', ['TNBU_Ajax_Handler', 'ajax_progress']);
-		add_action('wp_ajax_tnbu_start_backup', ['TNBU_Ajax_Handler', 'ajax_start_backup']);
+		add_action( 'admin_menu', array( 'TNBU_Admin_Interface', 'add_menu' ) );
+		add_action( 'admin_init', array( 'TNBU_Admin_Interface', 'register_settings' ) );
+		add_action( 'admin_enqueue_scripts', array( 'TNBU_Admin_Interface', 'enqueue_admin_assets' ) );
+		add_action( 'admin_post_tnbu_download_backup', array( 'TNBU_Ajax_Handler', 'handle_download_backup' ) );
+		add_action( 'admin_post_tnbu_delete_selected_backups', array( 'TNBU_Ajax_Handler', 'handle_delete_selected_backups' ) );
+		add_action( 'admin_post_tnbu_reset_settings', array( 'TNBU_Ajax_Handler', 'handle_reset_settings' ) );
+		add_action( 'admin_notices', array( 'TNBU_Admin_Interface', 'show_admin_notices' ) );
+		add_action( 'wp_ajax_tnbu_progress', array( 'TNBU_Ajax_Handler', 'ajax_progress' ) );
+		add_action( 'wp_ajax_tnbu_start_backup', array( 'TNBU_Ajax_Handler', 'ajax_start_backup' ) );
 		// Files list endpoint for selection UI
-		add_action('wp_ajax_tnbu_list_wpcontent', ['TNBU_Ajax_Handler', 'ajax_list_wpcontent']);
+		add_action( 'wp_ajax_tnbu_list_wpcontent', array( 'TNBU_Ajax_Handler', 'ajax_list_wpcontent' ) );
 	}
 
 	/**
@@ -58,14 +58,14 @@ class TNBU_Core {
 	 * @return array デフォルト設定の配列
 	 */
 	public static function defaults() {
-		return [
+		return array(
 			// filename_template is fixed by code to DEFAULT_DB_FILENAME_TEMPLATE
-			'target_dir' => self::DEFAULT_DIR_SUFFIX,
-			'backup_db' => 1,
-			'backup_files' => 1,
+			'target_dir'     => self::DEFAULT_DIR_SUFFIX,
+			'backup_db'      => 1,
+			'backup_files'   => 1,
 			// files filename template is fixed by code to DEFAULT_FILES_FILENAME_TEMPLATE
-			'selected_items' => ['uploads'],
-		];
+			'selected_items' => array( 'uploads' ),
+		);
 	}
 
 	/**
@@ -76,16 +76,16 @@ class TNBU_Core {
 	 */
 	public static function on_activate() {
 		$defaults = self::defaults();
-		$opts = get_option(self::OPTION_KEY);
-		if (!is_array($opts)) {
-			$opts = [];
+		$opts     = get_option( self::OPTION_KEY );
+		if ( ! is_array( $opts ) ) {
+			$opts = array();
 		}
-		$opts = wp_parse_args($opts, $defaults);
-		update_option(self::OPTION_KEY, $opts);
+		$opts = wp_parse_args( $opts, $defaults );
+		update_option( self::OPTION_KEY, $opts );
 		// Ensure directory exists
-		if (!empty($opts['target_dir'])) {
-			$abs_dir = trailingslashit(WP_CONTENT_DIR) . ltrim($opts['target_dir'], '/');
-			wp_mkdir_p($abs_dir);
+		if ( ! empty( $opts['target_dir'] ) ) {
+			$abs_dir = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+			wp_mkdir_p( $abs_dir );
 		}
 	}
 
@@ -95,14 +95,14 @@ class TNBU_Core {
 	 * @param bool $force_refresh キャッシュを無視して強制的に再読み込みするか
 	 * @return array 設定オプションの配列
 	 */
-	public static function get_options($force_refresh = false) {
+	public static function get_options( $force_refresh = false ) {
 		static $opts = null;
-		if ($opts === null || $force_refresh) {
-			$opts = wp_parse_args(get_option(self::OPTION_KEY, []), self::defaults());
+		if ( null === $opts || $force_refresh ) {
+			$opts = wp_parse_args( get_option( self::OPTION_KEY, array() ), self::defaults() );
 		}
 		return $opts;
 	}
-	
+
 	/**
 	 * 設定オプションのキャッシュをクリアする
 	 * 設定を更新した後に呼び出すことで、次回の get_options() で最新の値を取得できる

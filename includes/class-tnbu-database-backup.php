@@ -69,7 +69,7 @@ class TNBU_Database_Backup {
 				wp_delete_file( $sql_path );
 				return new WP_Error( 'sbwp_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
 			}
-			$zip_path = $base_path . $base_filename . '.zip';
+			$zip_path = $base_path . $base_filename . '.sql.zip';
 			$tmp_path = $zip_path . '.part';
 			$zip      = new ZipArchive();
 			if ( true !== $zip->open( $tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {

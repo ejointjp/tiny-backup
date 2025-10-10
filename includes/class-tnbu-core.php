@@ -18,7 +18,7 @@ class TNBU_Core {
 	 */
 	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db';
 	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
-	const DEFAULT_DIR_SUFFIX              = 'tiny-backup'; // wp-content直下にこのサブフォルダを作成
+    const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // wp-content直下にこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
 	const ZIP_LEVEL               = 7; // 0-9（大きいほど高圧縮・低速）

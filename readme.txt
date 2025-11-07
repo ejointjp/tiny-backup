@@ -1,5 +1,5 @@
 === Tiny Backup ===
-Contributors: ejointjp, Takashi Fujisaki
+Contributors: ejointjp
 Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 6.8

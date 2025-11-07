@@ -307,6 +307,11 @@ class TNBU_Ajax_Handler {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 
+		// nonce検証（入力処理の前に実行）
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['tnbu_download_nonce'] ?? '' ) ), 'tnbu_download_backup' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'tiny-backup' ) );
+		}
+
 		$filename = sanitize_text_field( wp_unslash( $_GET['file'] ?? '' ) );
 		if ( empty( $filename ) ) {
 			wp_die( esc_html__( 'No file name specified.', 'tiny-backup' ) );
@@ -315,11 +320,6 @@ class TNBU_Ajax_Handler {
 		// ファイル名の検証
 		if ( ! TNBU_Utilities::validate_backup_filename( $filename ) ) {
 			wp_die( esc_html__( 'Invalid file name.', 'tiny-backup' ) );
-		}
-
-		// nonce検証
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['tnbu_download_nonce'] ?? '' ) ), 'tnbu_download_backup' ) ) {
-			wp_die( esc_html__( 'Security check failed.', 'tiny-backup' ) );
 		}
 
 		$backup_dir = TNBU_Core::get_backup_dir();

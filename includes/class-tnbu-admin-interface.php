@@ -38,6 +38,24 @@ class TNBU_Admin_Interface {
 					plugin_dir_path( __DIR__ ) . 'languages'
 				);
 			}
+			// インラインスクリプトでJavaScript変数を設定
+			$tnbu_files_nonce = wp_create_nonce( 'tnbu_files_ops' );
+			$tnbu_ajax_nonce  = wp_create_nonce( 'tnbu_start_backup' );
+			$opts             = TNBU_Core::get_options();
+			$preset           = isset( $opts['selected_items'] ) && is_array( $opts['selected_items'] ) ? array_values( array_map( 'strval', $opts['selected_items'] ) ) : array();
+			$inline_script    = sprintf(
+				'window.tnbuFilesNonce = %s;' . "\n" .
+				'window.tnbuAjaxNonce = %s;' . "\n" .
+				'window.ajaxurl = %s;' . "\n" .
+				'window.tnbuOptionKey = %s;' . "\n" .
+				'window.tnbuPresetItems = %s;',
+				wp_json_encode( $tnbu_files_nonce ),
+				wp_json_encode( $tnbu_ajax_nonce ),
+				wp_json_encode( admin_url( 'admin-ajax.php' ) ),
+				wp_json_encode( TNBU_Core::OPTION_KEY ),
+				wp_json_encode( $preset )
+			);
+			wp_add_inline_script( 'tnbu-admin', $inline_script, 'before' );
 		}
 	}
 
@@ -143,29 +161,12 @@ class TNBU_Admin_Interface {
 	 * wp-content配下のファイル・フォルダをツリー形式で選択可能
 	 */
 	public static function field_files_selection() {
-		$tnbu_files_nonce = wp_create_nonce( 'tnbu_files_ops' );
-		$tnbu_ajax_nonce  = wp_create_nonce( 'tnbu_start_backup' );
 		?>
 		<div id="tnbu-files-ui" class="tnbu-file-related">
 			<div class="tnbu-files-ui">
 				<ul id="tnbu-files-tree" class="tnbu-files-tree"></ul>
 			</div>
 		</div>
-		
-		<script>
-		// JavaScript変数をグローバルに設定
-		window.tnbuFilesNonce = '<?php echo esc_js( $tnbu_files_nonce ); ?>';
-		window.tnbuAjaxNonce = '<?php echo esc_js( $tnbu_ajax_nonce ); ?>';
-		window.ajaxurl = '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>';
-		window.tnbuOptionKey = '<?php echo esc_js( TNBU_Core::OPTION_KEY ); ?>';
-		window.tnbuPresetItems = 
-		<?php
-			$opts   = TNBU_Core::get_options();
-			$preset = isset( $opts['selected_items'] ) && is_array( $opts['selected_items'] ) ? array_values( array_map( 'strval', $opts['selected_items'] ) ) : array();
-			echo wp_json_encode( $preset );
-		?>
-		;
-		</script>
 		<?php
 	}
 

@@ -18,7 +18,7 @@ class TNBU_Core {
 	 */
 	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db';
 	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
-    const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // wp-content直下にこのサブフォルダを作成
+    const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // uploadsにこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
 	const ZIP_LEVEL               = 7; // 0-9（大きいほど高圧縮・低速）
@@ -31,6 +31,18 @@ class TNBU_Core {
 	 */
 	public static function get_zip_level() {
 		return (int) apply_filters( 'tnbu_zip_level', self::ZIP_LEVEL );
+	}
+
+	/**
+	 * バックアップディレクトリのパスを取得する
+	 * wp_upload_dir()を使用してアップロードディレクトリに保存する
+	 *
+	 * @return string バックアップディレクトリの絶対パス
+	 */
+	public static function get_backup_dir() {
+		$upload_dir = wp_upload_dir();
+		$backup_dir = trailingslashit( $upload_dir['basedir'] ) . self::DEFAULT_DIR_SUFFIX;
+		return $backup_dir;
 	}
 
 	/**
@@ -83,10 +95,8 @@ class TNBU_Core {
 		$opts = wp_parse_args( $opts, $defaults );
 		update_option( self::OPTION_KEY, $opts );
 		// Ensure directory exists
-		if ( ! empty( $opts['target_dir'] ) ) {
-			$abs_dir = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
-			wp_mkdir_p( $abs_dir );
-		}
+		$abs_dir = self::get_backup_dir();
+		wp_mkdir_p( $abs_dir );
 	}
 
 	/**

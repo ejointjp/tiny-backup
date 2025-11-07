@@ -224,8 +224,7 @@ class TNBU_Admin_Interface {
 				<button type="button" class="button button-primary" id="tnbu-backup-button"><?php echo esc_html( __( 'Run backup now', 'tiny-backup' ) ); ?></button>
 			</p>
 			<?php
-				$opts     = wp_parse_args( get_option( TNBU_Core::OPTION_KEY, array() ), TNBU_Core::defaults() );
-				$save_dir = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+				$save_dir = TNBU_Core::get_backup_dir();
 			?>
 			<p class="description"><?php echo esc_html( __( 'Backup destination: ', 'tiny-backup' ) ); ?><code><?php echo esc_html( $save_dir ); ?></code></p>
 			<div id="tnbu-progress-wrap" class="tnbu-progress-wrap">
@@ -253,8 +252,7 @@ class TNBU_Admin_Interface {
 	 * @return void
 	 */
 	public static function render_backup_list() {
-		$opts       = wp_parse_args( get_option( TNBU_Core::OPTION_KEY, array() ), TNBU_Core::defaults() );
-		$backup_dir = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+		$backup_dir = TNBU_Core::get_backup_dir();
 
 		if ( ! is_dir( $backup_dir ) ) {
 			echo '<p>' . esc_html( __( 'No backup files found', 'tiny-backup' ) ) . '</p>';

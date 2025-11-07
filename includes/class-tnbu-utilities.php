@@ -34,8 +34,7 @@ class TNBU_Utilities {
 		}
 
 		// バックアップディレクトリ除外（自己再帰防止強化）
-		$opts            = TNBU_Core::get_options();
-		$backup_dir      = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+		$backup_dir      = TNBU_Core::get_backup_dir();
 		$real_backup_dir = realpath( $backup_dir );
 		$real_file_path  = realpath( $file_path );
 

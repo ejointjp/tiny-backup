@@ -19,8 +19,7 @@ class TNBU_Database_Backup {
 	 */
 	public static function perform_backup() {
 		global $wpdb;
-		$opts      = wp_parse_args( get_option( TNBU_Core::OPTION_KEY, array() ), TNBU_Core::defaults() );
-		$abs_dir   = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+		$abs_dir   = TNBU_Core::get_backup_dir();
 		$dir_check = TNBU_Utilities::ensure_directory( $abs_dir );
 		if ( is_wp_error( $dir_check ) ) {
 			return $dir_check;

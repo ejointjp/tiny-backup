@@ -322,8 +322,8 @@ class TNBU_Ajax_Handler {
 			wp_die( esc_html__( 'Security check failed.', 'tiny-backup' ) );
 		}
 
-		$opts      = wp_parse_args( get_option( TNBU_Core::OPTION_KEY, array() ), TNBU_Core::defaults() );
-		$file_path = trailingslashit( trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' ) ) . $filename;
+		$backup_dir = TNBU_Core::get_backup_dir();
+		$file_path  = trailingslashit( $backup_dir ) . $filename;
 
 		// ファイルの存在確認
 		if ( ! file_exists( $file_path ) ) {
@@ -332,7 +332,7 @@ class TNBU_Ajax_Handler {
 
 		// ファイルがバックアップディレクトリ内にあることを確認（ディレクトリトラバーサル攻撃対策）
 		$real_file_path  = realpath( $file_path );
-		$real_backup_dir = realpath( trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' ) );
+		$real_backup_dir = realpath( $backup_dir );
 		if ( strpos( $real_file_path, $real_backup_dir ) !== 0 ) {
 			wp_die( esc_html__( 'Invalid file path.', 'tiny-backup' ) );
 		}
@@ -392,9 +392,8 @@ class TNBU_Ajax_Handler {
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tnbu_delete_selected_nonce'] ?? '' ) ), 'tnbu_delete_selected_backups' ) ) {
 			wp_die( esc_html__( 'Security check failed.', 'tiny-backup' ) );
 		}
-		$files   = isset( $_POST['files'] ) && is_array( $_POST['files'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['files'] ) ) : array();
-		$opts    = wp_parse_args( get_option( TNBU_Core::OPTION_KEY, array() ), TNBU_Core::defaults() );
-		$base    = trailingslashit( trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' ) );
+		$files = isset( $_POST['files'] ) && is_array( $_POST['files'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['files'] ) ) : array();
+		$base  = trailingslashit( TNBU_Core::get_backup_dir() );
 		$deleted = 0;
 		foreach ( $files as $filename ) {
 			if ( ! TNBU_Utilities::validate_backup_filename( $filename ) ) {

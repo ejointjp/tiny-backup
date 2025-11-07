@@ -15,8 +15,7 @@ class TNBU_File_Backup {
 	 * 指定されたファイル・フォルダをZIP圧縮してバックアップ
 	 */
 	public static function perform_files_backup_selected( array $items ) {
-		$opts       = TNBU_Core::get_options();
-		$backup_dir = trailingslashit( WP_CONTENT_DIR ) . ltrim( $opts['target_dir'], '/' );
+		$backup_dir = TNBU_Core::get_backup_dir();
 		$ensure     = TNBU_Utilities::ensure_directory( $backup_dir );
 		if ( is_wp_error( $ensure ) ) {
 			return $ensure;
@@ -92,7 +91,7 @@ class TNBU_File_Backup {
 	private static function count_files_in_targets( array $targets, $base_root ) {
 		$count           = 0;
 		$real_base       = realpath( $base_root );
-		$real_backup_dir = realpath( trailingslashit( WP_CONTENT_DIR ) . ltrim( TNBU_Core::get_options()['target_dir'], '/' ) );
+		$real_backup_dir = realpath( TNBU_Core::get_backup_dir() );
 
 		foreach ( $targets as $rel ) {
 			$abs      = $base_root . $rel;

@@ -4,7 +4,7 @@ Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,6 +49,8 @@ Not currently supported. This initial version only supports manual backups. Sche
 2. Backup files list with download and delete options
 
 == Changelog ==
+
+= 0.1.2 = Bug fix.
 
 = 0.1.0 =
 * Initial release.

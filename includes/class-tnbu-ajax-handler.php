@@ -176,16 +176,14 @@ class TNBU_Ajax_Handler {
 			$backup_files[] = basename( $files_result_path );
 		}
 
-		$dump_method = get_transient( 'tnbu_last_dump_method' );
-		$method_text = $dump_method ? " ({$dump_method})" : '';
-		$files_text  = implode( ', ', $backup_files );
-		/* translators: 1: backup file names, 2: dump method suffix e.g. (mysqldump) */
+		$files_text = implode( ', ', $backup_files );
+		/* translators: %s: backup file names */
 		set_transient(
 			'tnbu_flash_' . get_current_user_id(),
 			array(
 				'type' => 'success',
-				/* translators: 1: backup file names, 2: dump method suffix e.g. (mysqldump) */
-				'text' => sprintf( __( 'Backup completed: %1$s%2$s', 'tiny-backup' ), $files_text, $method_text ),
+				/* translators: %s: backup file names */
+				'text' => sprintf( __( 'Backup completed: %s', 'tiny-backup' ), $files_text ),
 			),
 			60
 		);

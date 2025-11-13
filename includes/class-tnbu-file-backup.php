@@ -42,14 +42,6 @@ class TNBU_File_Backup {
 		$added_any  = false;
 		$items      = array_values( array_unique( $items ) );
 		$compressed = TNBU_Utilities::optimize_targets_by_parent( $items, $base );
-		// CLI zip が使える場合は高速ルートを先に試す（成功時はここで完了）
-		TNBU_Progress_Manager::set_progress( __( 'Trying CLI compression', 'tiny-backup' ), false, null );
-		$cli_ok = self::try_zip_with_cli( $compressed, $zip_path );
-		if ( true === $cli_ok ) {
-			TNBU_Progress_Manager::set_progress( __( 'Files compression completed (CLI)', 'tiny-backup' ), true, null );
-			return $zip_path;
-		}
-		TNBU_Progress_Manager::set_progress( __( 'CLI compression failed, falling back to PHP', 'tiny-backup' ), false, null );
 		// ファイルをZIPに追加
 		TNBU_Progress_Manager::set_progress( __( 'Starting file scan', 'tiny-backup' ), false, null );
 		$file_count  = 0;
@@ -146,59 +138,6 @@ class TNBU_File_Backup {
 			++$count;
 		}
 		return $count;
-	}
-
-	/**
-	 * 可能ならzipコマンドで高速にZIPを作成（fallbackはZipArchive）
-	 * 選択された targets（wp-content 相対）をまとめてZIPする。
-	 */
-	private static function try_zip_with_cli( array $targets, $dest_zip_path ) {
-		if ( ! function_exists( 'exec' ) ) {
-			return false; }
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- CLI zip command availability check requires error suppression
-		@exec( 'command -v zip 2>/dev/null', $out, $code );
-		if ( 0 !== $code || empty( $out ) ) {
-			return false; }
-		$zip_bin     = trim( (string) $out[0] );
-		$dir         = WP_CONTENT_DIR;
-		$rel_targets = array();
-		// 親優先最適化を適用
-		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent( $targets, $dir );
-
-		foreach ( $optimized_targets as $rel ) {
-			$rel = ltrim( (string) $rel, '/' );
-			if ( '' === $rel ) {
-				continue;
-			}
-			$full_path = $dir . '/' . $rel;
-			if ( TNBU_Utilities::should_exclude_file( $full_path, $dir ) ) {
-				continue;
-			}
-			$rel_targets[] = escapeshellarg( $rel );
-		}
-		if ( empty( $rel_targets ) ) {
-			return false; }
-		$dest_tmp = $dest_zip_path . '.part';
-		$parent   = dirname( $dest_tmp );
-		if ( ! is_dir( $parent ) ) {
-			wp_mkdir_p( $parent ); }
-		// zip -r -9 -q <destTmp> <targets...> (-x で除外)
-		$exclude      = TNBU_Utilities::get_exclude_patterns();
-		$exclude[]    = trim( str_replace( WP_CONTENT_DIR . '/', '', trailingslashit( $parent ) ), '/' ) . '/*';
-		$exclude_args = '';
-		foreach ( $exclude as $ex ) {
-			$exclude_args .= ' -x ' . escapeshellarg( $ex );
-		}
-		$cmd = 'cd ' . escapeshellarg( $dir ) . ' && ' . escapeshellarg( $zip_bin ) . ' -r -9 -q ' . escapeshellarg( $dest_tmp ) . ' ' . implode( ' ', $rel_targets ) . $exclude_args;
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- CLI zip command execution requires error suppression
-		@exec( $cmd . ' 2>&1', $o2, $c2 );
-		if ( 0 === (int) $c2 && file_exists( $dest_tmp ) && filesize( $dest_tmp ) > 0 ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
-			if ( @rename( $dest_tmp, $dest_zip_path ) ) {
-				return true; }
-			wp_delete_file( $dest_tmp );
-		}
-		return false;
 	}
 
 	/**

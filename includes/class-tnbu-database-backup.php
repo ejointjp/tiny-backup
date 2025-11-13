@@ -13,7 +13,7 @@ class TNBU_Database_Backup {
 
 	/**
 	 * データベースのバックアップを実行する
-	 * mysqldumpまたはPHPによるダンプを実行し、指定された圧縮形式で保存する
+	 * PHPによるダンプを実行し、指定された圧縮形式で保存する
 	 *
 	 * @return string|WP_Error 成功時はファイルパス、失敗時はWP_Error
 	 */
@@ -31,26 +31,13 @@ class TNBU_Database_Backup {
 		$base_path     = trailingslashit( $abs_dir );
 		$sql_path      = $base_path . $base_filename . '.sql';
 
-		// 使用したダンプ方法を記録
-		$dump_method = '';
-
-		// 1) export SQL via mysqldump if available, fallback to PHP dumper
+		//export SQL via PHP dumper
 		TNBU_Progress_Manager::set_progress( __( 'Starting database dump', 'tiny-backup' ), false, null );
-		$dump_result = self::dump_database_with_mysqldump( $sql_path );
-		if ( is_wp_error( $dump_result ) ) {
-			TNBU_Progress_Manager::set_progress( __( 'mysqldump failed, switching to PHP dump', 'tiny-backup' ), false, null );
-			$php_dump = self::dump_database_with_php( $sql_path );
-			if ( is_wp_error( $php_dump ) ) {
-				return $dump_result; // mysqldumpのエラーを返す（詳細がわかりやすい）
-			}
-			$dump_method = 'PHPdump';
-		} else {
-			TNBU_Progress_Manager::set_progress( __( 'mysqldump completed', 'tiny-backup' ), false, null );
-			$dump_method = 'mysqldump';
+		$php_dump = self::dump_database_with_php( $sql_path );
+		if ( is_wp_error( $php_dump ) ) {
+			return $php_dump;
 		}
-
-		// ダンプ方法を一時的に保存（リダイレクト後に表示するため）
-		set_transient( 'tnbu_last_dump_method', $dump_method, 300 ); // 5分間保存
+		TNBU_Progress_Manager::set_progress( __( 'Database dump completed', 'tiny-backup' ), false, null );
 
 		$final_path  = $sql_path;
 		$compression = 'zip';
@@ -207,79 +194,4 @@ class TNBU_Database_Backup {
 		return true;
 	}
 
-	/**
-	 * mysqldumpコマンドを使用してデータベースをダンプする
-	 *
-	 * @param string $sql_path 出力先SQLファイルパス
-	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
-	 */
-	protected static function dump_database_with_mysqldump( $sql_path ) {
-		// Validate exec availability
-		if ( ! function_exists( 'escapeshellarg' ) || ! function_exists( 'exec' ) ) {
-			return new WP_Error( 'sbwp_exec', __( 'Command execution is not allowed on this server', 'tiny-backup' ) );
-		}
-		// Build mysqldump command
-		$db_host = defined( 'DB_HOST' ) ? DB_HOST : 'localhost';
-		$db_name = defined( 'DB_NAME' ) ? DB_NAME : '';
-		$db_user = defined( 'DB_USER' ) ? DB_USER : '';
-		$db_pass = defined( 'DB_PASSWORD' ) ? DB_PASSWORD : '';
-
-		$host = $db_host;
-		$port = '';
-		if ( strpos( $db_host, ':' ) !== false ) {
-			list($host_part, $port_part) = explode( ':', $db_host, 2 );
-			$host                        = $host_part;
-			$port                        = $port_part;
-		}
-
-		$cmd     = 'mysqldump';
-		$parts   = array();
-		$parts[] = $cmd;
-		$parts[] = '-h' . escapeshellarg( $host );
-		if ( '' !== $port ) {
-			$parts[] = '-P' . escapeshellarg( $port );
-		}
-		$parts[] = '-u' . escapeshellarg( $db_user );
-		if ( '' !== $db_pass ) {
-			$parts[] = '-p' . escapeshellarg( $db_pass );
-		}
-		$parts[] = '--single-transaction';
-		$parts[] = '--quick';
-		$parts[] = '--hex-blob';
-		$maxpkt  = apply_filters( 'tnbu_dump_max_allowed_packet', TNBU_Core::DUMP_MAX_ALLOWED_PACKET );
-		if ( is_string( $maxpkt ) && '' !== $maxpkt ) {
-			$parts[] = '--max-allowed-packet=' . escapeshellarg( $maxpkt );
-		}
-		$parts[] = escapeshellarg( $db_name );
-
-		// 標準エラー出力を一時ファイルにリダイレクト（SQLファイルに混入させないため）
-		$stderr_file = tempnam( sys_get_temp_dir(), 'tnbu_mysqldump_err_' );
-		$command     = implode( ' ', $parts ) . ' > ' . escapeshellarg( $sql_path ) . ' 2>' . escapeshellarg( $stderr_file );
-
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- mysqldump command execution requires error suppression
-		@exec( $command, $output, $code );
-
-		// エラー出力を読み取り
-		$stderr = '';
-		if ( file_exists( $stderr_file ) ) {
-
-			$stderr = file_get_contents( $stderr_file );
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Cleanup temporary file
-			@unlink( $stderr_file );
-		}
-
-		if ( 0 !== (int) $code || ! file_exists( $sql_path ) || 0 === filesize( $sql_path ) ) {
-			$error_msg = '';
-			if ( ! empty( $stderr ) ) {
-				$error_msg = $stderr;
-			} elseif ( ! empty( $output ) ) {
-				$error_msg = implode( "\n", (array) $output );
-			} else {
-				$error_msg = __( 'Unknown error', 'tiny-backup' );
-			}
-			/* translators: %s: error output from mysqldump */
-			return new WP_Error( 'sbwp_dump', sprintf( __( 'mysqldump failed: %s', 'tiny-backup' ), $error_msg ) );
-		}
-		return true;
-	}
 }

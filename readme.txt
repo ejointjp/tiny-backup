@@ -4,7 +4,7 @@ Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.3
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,23 +45,17 @@ Not currently supported. This initial version only supports manual backups. Sche
 
 == Screenshots ==
 
-1. Backup screen and progress indicator
-2. Backup files list with download and delete options
+1. Settings screen - Choose what to backup: database and/or files, and select specific folders/plugins/themes under wp-content
+2. Backup management screen - View all backup files with creation date and size, download or delete backups
 
 == Changelog ==
 
-= 0.1.3 =
-* Security: Removed exec() and shell_exec() functions for WordPress.org compliance
-* Now uses pure PHP methods for database dumps and file compression
-
-= 0.1.2 = Bug fix.
-
-= 0.1.0 =
-* Initial release.
+= 1.0.0 = 
+* Initial Release.
 
 == Upgrade Notice ==
 
-= 0.1.0 =
+= 1.0.0 =
 Initial release.
 
 

@@ -14,7 +14,7 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 // 定数を利用するためコアクラスを読み込み
-require_once plugin_dir_path(__FILE__) . 'includes/class-core.php';
+require_once plugin_dir_path(__FILE__) . 'includes/class-tnbu-core.php';
 
 // プラグインの設定を削除
 delete_option(TNBU_Core::OPTION_KEY);

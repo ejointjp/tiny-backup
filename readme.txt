@@ -4,7 +4,7 @@ Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,12 +50,18 @@ Not currently supported. This initial version only supports manual backups. Sche
 
 == Changelog ==
 
+= 1.1.0 =
+
+* Added an action link to the plugin list for quick access to the settings page.
+
 = 1.0.0 = 
+
 * Initial Release.
 
 == Upgrade Notice ==
 
 = 1.0.0 =
+
 Initial release.
 
 

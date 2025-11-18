@@ -74,6 +74,22 @@ class TNBU_Admin_Interface {
 		);
 	}
 
+	/**
+	 * プラグイン一覧画面にアクションリンクを追加する
+	 *
+	 * @param array $links 既存のアクションリンク
+	 * @return array 更新されたアクションリンク
+	 */
+	public static function add_plugin_action_links( $links ) {
+		$settings_link = sprintf(
+			'<a href="%s">%s</a>',
+			esc_url( admin_url( 'tools.php?page=tnbu' ) ),
+			esc_html__( 'Settings', 'tiny-backup' )
+		);
+		array_unshift( $links, $settings_link );
+		return $links;
+	}
+
 
 	/**
 	 * 設定フィールドを登録する

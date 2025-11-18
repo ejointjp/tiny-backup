@@ -62,6 +62,8 @@ class TNBU_Core {
 		add_action( 'wp_ajax_tnbu_start_backup', array( 'TNBU_Ajax_Handler', 'ajax_start_backup' ) );
 		// Files list endpoint for selection UI
 		add_action( 'wp_ajax_tnbu_list_wpcontent', array( 'TNBU_Ajax_Handler', 'ajax_list_wpcontent' ) );
+		// プラグイン一覧画面にアクションリンクを追加
+		add_filter( 'plugin_action_links_tiny-backup/tiny-backup.php', array( 'TNBU_Admin_Interface', 'add_plugin_action_links' ) );
 	}
 
 	/**

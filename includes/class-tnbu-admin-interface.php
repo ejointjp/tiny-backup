@@ -17,17 +17,24 @@ class TNBU_Admin_Interface {
 	public static function enqueue_admin_assets() {
 		$screen = get_current_screen();
 		if ( 'tools_page_tnbu' === $screen->id ) {
+			$asset_file = plugin_dir_path( __DIR__ ) . 'build/admin.asset.php';
+			$asset      = file_exists( $asset_file ) ? require $asset_file : array(
+				'dependencies' => array(),
+				'version'      => TNBU_Utilities::get_version(),
+			);
+			$deps = array_unique( array_merge( $asset['dependencies'], array( 'wp-i18n' ) ) );
+
 			wp_enqueue_style(
 				'tnbu-style',
-				plugin_dir_url( __DIR__ ) . 'assets/css/admin.css',
+				plugin_dir_url( __DIR__ ) . 'build/admin.css',
 				array(),
-				TNBU_Utilities::get_version()
+				$asset['version']
 			);
 			wp_enqueue_script(
 				'tnbu-admin',
-				plugin_dir_url( __DIR__ ) . 'assets/js/admin.js',
-				array( 'wp-i18n' ),
-				TNBU_Utilities::get_version(),
+				plugin_dir_url( __DIR__ ) . 'build/admin.js',
+				$deps,
+				$asset['version'],
 				true
 			);
 			// JS翻訳の設定（wp.i18n用）

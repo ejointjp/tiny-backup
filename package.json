@@ -1,0 +1,16 @@
+{
+  "name": "tiny-backup",
+  "version": "0.1.0",
+  "description": "WordPress plugin admin assets",
+  "private": true,
+  "scripts": {
+    "build": "wp-scripts build src/admin.js",
+    "start": "wp-scripts start src/admin.js",
+    "lint:js": "wp-scripts lint-js src/",
+    "lint:css": "wp-scripts lint-style src/",
+    "format": "wp-scripts format src/"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^30.0.0"
+  }
+}

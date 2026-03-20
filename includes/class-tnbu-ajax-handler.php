@@ -352,30 +352,9 @@ class TNBU_Ajax_Handler {
 		header( 'Cache-Control: private, no-cache, must-revalidate' );
 		header( 'Pragma: no-cache' );
 
-		// WordPress Filesystem APIを使用してファイル送信
-		if ( ! function_exists( 'WP_Filesystem' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		WP_Filesystem();
-		global $wp_filesystem;
-
-		if ( ! $wp_filesystem->exists( $file_path ) ) {
-			wp_die( esc_html__( 'File not found.', 'tiny-backup' ) );
-		}
-
-		$file_content = $wp_filesystem->get_contents( $file_path );
-		if ( false === $file_content ) {
-			wp_die( esc_html__( 'File read error.', 'tiny-backup' ) );
-		}
-
-		// チャンクごとに出力
-		$chunk_size  = 1024 * 1024; // 1MB
-		$file_length = strlen( $file_content );
-		for ( $i = 0; $i < $file_length; $i += $chunk_size ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary file download, escaping would corrupt the data
-			echo substr( $file_content, $i, $chunk_size );
-			flush();
-		}
+		// ストリーミングでファイル送信（メモリ節約）
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Binary file streaming for download, WP_Filesystem::get_contents() would load entire file into memory
+		readfile( $file_path );
 		exit;
 	}
 

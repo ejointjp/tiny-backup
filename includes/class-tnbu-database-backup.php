@@ -53,14 +53,14 @@ class TNBU_Database_Backup {
 			}
 			if ( ! class_exists( 'ZipArchive' ) ) {
 				wp_delete_file( $sql_path );
-				return new WP_Error( 'sbwp_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
+				return new WP_Error( 'tnbu_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
 			}
 			$zip_path = $base_path . $base_filename . '.sql.zip';
 			$tmp_path = $zip_path . '.part';
 			$zip      = new ZipArchive();
 			if ( true !== $zip->open( $tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
 				wp_delete_file( $sql_path );
-				return new WP_Error( 'sbwp_zip_open', __( 'Failed to create ZIP file', 'tiny-backup' ) );
+				return new WP_Error( 'tnbu_zip_open', __( 'Failed to create ZIP file', 'tiny-backup' ) );
 			}
 			$zip->addFile( $sql_path, basename( $sql_path ) );
 			$zip->setCompressionIndex( 0, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
@@ -69,7 +69,7 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
 			if ( ! @rename( $tmp_path, $zip_path ) ) {
 				wp_delete_file( $tmp_path );
-				return new WP_Error( 'sbwp_zip_rename', __( 'Failed to finalize ZIP file', 'tiny-backup' ) );
+				return new WP_Error( 'tnbu_zip_rename', __( 'Failed to finalize ZIP file', 'tiny-backup' ) );
 			}
 			TNBU_Progress_Manager::set_progress( __( 'ZIP compression completed', 'tiny-backup' ), false, null );
 			$final_path = $zip_path;
@@ -89,7 +89,7 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Direct file writing for SQL dump
 		$handle = @fopen( $sql_path, 'wb' );
 		if ( ! $handle ) {
-			return new WP_Error( 'sbwp_phpdump_open', __( 'Unable to write SQL file', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_phpdump_open', __( 'Unable to write SQL file', 'tiny-backup' ) );
 		}
 		$site    = site_url();
 		$header  = "-- Tiny Backup PHP dump\n";
@@ -104,7 +104,7 @@ class TNBU_Database_Backup {
 		if ( empty( $tables ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 			fclose( $handle );
-			return new WP_Error( 'sbwp_phpdump_tables', __( 'No tables found', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_phpdump_tables', __( 'No tables found', 'tiny-backup' ) );
 		}
 
 		$total_tables  = count( $tables );
@@ -189,7 +189,7 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 		fclose( $handle );
 		if ( ! file_exists( $sql_path ) || filesize( $sql_path ) === 0 ) {
-			return new WP_Error( 'sbwp_phpdump_empty', __( 'PHP dump failed (empty file)', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_phpdump_empty', __( 'PHP dump failed (empty file)', 'tiny-backup' ) );
 		}
 		return true;
 	}

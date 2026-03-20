@@ -115,14 +115,4 @@ class TNBU_Core {
 		return $opts;
 	}
 
-	/**
-	 * 設定オプションのキャッシュをクリアする
-	 * 設定を更新した後に呼び出すことで、次回の get_options() で最新の値を取得できる
-	 *
-	 * @return void
-	 */
-	public static function clear_options_cache() {
-		// 次回の get_options() で強制的に再読み込みさせるため、引数で制御
-		// このメソッドは互換性のために残しているが、get_options(true) を推奨
-	}
 }

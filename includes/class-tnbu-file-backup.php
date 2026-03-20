@@ -28,7 +28,7 @@ class TNBU_File_Backup {
 			// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged,WordPress.PHP.NoSilencedErrors.Discouraged -- Required for long-running backup operations
 			@set_time_limit( 0 ); }
 		if ( ! class_exists( 'ZipArchive' ) ) {
-			return new WP_Error( 'sbwp_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
 		}
 		$base     = trailingslashit( WP_CONTENT_DIR );
 		$zip_tmpl = TNBU_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
@@ -37,11 +37,11 @@ class TNBU_File_Backup {
 		$tmp      = $zip_path . '.part';
 		$zip      = new ZipArchive();
 		if ( true !== $zip->open( $tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
-			return new WP_Error( 'sbwp_zip_open', __( 'Failed to create ZIP file', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_zip_open', __( 'Failed to create ZIP file', 'tiny-backup' ) );
 		}
 		$added_any  = false;
 		$items      = array_values( array_unique( $items ) );
-		$compressed = TNBU_Utilities::optimize_targets_by_parent( $items, $base );
+		$compressed = TNBU_Utilities::optimize_targets_by_parent( $items );
 		// ファイルをZIPに追加
 		TNBU_Progress_Manager::set_progress( __( 'Starting file scan', 'tiny-backup' ), false, null );
 		$file_count  = 0;
@@ -66,12 +66,12 @@ class TNBU_File_Backup {
 		$zip->close();
 		if ( ! $added_any ) {
 			wp_delete_file( $tmp );
-			return new WP_Error( 'sbwp_files_empty', __( 'No files to add', 'tiny-backup' ) ); }
+			return new WP_Error( 'tnbu_files_empty', __( 'No files to add', 'tiny-backup' ) ); }
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
 		if ( ! @rename( $tmp, $zip_path ) ) {
 			wp_delete_file( $tmp );
-			return new WP_Error( 'sbwp_zip_finalize', __( 'Failed to finalize ZIP file', 'tiny-backup' ) ); }
+			return new WP_Error( 'tnbu_zip_finalize', __( 'Failed to finalize ZIP file', 'tiny-backup' ) ); }
 
 		TNBU_Progress_Manager::set_progress( __( 'Files compression completed', 'tiny-backup' ), true, null );
 		return $zip_path;
@@ -114,7 +114,7 @@ class TNBU_File_Backup {
 	private static function count_files_in_directory( $dir, $base_root ) {
 		$count    = 0;
 		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS ),
+			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
 			RecursiveIteratorIterator::LEAVES_ONLY
 		);
 
@@ -150,7 +150,7 @@ class TNBU_File_Backup {
 		$batch_size      = (int) apply_filters( 'tnbu_file_batch_size', TNBU_Core::FILE_BATCH_SIZE ); // バッチサイズ（フィルタ対応）
 
 		// 親優先ロジックに基づく最適化：重複する子パスを除去
-		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent( $targets, $base_root );
+		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent( $targets );
 
 		foreach ( $optimized_targets as $rel ) {
 			$abs      = $base_root . $rel;
@@ -182,7 +182,7 @@ class TNBU_File_Backup {
 	private static function iterate_directory_optimized( $dir, $base_root, callable $on_file, $batch_size = 1000 ) {
 		$files    = array();
 		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS ),
+			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
 			RecursiveIteratorIterator::LEAVES_ONLY // ファイルのみ（ディレクトリエントリは不要）
 		);
 

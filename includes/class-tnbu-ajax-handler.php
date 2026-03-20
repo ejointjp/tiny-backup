@@ -23,6 +23,9 @@ class TNBU_Ajax_Handler {
 			wp_send_json_error( array( 'message' => 'bad_nonce' ), 403 );
 		}
 
+		// POSTから選択アイテムをサニタイズして取得
+		$selected = self::sanitize_selected_items_from_post();
+
 		// バックアップ実行前に設定を保存（変更された設定があれば保存する）
 		if ( isset( $_POST['tnbu_backup_db'] ) || isset( $_POST['tnbu_backup_files'] ) ) {
 			$current_opts = TNBU_Core::get_options();
@@ -36,23 +39,6 @@ class TNBU_Ajax_Handler {
 				$updated_opts['backup_files'] = ( sanitize_text_field( wp_unslash( $_POST['tnbu_backup_files'] ) ) === '1' ) ? 1 : 0;
 			}
 
-			// 選択されたアイテムを更新（常に更新する、空でも）
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in array_map below
-			$selected = isset( $_POST['tnbu_selected_items'] ) ? (array) wp_unslash( $_POST['tnbu_selected_items'] ) : array();
-			$selected = array_map(
-				function ( $p ) {
-					return ltrim( (string) sanitize_text_field( $p ), '/' );
-				},
-				$selected
-			);
-			$selected = array_values(
-				array_filter(
-					array_unique( $selected ),
-					function ( $p ) {
-						return '' !== $p && false === strpos( $p, '..' ) && false === strpos( $p, "\0" );
-					}
-				)
-			);
 			// 空の配列でも保存する（選択を解除した場合のため）
 			$updated_opts['selected_items'] = $selected;
 
@@ -103,23 +89,7 @@ class TNBU_Ajax_Handler {
 			++$current_step;
 			TNBU_Progress_Manager::set_progress( __( 'Starting files backup', 'tiny-backup' ), false, null );
 
-			// ユーザーが選択した項目があればそれを優先、なければ自動スキャン
-	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in array_map below
-			$selected = isset( $_POST['tnbu_selected_items'] ) ? (array) wp_unslash( $_POST['tnbu_selected_items'] ) : array();
-			$selected = array_map(
-				function ( $p ) {
-					return ltrim( (string) sanitize_text_field( $p ), '/' );
-				},
-				$selected
-			);
-			$selected = array_values(
-				array_filter(
-					array_unique( $selected ),
-					function ( $p ) {
-						return '' !== $p && false === strpos( $p, '..' ) && false === strpos( $p, "\0" );
-					}
-				)
-			);
+			// POSTに選択アイテムがなければ保存済み設定から取得
 			if ( empty( $selected ) && ! empty( $opts['selected_items'] ) && is_array( $opts['selected_items'] ) ) {
 				$selected = array_values(
 					array_filter(
@@ -360,6 +330,30 @@ class TNBU_Ajax_Handler {
 
 
 	/**
+	 * POSTデータから選択アイテムをサニタイズして取得する
+	 *
+	 * @return array サニタイズ済みの選択アイテム配列
+	 */
+	private static function sanitize_selected_items_from_post() {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in array_map below
+		$selected = isset( $_POST['tnbu_selected_items'] ) ? (array) wp_unslash( $_POST['tnbu_selected_items'] ) : array();
+		$selected = array_map(
+			function ( $p ) {
+				return ltrim( (string) sanitize_text_field( $p ), '/' );
+			},
+			$selected
+		);
+		return array_values(
+			array_filter(
+				array_unique( $selected ),
+				function ( $p ) {
+					return '' !== $p && false === strpos( $p, '..' ) && false === strpos( $p, "\0" );
+				}
+			)
+		);
+	}
+
+	/**
 	 * 選択されたバックアップファイルを削除する
 	 */
 	public static function handle_delete_selected_backups() {
@@ -371,14 +365,13 @@ class TNBU_Ajax_Handler {
 		}
 		$files = isset( $_POST['files'] ) && is_array( $_POST['files'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['files'] ) ) : array();
 		$base  = trailingslashit( TNBU_Core::get_backup_dir() );
-		$deleted = 0;
 		foreach ( $files as $filename ) {
 			if ( ! TNBU_Utilities::validate_backup_filename( $filename ) ) {
 				continue;
 			}
 			$path = $base . $filename;
-			if ( is_file( $path ) && strpos( realpath( $path ), realpath( $base ) ) === 0 && wp_delete_file( $path ) ) {
-				++$deleted;
+			if ( is_file( $path ) && strpos( realpath( $path ), realpath( $base ) ) === 0 ) {
+				wp_delete_file( $path );
 			}
 		}
 		// 一時的なメッセージを設定

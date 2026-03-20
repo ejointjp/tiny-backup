@@ -118,22 +118,15 @@ JS;
 	public static function register_settings() {
 		register_setting( 'tnbu_settings_group', TNBU_Core::OPTION_KEY, array( __CLASS__, 'sanitize_settings' ) );
 		// 単一セクション（見出しなし）
-		add_settings_section( 'tnbu_section_settings', __( 'Settings', 'tiny-backup' ), '__return_false', 'tnbu' );
+		add_settings_section( 'tnbu_section_settings', '', '__return_false', 'tnbu' );
 
-		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
-		add_settings_field(
-			'files_selection',
-			__( 'Select backup items', 'tiny-backup' ) . '<br>' . __( 'only under wp-content', 'tiny-backup' ),
-			array( __CLASS__, 'field_files_selection' ),
-			'tnbu',
-			'tnbu_section_settings'
-		);
+		// ファイルバックアップ対象選択セクション
+		add_settings_field( 'files_selection', '', array( __CLASS__, 'field_files_selection' ), 'tnbu', 'tnbu_section_files' );
 
 		// 自動バックアップセクション
 		add_settings_section( 'tnbu_section_auto', __( 'Auto Backup', 'tiny-backup' ), array( __CLASS__, 'section_auto_description' ), 'tnbu' );
 		add_settings_field( 'auto_backup_db', __( 'Database', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_db' ), 'tnbu', 'tnbu_section_auto' );
 		add_settings_field( 'auto_backup_files', _x( 'Files', 'auto backup setting', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_files' ), 'tnbu', 'tnbu_section_auto' );
-		add_settings_field( 'auto_backup_max_generations', __( 'Max generations', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_max_generations' ), 'tnbu', 'tnbu_section_auto' );
 		add_settings_field( 'auto_backup_email', __( 'Email notification', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_email' ), 'tnbu', 'tnbu_section_auto' );
 
 		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
@@ -192,17 +185,20 @@ JS;
 			$output[ $prefix . '_day' ] = (string) max( 1, min( 28, $day ) );
 		}
 
-		$max_gen = isset( $input['auto_backup_max_generations'] ) ? (int) $input['auto_backup_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		$output['auto_backup_max_generations'] = max( 1, min( 10, $max_gen ) );
+		$max_gen = isset( $input['auto_backup_db_max_generations'] ) ? (int) $input['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		$output['auto_backup_db_max_generations'] = max( 1, min( 10, $max_gen ) );
 
-		$output['auto_backup_email'] = ! empty( $input['auto_backup_email'] );
+		$max_gen = isset( $input['auto_backup_files_max_generations'] ) ? (int) $input['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		$output['auto_backup_files_max_generations'] = max( 1, min( 10, $max_gen ) );
+
+		$output['auto_backup_email_success'] = ! empty( $input['auto_backup_email_success'] );
+		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
 
 		return $output;
 	}
 
 	/**
 	 * ファイルバックアップ対象選択UIを表示
-	 * wp-content配下のファイル・フォルダをツリー形式で選択可能
 	 */
 	public static function field_files_selection() {
 		?>
@@ -211,6 +207,9 @@ JS;
 				<ul id="tnbu-files-tree" class="tnbu-files-tree"></ul>
 			</div>
 		</div>
+
+		<hr class="tnbu-divider" />
+		
 		<?php
 	}
 
@@ -316,6 +315,19 @@ JS;
 					<?php endforeach; ?>
 				</select>
 			</span>
+
+			<?php
+			$max_key = $prefix . '_max_generations';
+			$max_val = $opts[ $max_key ] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+			?>
+			<span class="tnbu-auto-max-gen" <?php echo '' === $schedule ? 'style="display:none;"' : 'style="margin-left:2rem;"'; ?>>
+				<?php echo esc_html__( 'Max generations', 'tiny-backup' ); ?>:
+				<select name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]">
+					<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
+						<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max_val, $i ); ?>><?php echo esc_html( $i ); ?></option>
+					<?php endfor; ?>
+				</select>
+			</span>
 		</div>
 		<?php
 	}
@@ -335,13 +347,28 @@ JS;
 	}
 
 	/**
-	 * 保持世代数設定フィールド
+	 * DB保持世代数設定フィールド
 	 */
-	public static function field_auto_backup_max_generations() {
+	public static function field_auto_backup_db_max_generations() {
 		$opts = TNBU_Core::get_options();
-		$max  = $opts['auto_backup_max_generations'] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		$max  = $opts['auto_backup_db_max_generations'] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
 		?>
-		<select name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_max_generations]">
+		<select name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_db_max_generations]">
+			<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
+				<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max, $i ); ?>><?php echo esc_html( $i ); ?></option>
+			<?php endfor; ?>
+		</select>
+		<?php
+	}
+
+	/**
+	 * ファイル保持世代数設定フィールド
+	 */
+	public static function field_auto_backup_files_max_generations() {
+		$opts = TNBU_Core::get_options();
+		$max  = $opts['auto_backup_files_max_generations'] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		?>
+		<select name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_files_max_generations]">
 			<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
 				<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max, $i ); ?>><?php echo esc_html( $i ); ?></option>
 			<?php endfor; ?>
@@ -354,18 +381,27 @@ JS;
 	 */
 	public static function field_auto_backup_email() {
 		$opts    = TNBU_Core::get_options();
-		$checked = ! empty( $opts['auto_backup_email'] );
+		$key     = esc_attr( TNBU_Core::OPTION_KEY );
+		$email   = get_option( 'admin_email' );
+		$success = ! empty( $opts['auto_backup_email_success'] );
+		$failure = ! empty( $opts['auto_backup_email_failure'] );
 		?>
-		<label>
-			<input type="hidden" name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_email]" value="0" />
-			<input type="checkbox" name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_email]" value="1" <?php checked( $checked ); ?> />
-			<?php
-			echo esc_html( sprintf(
+		<p class="description" style="margin-bottom: 8px;">
+			<?php echo esc_html( sprintf(
 				/* translators: %s: admin email address */
 				__( 'Send notification to %s', 'tiny-backup' ),
-				get_option( 'admin_email' )
-			) );
-			?>
+				$email
+			) ); ?>
+		</p>
+		<label style="margin-right: 16px;">
+			<input type="hidden" name="<?php echo $key; ?>[auto_backup_email_success]" value="0" />
+			<input type="checkbox" name="<?php echo $key; ?>[auto_backup_email_success]" value="1" <?php checked( $success ); ?> />
+			<?php echo esc_html__( 'On success', 'tiny-backup' ); ?>
+		</label>
+		<label>
+			<input type="hidden" name="<?php echo $key; ?>[auto_backup_email_failure]" value="0" />
+			<input type="checkbox" name="<?php echo $key; ?>[auto_backup_email_failure]" value="1" <?php checked( $failure ); ?> />
+			<?php echo esc_html__( 'On failure', 'tiny-backup' ); ?>
 		</label>
 		<?php
 	}
@@ -405,11 +441,14 @@ JS;
 			<h1><?php echo 'Tiny Backup'; ?></h1>
 
 			<form id="tnbu-settings-form" class="tnbu-settings-form" method="post" action="options.php">
+				<h3><?php echo esc_html( __( 'Choose what to backup from your uploads folder.', 'tiny-backup' ) ); ?></h3>
+				<?php self::field_files_selection(); ?>
+
 				<?php settings_fields( 'tnbu_settings_group' ); ?>
 				<?php do_settings_sections( 'tnbu' ); ?>
-				<?php /* ファイル選択はセクションフィールド側で描画 */ ?>
 				<?php submit_button( __( 'Save Settings', 'tiny-backup' ) ); ?>
 			</form>
+
 			<form id="tnbu-reset-form" class="tnbu-reset-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tnbu_reset_settings" />
 				<?php wp_nonce_field( 'tnbu_reset_settings', 'tnbu_reset_nonce' ); ?>
@@ -419,7 +458,7 @@ JS;
 
 			<hr class="tnbu-divider" />
 			
-			<h2><?php echo esc_html( __( 'Backup', 'tiny-backup' ) ); ?></h2>
+			<h2><?php echo esc_html( __( 'Run backup now', 'tiny-backup' ) ); ?></h2>
 			<p class="tnbu-backup-buttons">
 				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="db"><?php echo esc_html( __( 'Database backup', 'tiny-backup' ) ); ?></button>
 				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="files"><?php echo esc_html( __( 'Files backup', 'tiny-backup' ) ); ?></button>
@@ -435,11 +474,11 @@ JS;
 				</div>
 			</div>
 
-
+			<hr class="tnbu-divider" />
 
 			<!-- バックアップファイル一覧 -->
 			<div class="tnbu-backup-list">
-				<h3><?php echo esc_html( _x( 'Backup files', 'section title', 'tiny-backup' ) ); ?></h3>
+				<h2><?php echo esc_html( _x( 'Backup files', 'section title', 'tiny-backup' ) ); ?></h2>
 				<?php self::render_backup_list(); ?>
 			</div>
 

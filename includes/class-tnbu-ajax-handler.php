@@ -135,17 +135,20 @@ class TNBU_Ajax_Handler {
 		if ( ! wp_verify_nonce( $nonce, 'tnbu_files_ops' ) ) {
 			wp_send_json_error( array( 'message' => 'bad_nonce' ), 403 );
 		}
-		$rel         = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
-		$rel         = ltrim( $rel, '/' );
-		$base        = trailingslashit( WP_CONTENT_DIR );
-		$target      = $base . $rel;
+		$rel   = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
+		$rel   = ltrim( $rel, '/' );
+		$base  = trailingslashit( WP_CONTENT_DIR . '/uploads' );
+
+		// 1階層のみ表示。pathが空以外の場合は許可しない
+		if ( '' !== $rel ) {
+			wp_send_json_error( array( 'message' => 'depth_limit' ), 400 );
+		}
+
+		$target      = $base;
 		$real_base   = realpath( $base );
-		$real_target = realpath( $target ) ? $target : $target; // 未存在でも操作しないのでOK
+		$real_target = realpath( $target ) ? $target : $target;
 		if ( $real_base && $real_target && 0 !== strpos( wp_normalize_path( $real_target ), wp_normalize_path( $real_base ) ) ) {
 			wp_send_json_error( array( 'message' => 'invalid_path' ), 400 );
-		}
-		if ( ! is_dir( $target ) ) {
-			$target = $base; // ルート
 		}
 		$items = array();
 		$dh    = @opendir( $target );
@@ -167,7 +170,7 @@ class TNBU_Ajax_Handler {
 				}
 				$full    = $target . DIRECTORY_SEPARATOR . $entry;
 				$type    = is_dir( $full ) ? 'dir' : 'file';
-				$relp    = ltrim( trim( $rel . '/' . $entry, '/' ) );
+				$relp    = 'uploads/' . $entry;
 				$items[] = array(
 					'name' => $entry,
 					'rel'  => $relp,

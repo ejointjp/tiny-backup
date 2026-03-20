@@ -47,12 +47,8 @@ msgstr ""
 msgid "Backup targets"
 msgstr ""
 
-#: includes/class-admin-interface.php:68
-msgid "Select backup items"
-msgstr ""
-
-#: includes/class-admin-interface.php:68
-msgid "only under wp-content"
+#: includes/class-admin-interface.php:199
+msgid "Choose what to backup from your uploads folder."
 msgstr ""
 
 #: includes/class-admin-interface.php:88

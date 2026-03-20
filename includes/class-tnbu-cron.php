@@ -57,7 +57,7 @@ class TNBU_Cron {
 		}
 
 		// 世代管理
-		$max = self::get_max_generations();
+		$max = self::get_db_max_generations();
 		self::cleanup_old_backups( 'auto-db', $max );
 
 		self::send_notification( 'database', true );
@@ -107,7 +107,7 @@ class TNBU_Cron {
 		}
 
 		// 世代管理
-		$max = self::get_max_generations();
+		$max = self::get_files_max_generations();
 		self::cleanup_old_backups( 'auto-files', $max );
 
 		self::send_notification( 'files', true );
@@ -316,13 +316,24 @@ class TNBU_Cron {
 	}
 
 	/**
-	 * 保持世代数を取得
+	 * DB保持世代数を取得
 	 *
 	 * @return int
 	 */
-	private static function get_max_generations() {
+	private static function get_db_max_generations() {
 		$opts = TNBU_Core::get_options();
-		$max  = isset( $opts['auto_backup_max_generations'] ) ? (int) $opts['auto_backup_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		$max  = isset( $opts['auto_backup_db_max_generations'] ) ? (int) $opts['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		return max( 1, min( 10, $max ) );
+	}
+
+	/**
+	 * ファイル保持世代数を取得
+	 *
+	 * @return int
+	 */
+	private static function get_files_max_generations() {
+		$opts = TNBU_Core::get_options();
+		$max  = isset( $opts['auto_backup_files_max_generations'] ) ? (int) $opts['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
 		return max( 1, min( 10, $max ) );
 	}
 
@@ -335,23 +346,28 @@ class TNBU_Cron {
 	 */
 	private static function send_notification( $type, $success, $error = '' ) {
 		$opts = TNBU_Core::get_options();
-		if ( empty( $opts['auto_backup_email'] ) ) {
+		$key  = $success ? 'auto_backup_email_success' : 'auto_backup_email_failure';
+		if ( empty( $opts[ $key ] ) ) {
 			return;
 		}
 
 		$to        = get_option( 'admin_email' );
 		$site_name = get_bloginfo( 'name' );
-		$status    = $success ? 'Success' : 'Failed';
+		/* translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed) */
+		$subject = sprintf( __( '[%1$s] Tiny Backup: %2$s backup %3$s', 'tiny-backup' ), $site_name, $type, $success ? __( 'success', 'tiny-backup' ) : __( 'failed', 'tiny-backup' ) );
 
-		$subject = sprintf( '[%s] Tiny Backup: %s backup %s', $site_name, ucfirst( $type ), strtolower( $status ) );
-
-		$body = sprintf( "Site: %s\n", home_url() );
-		$body .= sprintf( "Backup type: %s\n", ucfirst( $type ) );
-		$body .= sprintf( "Status: %s\n", $status );
-		$body .= sprintf( "Time: %s\n", wp_date( 'Y-m-d H:i:s' ) );
+		/* translators: %s: site URL */
+		$body  = sprintf( __( 'Site: %s', 'tiny-backup' ) . "\n", home_url() );
+		/* translators: %s: backup type */
+		$body .= sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type );
+		/* translators: %s: status */
+		$body .= sprintf( __( 'Status: %s', 'tiny-backup' ) . "\n", $success ? __( 'Success', 'tiny-backup' ) : __( 'Failed', 'tiny-backup' ) );
+		/* translators: %s: date and time */
+		$body .= sprintf( __( 'Time: %s', 'tiny-backup' ) . "\n", wp_date( 'Y-m-d H:i:s' ) );
 
 		if ( ! $success && '' !== $error ) {
-			$body .= sprintf( "\nError: %s\n", $error );
+			/* translators: %s: error message */
+			$body .= "\n" . sprintf( __( 'Error: %s', 'tiny-backup' ) . "\n", $error );
 		}
 
 		wp_mail( $to, $subject, $body );

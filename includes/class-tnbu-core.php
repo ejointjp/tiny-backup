@@ -94,8 +94,10 @@ class TNBU_Core {
 			'auto_backup_files_time'        => '03:00',
 			'auto_backup_files_day_of_week' => '0',
 			'auto_backup_files_day'         => '1',
-			'auto_backup_max_generations'   => self::DEFAULT_AUTO_MAX_GENERATIONS,
-			'auto_backup_email'             => false,
+			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_MAX_GENERATIONS,
+			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_MAX_GENERATIONS,
+			'auto_backup_email_success'     => false,
+			'auto_backup_email_failure'     => false,
 		);
 	}
 

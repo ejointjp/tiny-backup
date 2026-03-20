@@ -72,56 +72,61 @@
     fileTree.innerHTML = "";
     var rootList = document.createElement("ul");
     rootList.className = "tnbu-files-tree";
+
+    // uploadsフォルダそのものを親として追加
+    var uploadsItem = {
+      name: "uploads",
+      rel: "uploads",
+      type: "dir"
+    };
+    var uploadsLi = makeItemLi(uploadsItem);
+
+    // 子リスト（uploads直下）
+    var childList = document.createElement("ul");
+    childList.className = "tnbu-files-tree tnbu-files-tree-child";
     rootItems.forEach(function (it) {
-      var listItem = makeItemLi(it);
-      if (it.type === "dir") {
-        apiList(it.rel).then(function (responseData) {
-          if (!responseData || !responseData.success) return;
-          var children = (responseData.data.items || []).filter(function (c) {
-            return c.type === "dir";
-          });
-          if (children.length) {
-            var childList = document.createElement("ul");
-            childList.className = "tnbu-files-tree tnbu-files-tree-child";
-            children.forEach(function (ch) {
-              childList.appendChild(makeItemLi(ch));
-            });
-            listItem.appendChild(childList);
-            var parentCheckbox = listItem.querySelector(
-              ':scope > input[type="checkbox"]',
-            );
-            if (parentCheckbox) {
-              var toggleChildren = function(disabled) {
-                childList
-                  .querySelectorAll('input[type="checkbox"]')
-                  .forEach(function (ch) {
-                    ch.disabled = disabled;
-                    if (disabled) {
-                      ch.checked = true;
-                      ch.style.opacity = "0.5";
-                      var rel = ch.dataset.rel || "";
-                      if (rel) selected.delete(rel);
-                    } else {
-                      ch.style.opacity = "1";
-                      var rel = ch.dataset.rel || "";
-                      ch.checked = selected.has(rel);
-                    }
-                  });
-              };
-
-              if (parentCheckbox.checked) {
-                toggleChildren(true);
-              }
-
-              parentCheckbox.addEventListener("change", function () {
-                toggleChildren(parentCheckbox.checked);
-              });
-            }
-          }
-        });
-      }
-      rootList.appendChild(listItem);
+      childList.appendChild(makeItemLi(it));
     });
+    uploadsLi.appendChild(childList);
+
+    // uploads チェック時に子を全選択＆操作不可にする
+    var uploadsCheckbox = uploadsLi.querySelector(':scope > input[type="checkbox"]');
+    var toggleChildren = function (disabled) {
+      childList.querySelectorAll('input[type="checkbox"]').forEach(function (ch) {
+        ch.disabled = disabled;
+        if (disabled) {
+          ch.checked = true;
+          ch.style.opacity = "0.5";
+          var rel = ch.dataset.rel || "";
+          if (rel) selected.delete(rel);
+        } else {
+          ch.style.opacity = "1";
+          var rel = ch.dataset.rel || "";
+          ch.checked = selected.has(rel);
+        }
+      });
+    };
+
+    // 初期状態：保存済みの選択がなければデフォルトでuploadsを選択
+    if (selected.size === 0) {
+      selected.add("uploads");
+      uploadsCheckbox.checked = true;
+    }
+
+    if (uploadsCheckbox.checked) {
+      toggleChildren(true);
+    }
+
+    uploadsCheckbox.addEventListener("change", function () {
+      if (uploadsCheckbox.checked) {
+        selected.add("uploads");
+      } else {
+        selected.delete("uploads");
+      }
+      toggleChildren(uploadsCheckbox.checked);
+    });
+
+    rootList.appendChild(uploadsLi);
     fileTree.appendChild(rootList);
   }
 

@@ -18,6 +18,8 @@
 
 /* ファイル選択UI */
 .tnbu-files-ui {
+    display: inline-block;
+    min-width: 320px;
     max-height: 360px;
     overflow: auto;
     border: 1px solid #ccd0d4;

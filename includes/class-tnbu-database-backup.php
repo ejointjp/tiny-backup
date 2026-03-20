@@ -17,7 +17,13 @@ class TNBU_Database_Backup {
 	 *
 	 * @return string|WP_Error 成功時はファイルパス、失敗時はWP_Error
 	 */
-	public static function perform_backup() {
+	/**
+	 * データベースのバックアップを実行する
+	 *
+	 * @param string|null $filename_template ファイル名テンプレート（null の場合はデフォルト）
+	 * @return string|WP_Error 成功時はファイルパス、失敗時はWP_Error
+	 */
+	public static function perform_backup( $filename_template = null ) {
 		global $wpdb;
 		$abs_dir   = TNBU_Core::get_backup_dir();
 		$dir_check = TNBU_Utilities::ensure_directory( $abs_dir );
@@ -25,7 +31,10 @@ class TNBU_Database_Backup {
 			return $dir_check;
 		}
 
-		$base_filename = TNBU_Utilities::replace_template_vars( TNBU_Core::DEFAULT_DB_FILENAME_TEMPLATE );
+		if ( null === $filename_template ) {
+			$filename_template = TNBU_Core::DEFAULT_DB_FILENAME_TEMPLATE;
+		}
+		$base_filename = TNBU_Utilities::replace_template_vars( $filename_template );
 		// remove known extensions if user accidentally included them
 		$base_filename = preg_replace( '/\.(sql\.gz|zip)$/i', '', $base_filename );
 		$base_path     = trailingslashit( $abs_dir );

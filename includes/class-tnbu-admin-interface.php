@@ -56,6 +56,25 @@ class TNBU_Admin_Interface {
 				wp_json_encode( $preset )
 			);
 			wp_add_inline_script( 'tnbu-admin', $inline_script, 'before' );
+
+			// 自動バックアップUI：スケジュール選択に応じて曜日/日付/時刻の表示切替
+			$auto_backup_script = <<<'JS'
+document.addEventListener('DOMContentLoaded', function() {
+	document.querySelectorAll('.tnbu-auto-schedule').forEach(function(sel) {
+		sel.addEventListener('change', function() {
+			var row = this.closest('.tnbu-auto-backup-row');
+			var val = this.value;
+			var dow = row.querySelector('.tnbu-auto-dow');
+			var day = row.querySelector('.tnbu-auto-day');
+			var time = row.querySelector('.tnbu-auto-time');
+			dow.style.display = (val === 'weekly') ? '' : 'none';
+			day.style.display = (val === 'monthly') ? '' : 'none';
+			time.style.display = (val === '' || val === 'every_minute') ? 'none' : '';
+		});
+	});
+});
+JS;
+			wp_add_inline_script( 'tnbu-admin', $auto_backup_script, 'after' );
 		}
 	}
 
@@ -101,9 +120,6 @@ class TNBU_Admin_Interface {
 		// 単一セクション（見出しなし）
 		add_settings_section( 'tnbu_section_settings', __( 'Settings', 'tiny-backup' ), '__return_false', 'tnbu' );
 
-		// 最上部: 横並びチェックボックス（DB/ファイル）
-		add_settings_field( 'backup_toggles', __( 'Backup targets', 'tiny-backup' ), array( __CLASS__, 'field_backup_toggles' ), 'tnbu', 'tnbu_section_settings' );
-
 		// ファイル設定: ファイル名テンプレート（固定のため表示なし）
 		add_settings_field(
 			'files_selection',
@@ -113,27 +129,14 @@ class TNBU_Admin_Interface {
 			'tnbu_section_settings'
 		);
 
-		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
-	}
+		// 自動バックアップセクション
+		add_settings_section( 'tnbu_section_auto', __( 'Auto Backup', 'tiny-backup' ), array( __CLASS__, 'section_auto_description' ), 'tnbu' );
+		add_settings_field( 'auto_backup_db', __( 'Database', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_db' ), 'tnbu', 'tnbu_section_auto' );
+		add_settings_field( 'auto_backup_files', _x( 'Files', 'auto backup setting', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_files' ), 'tnbu', 'tnbu_section_auto' );
+		add_settings_field( 'auto_backup_max_generations', __( 'Max generations', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_max_generations' ), 'tnbu', 'tnbu_section_auto' );
+		add_settings_field( 'auto_backup_email', __( 'Email notification', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_email' ), 'tnbu', 'tnbu_section_auto' );
 
-	/**
-	 * バックアップ対象のトグルボタンを表示
-	 * データベースとファイルのバックアップ有効/無効を切り替え
-	 */
-	public static function field_backup_toggles() {
-		$opts                    = TNBU_Core::get_options();
-		$is_db_backup_enabled    = ! empty( $opts['backup_db'] );
-		$is_files_backup_enabled = ! empty( $opts['backup_files'] );
-		?>
-		<div class="tnbu-backup-toggles">
-			<label>
-				<input type="checkbox" name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[backup_db]" value="1" <?php checked( $is_db_backup_enabled, true ); ?> /> <?php echo esc_html( __( 'Backup database', 'tiny-backup' ) ); ?>
-			</label>
-			<label>
-				<input type="checkbox" name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[backup_files]" value="1" <?php checked( $is_files_backup_enabled, true ); ?> /> <?php echo esc_html( _x( 'Backup files', 'checkbox label', 'tiny-backup' ) ); ?>
-			</label>
-		</div>
-		<?php
+		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
 	}
 
 	/**
@@ -148,10 +151,6 @@ class TNBU_Admin_Interface {
 		$rel                  = isset( $input['target_dir'] ) ? trim( wp_unslash( $input['target_dir'] ) ) : '';
 		$rel                  = ltrim( $rel, '/' );
 		$output['target_dir'] = ( '' !== $rel ) ? $rel : TNBU_Core::DEFAULT_DIR_SUFFIX;
-		// do not store files filename template
-		// backup switches (checkboxes)
-		$output['backup_db']    = ! empty( $input['backup_db'] ) ? 1 : 0;
-		$output['backup_files'] = ! empty( $input['backup_files'] ) ? 1 : 0;
 		// save selected items from settings form (if present)
 		$sel                      = isset( $input['selected_items'] ) && is_array( $input['selected_items'] ) ? array_map( 'sanitize_text_field', $input['selected_items'] ) : array();
 		$sel                      = array_values(
@@ -169,6 +168,35 @@ class TNBU_Admin_Interface {
 			)
 		);
 		$output['selected_items'] = $sel;
+
+		// 自動バックアップ設定のサニタイズ
+		$valid_schedules = array( '', 'daily', 'weekly', 'monthly' );
+		if ( defined( 'TNBU_CRON_DEBUG' ) && TNBU_CRON_DEBUG ) {
+			$valid_schedules[] = 'every_minute';
+		}
+		foreach ( array( 'auto_backup_db', 'auto_backup_files' ) as $prefix ) {
+			$sched = isset( $input[ $prefix . '_schedule' ] ) ? sanitize_text_field( $input[ $prefix . '_schedule' ] ) : '';
+			$output[ $prefix . '_schedule' ] = in_array( $sched, $valid_schedules, true ) ? $sched : '';
+
+			$time = isset( $input[ $prefix . '_time' ] ) ? sanitize_text_field( $input[ $prefix . '_time' ] ) : '03:00';
+			if ( preg_match( '/^(\d{1,2}):(\d{2})$/', $time, $m ) ) {
+				$output[ $prefix . '_time' ] = sprintf( '%02d:%s', max( 0, min( 23, (int) $m[1] ) ), ( (int) $m[2] >= 30 ? '30' : '00' ) );
+			} else {
+				$output[ $prefix . '_time' ] = '03:00';
+			}
+
+			$dow = isset( $input[ $prefix . '_day_of_week' ] ) ? (int) $input[ $prefix . '_day_of_week' ] : 0;
+			$output[ $prefix . '_day_of_week' ] = (string) max( 0, min( 6, $dow ) );
+
+			$day = isset( $input[ $prefix . '_day' ] ) ? (int) $input[ $prefix . '_day' ] : 1;
+			$output[ $prefix . '_day' ] = (string) max( 1, min( 28, $day ) );
+		}
+
+		$max_gen = isset( $input['auto_backup_max_generations'] ) ? (int) $input['auto_backup_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		$output['auto_backup_max_generations'] = max( 1, min( 10, $max_gen ) );
+
+		$output['auto_backup_email'] = ! empty( $input['auto_backup_email'] );
+
 		return $output;
 	}
 
@@ -183,6 +211,162 @@ class TNBU_Admin_Interface {
 				<ul id="tnbu-files-tree" class="tnbu-files-tree"></ul>
 			</div>
 		</div>
+		<?php
+	}
+
+	/**
+	 * 自動バックアップセクションの説明文
+	 */
+	public static function section_auto_description() {
+		echo '<p class="description">' . esc_html__( 'Automatic backups use the same targets as manual backups. Actual execution timing may vary depending on site traffic.', 'tiny-backup' ) . '</p>';
+	}
+
+	/**
+	 * スケジュール選択肢を返す
+	 *
+	 * @return array
+	 */
+	private static function get_schedule_options() {
+		$options = array(
+			''        => __( 'Disabled', 'tiny-backup' ),
+			'daily'   => __( 'Daily', 'tiny-backup' ),
+			'weekly'  => __( 'Weekly', 'tiny-backup' ),
+			'monthly' => __( 'Monthly', 'tiny-backup' ),
+		);
+		if ( defined( 'TNBU_CRON_DEBUG' ) && TNBU_CRON_DEBUG ) {
+			$options['every_minute'] = __( 'Every Minute (debug)', 'tiny-backup' );
+		}
+		return $options;
+	}
+
+	/**
+	 * 時刻選択肢を返す（0〜23時）
+	 *
+	 * @return array
+	 */
+	private static function get_time_options() {
+		$times = array();
+		for ( $h = 0; $h < 24; $h++ ) {
+			foreach ( array( '00', '30' ) as $m ) {
+				$key           = sprintf( '%02d:%s', $h, $m );
+				$times[ $key ] = $key;
+			}
+		}
+		return $times;
+	}
+
+	/**
+	 * 曜日選択肢を返す
+	 *
+	 * @return array
+	 */
+	private static function get_dow_options() {
+		return array(
+			'0' => __( 'Sunday', 'tiny-backup' ),
+			'1' => __( 'Monday', 'tiny-backup' ),
+			'2' => __( 'Tuesday', 'tiny-backup' ),
+			'3' => __( 'Wednesday', 'tiny-backup' ),
+			'4' => __( 'Thursday', 'tiny-backup' ),
+			'5' => __( 'Friday', 'tiny-backup' ),
+			'6' => __( 'Saturday', 'tiny-backup' ),
+		);
+	}
+
+	/**
+	 * 自動バックアップ行（スケジュール＋時刻＋曜日/日付）をレンダリング
+	 *
+	 * @param string $prefix 設定キーのプレフィックス（'auto_backup_db' or 'auto_backup_files'）
+	 */
+	private static function render_auto_backup_row( $prefix ) {
+		$opts     = TNBU_Core::get_options();
+		$opt_key  = TNBU_Core::OPTION_KEY;
+		$schedule = $opts[ $prefix . '_schedule' ] ?? '';
+		$time     = $opts[ $prefix . '_time' ] ?? '03';
+		$dow      = $opts[ $prefix . '_day_of_week' ] ?? '0';
+		$day      = $opts[ $prefix . '_day' ] ?? '1';
+		?>
+		<div class="tnbu-auto-backup-row" data-prefix="<?php echo esc_attr( $prefix ); ?>">
+			<select name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $prefix . '_schedule' ); ?>]" class="tnbu-auto-schedule">
+				<?php foreach ( self::get_schedule_options() as $val => $label ) : ?>
+					<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $schedule, $val ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+
+			<span class="tnbu-auto-dow" <?php echo 'weekly' !== $schedule ? 'style="display:none;"' : ''; ?>>
+				<select name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $prefix . '_day_of_week' ); ?>]">
+					<?php foreach ( self::get_dow_options() as $val => $label ) : ?>
+						<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $dow, $val ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</span>
+
+			<span class="tnbu-auto-day" <?php echo 'monthly' !== $schedule ? 'style="display:none;"' : ''; ?>>
+				<select name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $prefix . '_day' ); ?>]">
+					<?php for ( $d = 1; $d <= 28; $d++ ) : ?>
+						<option value="<?php echo esc_attr( $d ); ?>" <?php selected( $day, (string) $d ); ?>><?php echo esc_html( $d ); ?></option>
+					<?php endfor; ?>
+				</select>
+				<?php echo esc_html__( 'day', 'tiny-backup' ); ?>
+			</span>
+
+			<span class="tnbu-auto-time" <?php echo ( '' === $schedule || 'every_minute' === $schedule ) ? 'style="display:none;"' : ''; ?>>
+				<select name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $prefix . '_time' ); ?>]">
+					<?php foreach ( self::get_time_options() as $val => $label ) : ?>
+						<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $time, $val ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</span>
+		</div>
+		<?php
+	}
+
+	/**
+	 * DB自動バックアップ設定フィールド
+	 */
+	public static function field_auto_backup_db() {
+		self::render_auto_backup_row( 'auto_backup_db' );
+	}
+
+	/**
+	 * ファイル自動バックアップ設定フィールド
+	 */
+	public static function field_auto_backup_files() {
+		self::render_auto_backup_row( 'auto_backup_files' );
+	}
+
+	/**
+	 * 保持世代数設定フィールド
+	 */
+	public static function field_auto_backup_max_generations() {
+		$opts = TNBU_Core::get_options();
+		$max  = $opts['auto_backup_max_generations'] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+		?>
+		<select name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_max_generations]">
+			<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
+				<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max, $i ); ?>><?php echo esc_html( $i ); ?></option>
+			<?php endfor; ?>
+		</select>
+		<?php
+	}
+
+	/**
+	 * メール通知設定フィールド
+	 */
+	public static function field_auto_backup_email() {
+		$opts    = TNBU_Core::get_options();
+		$checked = ! empty( $opts['auto_backup_email'] );
+		?>
+		<label>
+			<input type="hidden" name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_email]" value="0" />
+			<input type="checkbox" name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_email]" value="1" <?php checked( $checked ); ?> />
+			<?php
+			echo esc_html( sprintf(
+				/* translators: %s: admin email address */
+				__( 'Send notification to %s', 'tiny-backup' ),
+				get_option( 'admin_email' )
+			) );
+			?>
+		</label>
 		<?php
 	}
 
@@ -236,8 +420,9 @@ class TNBU_Admin_Interface {
 			<hr class="tnbu-divider" />
 			
 			<h2><?php echo esc_html( __( 'Backup', 'tiny-backup' ) ); ?></h2>
-			<p>
-				<button type="button" class="button button-primary" id="tnbu-backup-button"><?php echo esc_html( __( 'Run backup now', 'tiny-backup' ) ); ?></button>
+			<p class="tnbu-backup-buttons">
+				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="db"><?php echo esc_html( __( 'Database backup', 'tiny-backup' ) ); ?></button>
+				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="files"><?php echo esc_html( __( 'Files backup', 'tiny-backup' ) ); ?></button>
 			</p>
 			<?php
 				$save_dir = TNBU_Core::get_backup_dir();

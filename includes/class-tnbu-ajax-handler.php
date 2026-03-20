@@ -23,55 +23,18 @@ class TNBU_Ajax_Handler {
 			wp_send_json_error( array( 'message' => 'bad_nonce' ), 403 );
 		}
 
-		// POSTから選択アイテムをサニタイズして取得
-		$selected = self::sanitize_selected_items_from_post();
-
-		// バックアップ実行前に設定を保存（変更された設定があれば保存する）
-		if ( isset( $_POST['tnbu_backup_db'] ) || isset( $_POST['tnbu_backup_files'] ) ) {
-			$current_opts = TNBU_Core::get_options();
-			$updated_opts = $current_opts;
-
-			// チェックボックスの状態を更新
-			if ( isset( $_POST['tnbu_backup_db'] ) ) {
-				$updated_opts['backup_db'] = ( sanitize_text_field( wp_unslash( $_POST['tnbu_backup_db'] ) ) === '1' ) ? 1 : 0;
-			}
-			if ( isset( $_POST['tnbu_backup_files'] ) ) {
-				$updated_opts['backup_files'] = ( sanitize_text_field( wp_unslash( $_POST['tnbu_backup_files'] ) ) === '1' ) ? 1 : 0;
-			}
-
-			// 空の配列でも保存する（選択を解除した場合のため）
-			$updated_opts['selected_items'] = $selected;
-
-			// 設定を保存
-			update_option( TNBU_Core::OPTION_KEY, $updated_opts );
-
-			/* translators: 1: DB backup enabled (0/1), 2: Files backup enabled (0/1) */
-			TNBU_Progress_Manager::set_progress( sprintf( __( 'Settings saved: DB=%1$s, Files=%2$s', 'tiny-backup' ), $updated_opts['backup_db'], $updated_opts['backup_files'] ), false, null );
+		// バックアップ種別を取得（'db' or 'files'）
+		$backup_type = isset( $_POST['backup_type'] ) ? sanitize_text_field( wp_unslash( $_POST['backup_type'] ) ) : '';
+		if ( ! in_array( $backup_type, array( 'db', 'files' ), true ) ) {
+			wp_send_json_error( array( 'message' => 'invalid_backup_type' ), 400 );
 		}
 
 		TNBU_Progress_Manager::set_progress( __( 'Backup started', 'tiny-backup' ), false, null );
-		// 設定に応じてDB/ファイルのバックアップを実行（キャッシュを強制リフレッシュ）
-		$opts              = TNBU_Core::get_options( true );
-		$last_result_path  = '';
-		$db_result_path    = '';
-		$files_result_path = '';
-		$error             = null;
-		$total_steps       = 0;
-		$current_step      = 0;
 
-		// 実行するバックアップの種類をカウント
-		if ( ! empty( $opts['backup_db'] ) ) {
-			++$total_steps;
-		}
-		if ( ! empty( $opts['backup_files'] ) ) {
-			++$total_steps;
-		}
+		$result_path = '';
+		$error       = null;
 
-		/* translators: 1: whether DB backup is enabled (0/1), 2: whether Files backup is enabled (0/1) */
-		TNBU_Progress_Manager::set_progress( sprintf( __( 'Checking backup settings: DB=%1$s, Files=%2$s', 'tiny-backup' ), $opts['backup_db'], $opts['backup_files'] ), false, null );
-
-		if ( ! empty( $opts['backup_db'] ) ) {
-			++$current_step;
+		if ( 'db' === $backup_type ) {
 			TNBU_Progress_Manager::set_progress( __( 'Starting database backup', 'tiny-backup' ), false, null );
 			$res = TNBU_Database_Backup::perform_backup();
 			if ( is_wp_error( $res ) ) {
@@ -79,86 +42,75 @@ class TNBU_Ajax_Handler {
 				/* translators: %s: error message */
 				TNBU_Progress_Manager::set_progress( sprintf( __( 'Database backup error: %s', 'tiny-backup' ), $res->get_error_message() ), false, null );
 			} else {
-				$db_result_path   = $res;
-				$last_result_path = $res;
+				$result_path = $res;
 				TNBU_Progress_Manager::set_progress( __( 'Database backup completed', 'tiny-backup' ), false, null );
 			}
 		}
 
-		if ( ! empty( $opts['backup_files'] ) ) {
-			++$current_step;
+		if ( 'files' === $backup_type ) {
 			TNBU_Progress_Manager::set_progress( __( 'Starting files backup', 'tiny-backup' ), false, null );
 
-			// POSTに選択アイテムがなければ保存済み設定から取得
-			if ( empty( $selected ) && ! empty( $opts['selected_items'] ) && is_array( $opts['selected_items'] ) ) {
-				$selected = array_values(
-					array_filter(
-						array_map(
-							function ( $p ) {
-								return ltrim( (string) $p, '/' );
-							},
-							$opts['selected_items']
+			// POSTから選択アイテムを取得、なければ保存済み設定から取得
+			$selected = self::sanitize_selected_items_from_post();
+			if ( empty( $selected ) ) {
+				$opts = TNBU_Core::get_options( true );
+				if ( ! empty( $opts['selected_items'] ) && is_array( $opts['selected_items'] ) ) {
+					$selected = array_values(
+						array_filter(
+							array_map(
+								function ( $p ) {
+									return ltrim( (string) $p, '/' );
+								},
+								$opts['selected_items']
+							)
 						)
-					)
-				);
+					);
+				}
 			}
-
-			/* translators: %d: number of selected items */
-			TNBU_Progress_Manager::set_progress( sprintf( __( 'Selected files check: %d items', 'tiny-backup' ), count( $selected ) ), false, null );
 
 			if ( empty( $selected ) ) {
-				$fres = new WP_Error( 'tnbu_files_none', __( 'No file targets selected for backup', 'tiny-backup' ) );
+				$error = new WP_Error( 'tnbu_files_none', __( 'No file targets selected for backup', 'tiny-backup' ) );
+				TNBU_Progress_Manager::set_progress( $error->get_error_message(), false, null );
 			} else {
 				$fres = TNBU_File_Backup::perform_files_backup_selected( $selected );
-			}
-			if ( is_wp_error( $fres ) ) {
-				$error = $error ? $error : $fres;
-				/* translators: %s: error message */
-				TNBU_Progress_Manager::set_progress( sprintf( __( 'Files backup error: %s', 'tiny-backup' ), $fres->get_error_message() ), false, null );
-			} else {
-				$files_result_path = $fres;
-				$last_result_path  = $fres;
-				TNBU_Progress_Manager::set_progress( __( 'Files backup completed: ', 'tiny-backup' ), false, null );
+				if ( is_wp_error( $fres ) ) {
+					$error = $fres;
+					/* translators: %s: error message */
+					TNBU_Progress_Manager::set_progress( sprintf( __( 'Files backup error: %s', 'tiny-backup' ), $fres->get_error_message() ), false, null );
+				} else {
+					$result_path = $fres;
+					TNBU_Progress_Manager::set_progress( __( 'Files backup completed', 'tiny-backup' ), false, null );
+				}
 			}
 		}
-		$result = $error ? $error : ( $last_result_path ? $last_result_path : '' );
-		if ( is_wp_error( $result ) ) {
+
+		if ( $error ) {
 			set_transient(
 				'tnbu_flash_' . get_current_user_id(),
 				array(
 					'type' => 'error',
 					/* translators: %s: error message */
-					'text' => sprintf( __( 'Backup failed: %s', 'tiny-backup' ), $result->get_error_message() ),
+					'text' => sprintf( __( 'Backup failed: %s', 'tiny-backup' ), $error->get_error_message() ),
 				),
 				60
 			);
 			/* translators: %s: error message */
-			TNBU_Progress_Manager::set_progress( sprintf( __( 'Error: %s', 'tiny-backup' ), $result->get_error_message() ), true, null );
-			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+			TNBU_Progress_Manager::set_progress( sprintf( __( 'Error: %s', 'tiny-backup' ), $error->get_error_message() ), true, null );
+			wp_send_json_error( array( 'message' => $error->get_error_message() ) );
 		}
 
-		// バックアップ完了メッセージの作成
-		$backup_files = array();
-		if ( $db_result_path ) {
-			$backup_files[] = basename( $db_result_path );
-		}
-		if ( $files_result_path ) {
-			$backup_files[] = basename( $files_result_path );
-		}
-
-		$files_text = implode( ', ', $backup_files );
-		/* translators: %s: backup file names */
+		/* translators: %s: backup file name */
 		set_transient(
 			'tnbu_flash_' . get_current_user_id(),
 			array(
 				'type' => 'success',
-				/* translators: %s: backup file names */
-				'text' => sprintf( __( 'Backup completed: %s', 'tiny-backup' ), $files_text ),
+				/* translators: %s: backup file name */
+				'text' => sprintf( __( 'Backup completed: %s', 'tiny-backup' ), basename( $result_path ) ),
 			),
 			60
 		);
 		TNBU_Progress_Manager::set_progress( __( 'Completed', 'tiny-backup' ), true, null );
-		wp_send_json_success( array( 'path' => $result ) );
+		wp_send_json_success( array( 'path' => $result_path ) );
 	}
 
 	/**

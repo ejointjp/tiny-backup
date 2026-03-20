@@ -71,14 +71,31 @@ class TNBU_Core {
 	 *
 	 * @return array デフォルト設定の配列
 	 */
+	// 自動バックアップのファイル名テンプレート（-auto 付き）
+	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-auto-db';
+	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-auto-files';
+
+	// 自動バックアップの保持世代数デフォルト
+	const DEFAULT_AUTO_MAX_GENERATIONS = 3;
+
 	public static function defaults() {
 		return array(
 			// filename_template is fixed by code to DEFAULT_DB_FILENAME_TEMPLATE
 			'target_dir'     => self::DEFAULT_DIR_SUFFIX,
-			'backup_db'      => 1,
-			'backup_files'   => 1,
 			// files filename template is fixed by code to DEFAULT_FILES_FILENAME_TEMPLATE
 			'selected_items' => array( 'uploads' ),
+
+			// 自動バックアップ設定
+			'auto_backup_db_schedule'       => '',   // '' | 'daily' | 'weekly' | 'monthly'
+			'auto_backup_db_time'           => '03:00', // '00:00'〜'23:30'
+			'auto_backup_db_day_of_week'    => '0',  // 0(日)〜6(土)
+			'auto_backup_db_day'            => '1',  // 1〜28
+			'auto_backup_files_schedule'    => '',
+			'auto_backup_files_time'        => '03:00',
+			'auto_backup_files_day_of_week' => '0',
+			'auto_backup_files_day'         => '1',
+			'auto_backup_max_generations'   => self::DEFAULT_AUTO_MAX_GENERATIONS,
+			'auto_backup_email'             => false,
 		);
 	}
 

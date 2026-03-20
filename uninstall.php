@@ -13,8 +13,12 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 	exit;
 }
 
-// 定数を利用するためコアクラスを読み込み
+// 定数を利用するためクラスを読み込み
 require_once plugin_dir_path(__FILE__) . 'includes/class-tnbu-core.php';
+require_once plugin_dir_path(__FILE__) . 'includes/class-tnbu-cron.php';
+
+// cronスケジュールを解除
+TNBU_Cron::unschedule_all();
 
 // プラグインの設定を削除
 delete_option(TNBU_Core::OPTION_KEY);

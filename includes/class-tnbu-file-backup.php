@@ -14,7 +14,14 @@ class TNBU_File_Backup {
 	/**
 	 * 指定されたファイル・フォルダをZIP圧縮してバックアップ
 	 */
-	public static function perform_files_backup_selected( array $items ) {
+	/**
+	 * 指定されたファイル・フォルダをZIP圧縮してバックアップ
+	 *
+	 * @param array       $items             バックアップ対象のアイテム
+	 * @param string|null $filename_template ファイル名テンプレート（null の場合はデフォルト）
+	 * @return string|WP_Error 成功時はファイルパス、失敗時はWP_Error
+	 */
+	public static function perform_files_backup_selected( array $items, $filename_template = null ) {
 		$backup_dir = TNBU_Core::get_backup_dir();
 		$ensure     = TNBU_Utilities::ensure_directory( $backup_dir );
 		if ( is_wp_error( $ensure ) ) {
@@ -31,7 +38,7 @@ class TNBU_File_Backup {
 			return new WP_Error( 'tnbu_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
 		}
 		$base     = trailingslashit( WP_CONTENT_DIR );
-		$zip_tmpl = TNBU_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
+		$zip_tmpl = null !== $filename_template ? $filename_template : TNBU_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
 		$zip_base = TNBU_Utilities::replace_template_vars( strtr( $zip_tmpl, array( '{db}' => ( defined( 'DB_NAME' ) ? DB_NAME : 'wp' ) ) ) );
 		$zip_path = trailingslashit( $backup_dir ) . $zip_base . '.zip';
 		$tmp      = $zip_path . '.part';

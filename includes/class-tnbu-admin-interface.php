@@ -84,6 +84,20 @@ document.addEventListener('DOMContentLoaded', function() {
 			}
 		});
 	});
+
+	// Dropbox マスタースイッチに連動して詳細フィールド・接続ボックス・手順ガイドを表示/非表示
+	var dbxUse = document.getElementById('tnbu-dropbox-use');
+	if (dbxUse) {
+		var details = document.querySelectorAll('.tnbu-dropbox-detail');
+		var sync = function() {
+			var on = dbxUse.checked;
+			details.forEach(function(el) {
+				el.style.display = on ? '' : 'none';
+			});
+		};
+		dbxUse.addEventListener('change', sync);
+		sync();
+	}
 });
 JS;
 			wp_add_inline_script( 'tnbu-admin', $auto_backup_script, 'after' );
@@ -143,9 +157,13 @@ JS;
 
 		// Dropbox 連携セクション
 		add_settings_section( 'tnbu_section_dropbox', __( 'Dropbox', 'tiny-backup' ), array( __CLASS__, 'section_dropbox_description' ), 'tnbu' );
-		add_settings_field( 'dropbox_app_key', __( 'App key', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_app_key' ), 'tnbu', 'tnbu_section_dropbox' );
-		add_settings_field( 'dropbox_remote_folder', __( 'Folder', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_remote_folder' ), 'tnbu', 'tnbu_section_dropbox' );
-		add_settings_field( 'dropbox_options', __( 'Options', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_options' ), 'tnbu', 'tnbu_section_dropbox' );
+		// マスタースイッチ（常に表示）
+		add_settings_field( 'dropbox_use', __( 'Use Dropbox', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_use' ), 'tnbu', 'tnbu_section_dropbox' );
+		// 詳細設定（マスタースイッチ ON 時のみ表示。class で JS から一括トグル）
+		$detail_args = array( 'class' => 'tnbu-dropbox-detail' );
+		add_settings_field( 'dropbox_app_key', __( 'App key', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_app_key' ), 'tnbu', 'tnbu_section_dropbox', $detail_args );
+		add_settings_field( 'dropbox_remote_folder', __( 'Folder', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_remote_folder' ), 'tnbu', 'tnbu_section_dropbox', $detail_args );
+		add_settings_field( 'dropbox_options', __( 'Options', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_options' ), 'tnbu', 'tnbu_section_dropbox', $detail_args );
 
 		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
 	}
@@ -232,6 +250,7 @@ JS;
 		$output['dropbox_remote_folder'] = '' !== $folder ? $folder : TNBU_Dropbox::default_remote_folder();
 
 		$output['dropbox_keep_local'] = ! empty( $input['dropbox_keep_local'] );
+		$output['dropbox_use']        = ! empty( $input['dropbox_use'] );
 
 		return $output;
 	}
@@ -465,7 +484,8 @@ JS;
 			'code'   => array(),
 		);
 		?>
-		<div class="tnbu-dropbox-guide">
+		<details class="tnbu-dropbox-guide tnbu-dropbox-detail">
+			<summary><?php echo esc_html__( 'How to set up Dropbox (click to expand)', 'tiny-backup' ); ?></summary>
 			<p class="description">
 				<?php echo esc_html__( 'Send backups to your own Dropbox account. Setup is free and requires no review by Dropbox.', 'tiny-backup' ); ?>
 			</p>
@@ -511,7 +531,26 @@ JS;
 					<?php echo wp_kses( __( 'Finally, click <strong>Connect to Dropbox</strong> below and authorize the app on Dropbox.', 'tiny-backup' ), $allowed_html ); ?>
 				</li>
 			</ol>
-		</div>
+		</details>
+		<?php
+	}
+
+	/**
+	 * Dropbox を使うかのマスタースイッチ
+	 */
+	public static function field_dropbox_use() {
+		$opts = TNBU_Core::get_options();
+		$key  = esc_attr( TNBU_Core::OPTION_KEY );
+		$on   = ! empty( $opts['dropbox_use'] );
+		?>
+		<label>
+			<input type="hidden" name="<?php echo $key; ?>[dropbox_use]" value="0" />
+			<input type="checkbox" id="tnbu-dropbox-use" name="<?php echo $key; ?>[dropbox_use]" value="1" <?php checked( $on ); ?> />
+			<?php echo esc_html__( 'Send backups to Dropbox', 'tiny-backup' ); ?>
+		</label>
+		<p class="description">
+			<?php echo esc_html__( 'Disabling this keeps your Dropbox app key and connection, but stops uploading new backups.', 'tiny-backup' ); ?>
+		</p>
 		<?php
 	}
 
@@ -575,7 +614,7 @@ JS;
 		$opts      = TNBU_Core::get_options();
 		$has_key   = ! empty( $opts['dropbox_app_key'] );
 		?>
-		<div class="tnbu-dropbox-connection" style="margin-top:1rem;">
+		<div class="tnbu-dropbox-connection tnbu-dropbox-detail" style="margin-top:1rem;">
 			<?php if ( $connected ) : ?>
 				<p>
 					<strong><?php echo esc_html__( 'Status:', 'tiny-backup' ); ?></strong>

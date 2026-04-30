@@ -47,12 +47,15 @@ class TNBU_Dropbox {
 	}
 
 	/**
-	 * Dropbox 連携が有効か（接続済みであれば自動的に有効）
+	 * Dropbox 連携が有効か
+	 * マスタースイッチ（dropbox_use）が ON で、かつ接続済みのとき true。
+	 * チェックを外すだけならトークン・App key 等は残る（再オンで即復帰可能）。
 	 *
 	 * @return bool
 	 */
 	public static function is_enabled() {
-		return self::is_connected();
+		$opts = TNBU_Core::get_options();
+		return ! empty( $opts['dropbox_use'] ) && self::is_connected();
 	}
 
 	/**

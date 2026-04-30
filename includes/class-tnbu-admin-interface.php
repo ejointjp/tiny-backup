@@ -450,33 +450,68 @@ JS;
 	}
 
 	/**
-	 * Dropbox セクションの説明文
+	 * Dropbox セクションの説明文（セットアップ手順ガイド）
 	 */
 	public static function section_dropbox_description() {
 		$redirect_uri = TNBU_Dropbox::get_redirect_uri();
+		$console_url  = 'https://www.dropbox.com/developers/apps';
+		$allowed_html = array(
+			'a'      => array(
+				'href'   => array(),
+				'target' => array(),
+				'rel'    => array(),
+			),
+			'strong' => array(),
+			'code'   => array(),
+		);
 		?>
-		<p class="description">
-			<?php
-			echo wp_kses(
-				sprintf(
-					/* translators: %s: Dropbox App Console URL */
-					__( 'Create your own app on the <a href="%s" target="_blank" rel="noopener noreferrer">Dropbox App Console</a> (free, no review required) to send backups to your own Dropbox account.', 'tiny-backup' ),
-					'https://www.dropbox.com/developers/apps'
-				),
-				array(
-					'a' => array(
-						'href'   => array(),
-						'target' => array(),
-						'rel'    => array(),
-					),
-				)
-			);
-			?>
-		</p>
-		<p class="description">
-			<?php echo esc_html__( 'Register the following URL as the OAuth 2 Redirect URI in your Dropbox app settings (must match exactly, no trailing characters):', 'tiny-backup' ); ?><br />
-			<code><?php echo esc_html( $redirect_uri ); ?></code>
-		</p>
+		<div class="tnbu-dropbox-guide">
+			<p class="description">
+				<?php echo esc_html__( 'Send backups to your own Dropbox account. Setup is free and requires no review by Dropbox.', 'tiny-backup' ); ?>
+			</p>
+
+			<ol class="tnbu-dropbox-steps">
+				<li>
+					<?php
+					echo wp_kses(
+						sprintf(
+							/* translators: %s: Dropbox App Console URL */
+							__( 'Open the <a href="%s" target="_blank" rel="noopener noreferrer">Dropbox App Console</a> and click <strong>Create app</strong>.', 'tiny-backup' ),
+							esc_url( $console_url )
+						),
+						$allowed_html
+					);
+					?>
+				</li>
+				<li>
+					<?php echo esc_html__( 'Choose the following options:', 'tiny-backup' ); ?>
+					<ul>
+						<li><?php echo wp_kses( __( 'Choose an API: <strong>Scoped access</strong>', 'tiny-backup' ), $allowed_html ); ?></li>
+						<li><?php echo wp_kses( __( 'Type of access: <strong>App folder</strong>', 'tiny-backup' ), $allowed_html ); ?></li>
+						<li><?php echo esc_html__( 'Name: anything you like (e.g. "MySite Backup")', 'tiny-backup' ); ?></li>
+					</ul>
+				</li>
+				<li>
+					<?php echo wp_kses( __( 'On the app\'s <strong>Settings</strong> tab, paste the URL below into <strong>OAuth 2 Redirect URIs</strong> and click <strong>Add</strong>:', 'tiny-backup' ), $allowed_html ); ?>
+					<p><code class="tnbu-dropbox-redirect-uri"><?php echo esc_html( $redirect_uri ); ?></code></p>
+				</li>
+				<li>
+					<?php echo wp_kses( __( 'Open the <strong>Permissions</strong> tab and tick the following scopes, then click <strong>Submit</strong>:', 'tiny-backup' ), $allowed_html ); ?>
+					<ul>
+						<li><code>files.content.write</code></li>
+						<li><code>files.content.read</code></li>
+						<li><code>files.metadata.read</code></li>
+						<li><code>account_info.read</code></li>
+					</ul>
+				</li>
+				<li>
+					<?php echo wp_kses( __( 'Back on the <strong>Settings</strong> tab, copy the <strong>App key</strong>, paste it below, and click <strong>Save Settings</strong>.', 'tiny-backup' ), $allowed_html ); ?>
+				</li>
+				<li>
+					<?php echo wp_kses( __( 'Finally, click <strong>Connect to Dropbox</strong> below and authorize the app on Dropbox.', 'tiny-backup' ), $allowed_html ); ?>
+				</li>
+			</ol>
+		</div>
 		<?php
 	}
 

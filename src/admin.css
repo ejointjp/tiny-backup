@@ -206,3 +206,43 @@
     gap: 0.3rem;
 }
 
+/* Dropbox セットアップ手順ガイド */
+.tnbu-dropbox-guide {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 0.75rem 1.25rem;
+    max-width: 760px;
+    margin-block: 0.5rem 1rem;
+}
+
+.tnbu-dropbox-steps {
+    margin: 0.5rem 0 0.25rem 1.25rem;
+    padding: 0;
+}
+
+.tnbu-dropbox-steps > li {
+    margin-bottom: 0.6rem;
+    line-height: 1.6;
+}
+
+.tnbu-dropbox-steps ul {
+    list-style: disc;
+    margin: 0.25rem 0 0.25rem 1.25rem;
+}
+
+.tnbu-dropbox-steps code {
+    background: #f0f0f1;
+    padding: 0.05rem 0.4rem;
+    border-radius: 3px;
+}
+
+.tnbu-dropbox-redirect-uri {
+    display: inline-block;
+    word-break: break-all;
+    background: #f0f0f1;
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.95em;
+}
+

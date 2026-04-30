@@ -56,7 +56,6 @@ class TNBU_Core {
 		add_action( 'admin_enqueue_scripts', array( 'TNBU_Admin_Interface', 'enqueue_admin_assets' ) );
 		add_action( 'admin_post_tnbu_download_backup', array( 'TNBU_Ajax_Handler', 'handle_download_backup' ) );
 		add_action( 'admin_post_tnbu_delete_selected_backups', array( 'TNBU_Ajax_Handler', 'handle_delete_selected_backups' ) );
-		add_action( 'admin_post_tnbu_reset_settings', array( 'TNBU_Ajax_Handler', 'handle_reset_settings' ) );
 		add_action( 'admin_notices', array( 'TNBU_Admin_Interface', 'show_admin_notices' ) );
 		add_action( 'wp_ajax_tnbu_progress', array( 'TNBU_Ajax_Handler', 'ajax_progress' ) );
 		add_action( 'wp_ajax_tnbu_start_backup', array( 'TNBU_Ajax_Handler', 'ajax_start_backup' ) );

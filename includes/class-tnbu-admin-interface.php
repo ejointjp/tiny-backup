@@ -567,12 +567,6 @@ JS;
 			self::render_dropbox_connection_box();
 			?>
 
-			<form id="tnbu-reset-form" class="tnbu-reset-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="tnbu_reset_settings" />
-				<?php wp_nonce_field( 'tnbu_reset_settings', 'tnbu_reset_nonce' ); ?>
-				<button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( 'Reset settings to defaults? Backup files will not be deleted.', 'tiny-backup' ) ); ?>');"><?php echo esc_html( __( 'Reset settings', 'tiny-backup' ) ); ?></button>
-			</form>
-
 
 			<hr class="tnbu-divider" />
 			

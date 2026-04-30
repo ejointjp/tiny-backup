@@ -222,33 +222,6 @@ class TNBU_Ajax_Handler {
 	}
 
 	/**
-	 * プラグインの設定を初期値にリセット
-	 *
-	 * @return void
-	 */
-	public static function handle_reset_settings() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
-		}
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tnbu_reset_nonce'] ?? '' ) ), 'tnbu_reset_settings' ) ) {
-			wp_die( esc_html__( 'Security check failed.', 'tiny-backup' ) );
-		}
-		$defaults = TNBU_Core::defaults();
-		update_option( TNBU_Core::OPTION_KEY, $defaults );
-		set_transient(
-			'tnbu_flash_' . get_current_user_id(),
-			array(
-				'type' => 'success',
-				'text' => __( 'Settings have been reset.', 'tiny-backup' ),
-			),
-			3
-		);
-		$redirect = add_query_arg( array( 'page' => 'tnbu' ), admin_url( 'tools.php' ) );
-		wp_safe_redirect( $redirect );
-		exit;
-	}
-
-	/**
 	 * バックアップファイルのダウンロードを処理する
 	 * セキュリティチェック後にファイルをダウンロード
 	 *

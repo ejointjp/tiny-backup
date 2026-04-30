@@ -188,3 +188,18 @@
     display: block !important;
 }
 
+/* 自動バックアップ行：schedule / dow / day / time / 保存数 を横並びで揃える */
+.tnbu-auto-backup-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+/* 各セルの内側もズレないよう余白をリセット */
+.tnbu-auto-backup-row > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+

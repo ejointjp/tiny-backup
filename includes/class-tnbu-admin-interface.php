@@ -347,7 +347,7 @@ JS;
 				: TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 			$max_val     = isset( $opts[ $max_key ] ) ? (int) $opts[ $max_key ] : $default_max;
 			?>
-			<span class="tnbu-auto-max-gen" <?php echo '' === $schedule ? 'style="display:none;"' : 'style="margin-left:2rem;"'; ?>>
+			<span class="tnbu-auto-max-gen" <?php echo '' === $schedule ? 'style="display:none;"' : ''; ?>>
 				<?php echo esc_html__( 'Max files to keep', 'tiny-backup' ); ?>:
 				<input
 					type="number"

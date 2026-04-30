@@ -155,10 +155,6 @@
     margin-top: 1em;
 }
 
-.tnbu-reset-form {
-    display: inline-block;
-}
-
 .tnbu-backup-form {
     margin-top: 1em;
 }
@@ -186,5 +182,80 @@
 
 .tnbu-visible {
     display: block !important;
+}
+
+/* 自動バックアップ行：schedule / dow / day / time / 保存数 を横並びで揃える */
+.tnbu-auto-backup-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+/* 各セルの内側もズレないよう余白をリセット */
+.tnbu-auto-backup-row > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* Dropbox 接続時の「ローカル / Dropbox」並列表示用 */
+.tnbu-auto-max-gen-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+/* Dropbox セットアップ手順ガイド（折りたたみ） */
+.tnbu-dropbox-guide {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 0.5rem 1.25rem;
+    max-width: 760px;
+    margin-block: 0.5rem 1rem;
+}
+
+.tnbu-dropbox-guide > summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.25rem 0;
+    list-style: revert;
+}
+
+.tnbu-dropbox-guide[open] > summary {
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 0.5rem;
+}
+
+.tnbu-dropbox-steps {
+    margin: 0.5rem 0 0.25rem 1.25rem;
+    padding: 0;
+}
+
+.tnbu-dropbox-steps > li {
+    margin-bottom: 0.6rem;
+    line-height: 1.6;
+}
+
+.tnbu-dropbox-steps ul {
+    list-style: disc;
+    margin: 0.25rem 0 0.25rem 1.25rem;
+}
+
+.tnbu-dropbox-steps code {
+    background: #f0f0f1;
+    padding: 0.05rem 0.4rem;
+    border-radius: 3px;
+}
+
+.tnbu-dropbox-redirect-uri {
+    display: inline-block;
+    word-break: break-all;
+    background: #f0f0f1;
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.95em;
 }
 

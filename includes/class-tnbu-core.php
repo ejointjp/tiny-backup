@@ -56,7 +56,6 @@ class TNBU_Core {
 		add_action( 'admin_enqueue_scripts', array( 'TNBU_Admin_Interface', 'enqueue_admin_assets' ) );
 		add_action( 'admin_post_tnbu_download_backup', array( 'TNBU_Ajax_Handler', 'handle_download_backup' ) );
 		add_action( 'admin_post_tnbu_delete_selected_backups', array( 'TNBU_Ajax_Handler', 'handle_delete_selected_backups' ) );
-		add_action( 'admin_post_tnbu_reset_settings', array( 'TNBU_Ajax_Handler', 'handle_reset_settings' ) );
 		add_action( 'admin_notices', array( 'TNBU_Admin_Interface', 'show_admin_notices' ) );
 		add_action( 'wp_ajax_tnbu_progress', array( 'TNBU_Ajax_Handler', 'ajax_progress' ) );
 		add_action( 'wp_ajax_tnbu_start_backup', array( 'TNBU_Ajax_Handler', 'ajax_start_backup' ) );
@@ -71,12 +70,13 @@ class TNBU_Core {
 	 *
 	 * @return array デフォルト設定の配列
 	 */
-	// 自動バックアップのファイル名テンプレート（-auto 付き）
-	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-auto-db';
-	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-auto-files';
+	// 自動バックアップのファイル名テンプレート（手動名と揃えて末尾に -auto を付ける）
+	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto';
+	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto';
 
-	// 自動バックアップの保持世代数デフォルト
-	const DEFAULT_AUTO_MAX_GENERATIONS = 3;
+	// 自動バックアップの最大保存数デフォルト（古いものから順に自動削除）
+	const DEFAULT_AUTO_DB_MAX_FILES    = 10;
+	const DEFAULT_AUTO_FILES_MAX_FILES = 3;
 
 	public static function defaults() {
 		return array(
@@ -94,10 +94,19 @@ class TNBU_Core {
 			'auto_backup_files_time'        => '03:00',
 			'auto_backup_files_day_of_week' => '0',
 			'auto_backup_files_day'         => '1',
-			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_MAX_GENERATIONS,
-			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_MAX_GENERATIONS,
-			'auto_backup_email_success'     => false,
+			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_DB_MAX_FILES,
+			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_FILES_MAX_FILES,
+			// Dropbox 上の保存数（接続済みのときのみ UI に出す。デフォルトはローカルと同じ値）
+			'auto_backup_db_max_dropbox'        => self::DEFAULT_AUTO_DB_MAX_FILES,
+			'auto_backup_files_max_dropbox'     => self::DEFAULT_AUTO_FILES_MAX_FILES,
 			'auto_backup_email_failure'     => false,
+
+			// Dropbox 連携設定
+			'dropbox_use'            => false, // 「Dropbox バックアップを使う」マスタースイッチ
+			'dropbox_app_key'        => '',
+			// 同じ App を複数サイトで使い回しても衝突しないよう、ホスト名ベースの初期値を使用
+			'dropbox_remote_folder'  => TNBU_Dropbox::default_remote_folder(),
+			'dropbox_keep_local'     => true,
 		);
 	}
 

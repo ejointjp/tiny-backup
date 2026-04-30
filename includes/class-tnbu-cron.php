@@ -43,7 +43,7 @@ class TNBU_Cron {
 			$error_msg = $dir_check->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Cron context, no admin UI available
 			error_log( 'Tiny Backup auto DB backup failed: ' . $error_msg );
-			self::send_notification( 'database', false, $error_msg );
+			self::notify_failure( 'database', 'server', $error_msg );
 			return;
 		}
 
@@ -52,15 +52,27 @@ class TNBU_Cron {
 			$error_msg = $result->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto DB backup failed: ' . $error_msg );
-			self::send_notification( 'database', false, $error_msg );
+			self::notify_failure( 'database', 'server', $error_msg );
 			return;
 		}
 
-		// 世代管理
-		$max = self::get_db_max_generations();
-		self::cleanup_old_backups( 'auto-db', $max );
+		// Dropbox が有効ならアップロード
+		$dropbox_result = TNBU_Dropbox::maybe_upload_and_cleanup( $result );
+		if ( is_wp_error( $dropbox_result ) ) {
+			$error_msg = $dropbox_result->get_error_message();
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( 'Tiny Backup auto DB backup Dropbox upload failed: ' . $error_msg );
+			self::notify_failure( 'database', 'dropbox', $error_msg );
+			// アップロードに失敗してもローカルファイルは残るので、世代管理は継続
+		}
 
-		self::send_notification( 'database', true );
+		// 世代管理（ローカル）
+		$max = self::get_db_max_generations();
+		self::cleanup_old_backups( 'db-auto', $max );
+		// Dropbox 側の世代管理（保存数は別設定）
+		if ( TNBU_Dropbox::is_enabled() ) {
+			TNBU_Dropbox::cleanup_old_remote( 'db-auto', self::get_db_max_dropbox() );
+		}
 	}
 
 	/**
@@ -78,7 +90,7 @@ class TNBU_Cron {
 			$error_msg = $dir_check->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup failed: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'server', $error_msg );
 			return;
 		}
 
@@ -92,7 +104,7 @@ class TNBU_Cron {
 			$error_msg = 'No targets selected';
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup skipped: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'server', $error_msg );
 			return;
 		}
 
@@ -102,15 +114,26 @@ class TNBU_Cron {
 			$error_msg = $result->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup failed: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'server', $error_msg );
 			return;
 		}
 
-		// 世代管理
-		$max = self::get_files_max_generations();
-		self::cleanup_old_backups( 'auto-files', $max );
+		// Dropbox が有効ならアップロード
+		$dropbox_result = TNBU_Dropbox::maybe_upload_and_cleanup( $result );
+		if ( is_wp_error( $dropbox_result ) ) {
+			$error_msg = $dropbox_result->get_error_message();
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( 'Tiny Backup auto files backup Dropbox upload failed: ' . $error_msg );
+			self::notify_failure( 'files', 'dropbox', $error_msg );
+		}
 
-		self::send_notification( 'files', true );
+		// 世代管理（ローカル）
+		$max = self::get_files_max_generations();
+		self::cleanup_old_backups( 'files-auto', $max );
+		// Dropbox 側の世代管理（保存数は別設定）
+		if ( TNBU_Dropbox::is_enabled() ) {
+			TNBU_Dropbox::cleanup_old_remote( 'files-auto', self::get_files_max_dropbox() );
+		}
 	}
 
 	/**
@@ -289,7 +312,7 @@ class TNBU_Cron {
 	/**
 	 * 古い自動バックアップファイルを削除する（世代管理）
 	 *
-	 * @param string $type 'auto-db' or 'auto-files'
+	 * @param string $type 'db-auto' or 'files-auto'
 	 * @param int    $max  保持する最大世代数
 	 */
 	private static function cleanup_old_backups( $type, $max ) {
@@ -322,8 +345,8 @@ class TNBU_Cron {
 	 */
 	private static function get_db_max_generations() {
 		$opts = TNBU_Core::get_options();
-		$max  = isset( $opts['auto_backup_db_max_generations'] ) ? (int) $opts['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		return max( 1, min( 10, $max ) );
+		$max  = isset( $opts['auto_backup_db_max_generations'] ) ? (int) $opts['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		return max( 1, min( 100, $max ) );
 	}
 
 	/**
@@ -333,44 +356,73 @@ class TNBU_Cron {
 	 */
 	private static function get_files_max_generations() {
 		$opts = TNBU_Core::get_options();
-		$max  = isset( $opts['auto_backup_files_max_generations'] ) ? (int) $opts['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		return max( 1, min( 10, $max ) );
+		$max  = isset( $opts['auto_backup_files_max_generations'] ) ? (int) $opts['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		return max( 1, min( 100, $max ) );
 	}
 
 	/**
-	 * 自動バックアップ完了/失敗時にメール通知を送信する
+	 * Dropbox 上の DB 保存数を取得
 	 *
-	 * @param string $type    'database' or 'files'
-	 * @param bool   $success 成功したかどうか
-	 * @param string $error   エラーメッセージ（失敗時のみ）
+	 * @return int
 	 */
-	private static function send_notification( $type, $success, $error = '' ) {
+	private static function get_db_max_dropbox() {
 		$opts = TNBU_Core::get_options();
-		$key  = $success ? 'auto_backup_email_success' : 'auto_backup_email_failure';
-		if ( empty( $opts[ $key ] ) ) {
+		$max  = isset( $opts['auto_backup_db_max_dropbox'] ) ? (int) $opts['auto_backup_db_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		return max( 1, min( 100, $max ) );
+	}
+
+	/**
+	 * Dropbox 上のファイル保存数を取得
+	 *
+	 * @return int
+	 */
+	private static function get_files_max_dropbox() {
+		$opts = TNBU_Core::get_options();
+		$max  = isset( $opts['auto_backup_files_max_dropbox'] ) ? (int) $opts['auto_backup_files_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		return max( 1, min( 100, $max ) );
+	}
+
+	/**
+	 * 自動バックアップの失敗をメール通知する
+	 * 失敗箇所（サーバ／Dropbox）と原因をまとめて1通だけ送る。
+	 *
+	 * @param string $type  'database' or 'files'
+	 * @param string $stage 'server' or 'dropbox'
+	 * @param string $error エラーメッセージ
+	 */
+	private static function notify_failure( $type, $stage, $error ) {
+		$opts = TNBU_Core::get_options();
+		if ( empty( $opts['auto_backup_email_failure'] ) ) {
 			return;
 		}
 
-		$to        = get_option( 'admin_email' );
-		$site_name = get_bloginfo( 'name' );
-		/* translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed) */
-		$subject = sprintf( __( '[%1$s] Tiny Backup: %2$s backup %3$s', 'tiny-backup' ), $site_name, $type, $success ? __( 'success', 'tiny-backup' ) : __( 'failed', 'tiny-backup' ) );
+		$type_label  = ( 'database' === $type )
+			? __( 'Database', 'tiny-backup' )
+			: _x( 'Files', 'auto backup setting', 'tiny-backup' );
+		$stage_label = ( 'dropbox' === $stage )
+			? __( 'Dropbox', 'tiny-backup' )
+			: __( 'Server', 'tiny-backup' );
 
-		/* translators: %s: site URL */
-		$body  = sprintf( __( 'Site: %s', 'tiny-backup' ) . "\n", home_url() );
+		$site_name = get_bloginfo( 'name' );
+		/* translators: 1: site name, 2: backup type (Database/Files) */
+		$subject = sprintf( __( '[%1$s] Backup failed (%2$s)', 'tiny-backup' ), $site_name, $type_label );
+
 		/* translators: %s: backup type */
-		$body .= sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type );
-		/* translators: %s: status */
-		$body .= sprintf( __( 'Status: %s', 'tiny-backup' ) . "\n", $success ? __( 'Success', 'tiny-backup' ) : __( 'Failed', 'tiny-backup' ) );
+		$body  = sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type_label );
+		/* translators: %s: failure stage (Server/Dropbox) */
+		$body .= sprintf( __( 'Failure stage: %s', 'tiny-backup' ) . "\n", $stage_label );
+		/* translators: %s: site URL */
+		$body .= sprintf( __( 'Site: %s', 'tiny-backup' ) . "\n", home_url() );
 		/* translators: %s: date and time */
 		$body .= sprintf( __( 'Time: %s', 'tiny-backup' ) . "\n", wp_date( 'Y-m-d H:i:s' ) );
+		$body .= "\n";
+		/* translators: %s: error message */
+		$body .= sprintf( __( 'Error: %s', 'tiny-backup' ) . "\n", $error );
+		$body .= "\n";
+		/* translators: %s: settings page URL */
+		$body .= sprintf( __( 'Settings: %s', 'tiny-backup' ) . "\n", admin_url( 'tools.php?page=tnbu' ) );
 
-		if ( ! $success && '' !== $error ) {
-			/* translators: %s: error message */
-			$body .= "\n" . sprintf( __( 'Error: %s', 'tiny-backup' ) . "\n", $error );
-		}
-
-		wp_mail( $to, $subject, $body );
+		wp_mail( get_option( 'admin_email' ), $subject, $body );
 	}
 
 	/**

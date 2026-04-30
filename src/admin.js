@@ -303,9 +303,19 @@ import { __ } from '@wordpress/i18n';
 						if ( spinner ) spinner.classList.remove( 'tnbu-visible' );
 						if ( message ) {
 							var failed = __( 'Backup failed', 'tiny-backup' );
+							// サーバから返却されたエラーメッセージを優先表示
+							var detail =
+								responseData &&
+								responseData.data &&
+								responseData.data.message
+									? responseData.data.message
+									: '';
+							var text = detail
+								? failed + ': ' + detail
+								: failed;
 							message.innerHTML =
 								'<span style="color: #d63638; font-weight: bold;">✗ ' +
-								failed +
+								text.replace( /</g, '&lt;' ) +
 								'</span>';
 						}
 					}

@@ -43,7 +43,7 @@ class TNBU_Cron {
 			$error_msg = $dir_check->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Cron context, no admin UI available
 			error_log( 'Tiny Backup auto DB backup failed: ' . $error_msg );
-			self::send_notification( 'database', false, $error_msg );
+			self::notify_failure( 'database', 'server', $error_msg );
 			return;
 		}
 
@@ -52,7 +52,7 @@ class TNBU_Cron {
 			$error_msg = $result->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto DB backup failed: ' . $error_msg );
-			self::send_notification( 'database', false, $error_msg );
+			self::notify_failure( 'database', 'server', $error_msg );
 			return;
 		}
 
@@ -62,7 +62,7 @@ class TNBU_Cron {
 			$error_msg = $dropbox_result->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto DB backup Dropbox upload failed: ' . $error_msg );
-			self::send_notification( 'database', false, $error_msg );
+			self::notify_failure( 'database', 'dropbox', $error_msg );
 			// アップロードに失敗してもローカルファイルは残るので、世代管理は継続
 		}
 
@@ -73,8 +73,6 @@ class TNBU_Cron {
 		if ( TNBU_Dropbox::is_enabled() ) {
 			TNBU_Dropbox::cleanup_old_remote( 'auto-db', self::get_db_max_dropbox() );
 		}
-
-		self::send_notification( 'database', true );
 	}
 
 	/**
@@ -92,7 +90,7 @@ class TNBU_Cron {
 			$error_msg = $dir_check->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup failed: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'server', $error_msg );
 			return;
 		}
 
@@ -106,7 +104,7 @@ class TNBU_Cron {
 			$error_msg = 'No targets selected';
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup skipped: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'server', $error_msg );
 			return;
 		}
 
@@ -116,7 +114,7 @@ class TNBU_Cron {
 			$error_msg = $result->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup failed: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'server', $error_msg );
 			return;
 		}
 
@@ -126,7 +124,7 @@ class TNBU_Cron {
 			$error_msg = $dropbox_result->get_error_message();
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'Tiny Backup auto files backup Dropbox upload failed: ' . $error_msg );
-			self::send_notification( 'files', false, $error_msg );
+			self::notify_failure( 'files', 'dropbox', $error_msg );
 		}
 
 		// 世代管理（ローカル）
@@ -136,8 +134,6 @@ class TNBU_Cron {
 		if ( TNBU_Dropbox::is_enabled() ) {
 			TNBU_Dropbox::cleanup_old_remote( 'auto-files', self::get_files_max_dropbox() );
 		}
-
-		self::send_notification( 'files', true );
 	}
 
 	/**
@@ -387,39 +383,46 @@ class TNBU_Cron {
 	}
 
 	/**
-	 * 自動バックアップ完了/失敗時にメール通知を送信する
+	 * 自動バックアップの失敗をメール通知する
+	 * 失敗箇所（サーバ／Dropbox）と原因をまとめて1通だけ送る。
 	 *
-	 * @param string $type    'database' or 'files'
-	 * @param bool   $success 成功したかどうか
-	 * @param string $error   エラーメッセージ（失敗時のみ）
+	 * @param string $type  'database' or 'files'
+	 * @param string $stage 'server' or 'dropbox'
+	 * @param string $error エラーメッセージ
 	 */
-	private static function send_notification( $type, $success, $error = '' ) {
+	private static function notify_failure( $type, $stage, $error ) {
 		$opts = TNBU_Core::get_options();
-		$key  = $success ? 'auto_backup_email_success' : 'auto_backup_email_failure';
-		if ( empty( $opts[ $key ] ) ) {
+		if ( empty( $opts['auto_backup_email_failure'] ) ) {
 			return;
 		}
 
-		$to        = get_option( 'admin_email' );
-		$site_name = get_bloginfo( 'name' );
-		/* translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed) */
-		$subject = sprintf( __( '[%1$s] Tiny Backup: %2$s backup %3$s', 'tiny-backup' ), $site_name, $type, $success ? __( 'success', 'tiny-backup' ) : __( 'failed', 'tiny-backup' ) );
+		$type_label  = ( 'database' === $type )
+			? __( 'Database', 'tiny-backup' )
+			: _x( 'Files', 'auto backup setting', 'tiny-backup' );
+		$stage_label = ( 'dropbox' === $stage )
+			? __( 'Dropbox', 'tiny-backup' )
+			: __( 'Server', 'tiny-backup' );
 
-		/* translators: %s: site URL */
-		$body  = sprintf( __( 'Site: %s', 'tiny-backup' ) . "\n", home_url() );
+		$site_name = get_bloginfo( 'name' );
+		/* translators: 1: site name, 2: backup type (Database/Files) */
+		$subject = sprintf( __( '[%1$s] Backup failed (%2$s)', 'tiny-backup' ), $site_name, $type_label );
+
 		/* translators: %s: backup type */
-		$body .= sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type );
-		/* translators: %s: status */
-		$body .= sprintf( __( 'Status: %s', 'tiny-backup' ) . "\n", $success ? __( 'Success', 'tiny-backup' ) : __( 'Failed', 'tiny-backup' ) );
+		$body  = sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type_label );
+		/* translators: %s: failure stage (Server/Dropbox) */
+		$body .= sprintf( __( 'Failure stage: %s', 'tiny-backup' ) . "\n", $stage_label );
+		/* translators: %s: site URL */
+		$body .= sprintf( __( 'Site: %s', 'tiny-backup' ) . "\n", home_url() );
 		/* translators: %s: date and time */
 		$body .= sprintf( __( 'Time: %s', 'tiny-backup' ) . "\n", wp_date( 'Y-m-d H:i:s' ) );
+		$body .= "\n";
+		/* translators: %s: error message */
+		$body .= sprintf( __( 'Error: %s', 'tiny-backup' ) . "\n", $error );
+		$body .= "\n";
+		/* translators: %s: settings page URL */
+		$body .= sprintf( __( 'Settings: %s', 'tiny-backup' ) . "\n", admin_url( 'tools.php?page=tnbu' ) );
 
-		if ( ! $success && '' !== $error ) {
-			/* translators: %s: error message */
-			$body .= "\n" . sprintf( __( 'Error: %s', 'tiny-backup' ) . "\n", $error );
-		}
-
-		wp_mail( $to, $subject, $body );
+		wp_mail( get_option( 'admin_email' ), $subject, $body );
 	}
 
 	/**

@@ -26,28 +26,12 @@ msgstr "最小限の設定でデータベースとファイルのバックアッ
 msgid "Settings"
 msgstr "設定"
 
-#: includes/class-tnbu-admin-interface.php:712
+#: includes/class-tnbu-admin-interface.php:705
 msgid "Run backup now"
 msgstr "今すぐバックアップ"
 
-#. translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed)
-#: includes/class-tnbu-cron.php:406
-#, php-format
-msgid "[%1$s] Tiny Backup: %2$s backup %3$s"
-msgstr "[%1$s] Tiny Backup: %2$s バックアップ %3$s"
-
-#. translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed)
-#: includes/class-tnbu-cron.php:406
-msgid "success"
-msgstr "成功"
-
-#. translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed)
-#: includes/class-tnbu-cron.php:406
-msgid "failed"
-msgstr "失敗"
-
 #. translators: %s: site URL
-#: includes/class-tnbu-cron.php:409
+#: includes/class-tnbu-cron.php:415
 #, php-format
 msgid "Site: %s"
 msgstr "サイト: %s"
@@ -58,19 +42,13 @@ msgstr "サイト: %s"
 msgid "Backup type: %s"
 msgstr "バックアップ種別: %s"
 
-#. translators: %s: status
-#: includes/class-tnbu-cron.php:413
-#, php-format
-msgid "Status: %s"
-msgstr "ステータス: %s"
-
 #. translators: %s: date and time
-#: includes/class-tnbu-cron.php:415
+#: includes/class-tnbu-cron.php:417
 #, php-format
 msgid "Time: %s"
 msgstr "実行日時: %s"
 
-#: includes/class-tnbu-admin-interface.php:696
+#: includes/class-tnbu-admin-interface.php:689
 msgid "Choose what to backup from your uploads folder."
 msgstr "uploads フォルダからバックアップするファイルを選択"
 
@@ -79,10 +57,12 @@ msgid "Auto Backup"
 msgstr "自動バックアップ"
 
 #: includes/class-tnbu-admin-interface.php:154
+#: includes/class-tnbu-cron.php:400
 msgid "Database"
 msgstr "データベース"
 
 #: includes/class-tnbu-admin-interface.php:155
+#: includes/class-tnbu-cron.php:401
 msgctxt "auto backup setting"
 msgid "Files"
 msgstr "ファイル"
@@ -91,75 +71,61 @@ msgstr "ファイル"
 msgid "Email notification"
 msgstr "メール通知"
 
-#: includes/class-tnbu-admin-interface.php:461
-msgid "On success"
-msgstr "成功時"
-
-#: includes/class-tnbu-admin-interface.php:466
-msgid "On failure"
-msgstr "失敗時"
-
-#: includes/class-tnbu-admin-interface.php:278
+#: includes/class-tnbu-admin-interface.php:277
 msgid "Automatic backups use the same targets as manual backups. Actual execution timing may vary depending on site traffic."
 msgstr "自動バックアップは手動バックアップと同じ対象を使用します。実際の実行タイミングはサイトへのアクセス状況により前後します。"
 
-#: includes/class-tnbu-admin-interface.php:288
+#: includes/class-tnbu-admin-interface.php:287
 msgid "Disabled"
 msgstr "無効"
 
-#: includes/class-tnbu-admin-interface.php:289
+#: includes/class-tnbu-admin-interface.php:288
 msgid "Daily"
 msgstr "毎日"
 
-#: includes/class-tnbu-admin-interface.php:290
+#: includes/class-tnbu-admin-interface.php:289
 msgid "Weekly"
 msgstr "毎週"
 
-#: includes/class-tnbu-admin-interface.php:291
+#: includes/class-tnbu-admin-interface.php:290
 msgid "Monthly"
 msgstr "毎月"
 
-#: includes/class-tnbu-admin-interface.php:294
+#: includes/class-tnbu-admin-interface.php:293
 msgid "Every Minute (debug)"
 msgstr "毎分 (デバッグ)"
 
-#: includes/class-tnbu-admin-interface.php:322
+#: includes/class-tnbu-admin-interface.php:321
 msgid "Sunday"
 msgstr "日曜日"
 
-#: includes/class-tnbu-admin-interface.php:323
+#: includes/class-tnbu-admin-interface.php:322
 msgid "Monday"
 msgstr "月曜日"
 
-#: includes/class-tnbu-admin-interface.php:324
+#: includes/class-tnbu-admin-interface.php:323
 msgid "Tuesday"
 msgstr "火曜日"
 
-#: includes/class-tnbu-admin-interface.php:325
+#: includes/class-tnbu-admin-interface.php:324
 msgid "Wednesday"
 msgstr "水曜日"
 
-#: includes/class-tnbu-admin-interface.php:326
+#: includes/class-tnbu-admin-interface.php:325
 msgid "Thursday"
 msgstr "木曜日"
 
-#: includes/class-tnbu-admin-interface.php:327
+#: includes/class-tnbu-admin-interface.php:326
 msgid "Friday"
 msgstr "金曜日"
 
-#: includes/class-tnbu-admin-interface.php:328
+#: includes/class-tnbu-admin-interface.php:327
 msgid "Saturday"
 msgstr "土曜日"
 
-#: includes/class-tnbu-admin-interface.php:366
+#: includes/class-tnbu-admin-interface.php:365
 msgid "day"
 msgstr "日"
-
-#. translators: %s: admin email address
-#: includes/class-tnbu-admin-interface.php:454
-#, php-format
-msgid "Send notification to %s"
-msgstr "%s に通知を送信する"
 
 #: src/admin.js:332
 msgid "Network error occurred"
@@ -177,76 +143,76 @@ msgstr "バックアップ中"
 msgid "Starting backup"
 msgstr "バックアップを開始しています"
 
-#: includes/class-tnbu-admin-interface.php:677
+#: includes/class-tnbu-admin-interface.php:670
 msgid "Enter a relative path under wp-content (e.g. "
 msgstr "wp-content 配下の相対パスを入力してください (例: "
 
-#: includes/class-tnbu-admin-interface.php:701
+#: includes/class-tnbu-admin-interface.php:694
 msgid "Save Settings"
 msgstr "設定を保存"
 
-#: includes/class-tnbu-admin-interface.php:714
+#: includes/class-tnbu-admin-interface.php:707
 msgid "Database backup"
 msgstr "データベースバックアップ"
 
-#: includes/class-tnbu-admin-interface.php:715
+#: includes/class-tnbu-admin-interface.php:708
 msgid "Files backup"
 msgstr "ファイルバックアップ"
 
-#: includes/class-tnbu-admin-interface.php:720
+#: includes/class-tnbu-admin-interface.php:713
 msgid "Backup destination: "
 msgstr "バックアップ保存先: "
 
-#: includes/class-tnbu-admin-interface.php:724
+#: includes/class-tnbu-admin-interface.php:717
 msgid "Preparing"
 msgstr "準備中"
 
-#: includes/class-tnbu-admin-interface.php:732
+#: includes/class-tnbu-admin-interface.php:725
 msgctxt "section title"
 msgid "Backup files"
 msgstr "バックアップファイル"
 
-#: includes/class-tnbu-admin-interface.php:757
-#: includes/class-tnbu-admin-interface.php:765
+#: includes/class-tnbu-admin-interface.php:750
+#: includes/class-tnbu-admin-interface.php:758
 msgid "No backup files found"
 msgstr "バックアップファイルが見つかりません"
 
-#: includes/class-tnbu-admin-interface.php:783
+#: includes/class-tnbu-admin-interface.php:776
 msgid "Delete the selected files. Are you sure?"
 msgstr "選択したファイルを削除します。よろしいですか？"
 
-#: includes/class-tnbu-admin-interface.php:789
-#: includes/class-tnbu-admin-interface.php:857
+#: includes/class-tnbu-admin-interface.php:782
+#: includes/class-tnbu-admin-interface.php:850
 msgid "File name"
 msgstr "ファイル名"
 
-#: includes/class-tnbu-admin-interface.php:790
-#: includes/class-tnbu-admin-interface.php:858
+#: includes/class-tnbu-admin-interface.php:783
+#: includes/class-tnbu-admin-interface.php:851
 msgid "Modified"
 msgstr "更新日時"
 
-#: includes/class-tnbu-admin-interface.php:791
-#: includes/class-tnbu-admin-interface.php:859
+#: includes/class-tnbu-admin-interface.php:784
+#: includes/class-tnbu-admin-interface.php:852
 msgid "Size"
 msgstr "サイズ"
 
-#: includes/class-tnbu-admin-interface.php:792
-#: includes/class-tnbu-admin-interface.php:810
-#: includes/class-tnbu-admin-interface.php:860
-#: includes/class-tnbu-admin-interface.php:883
+#: includes/class-tnbu-admin-interface.php:785
+#: includes/class-tnbu-admin-interface.php:803
+#: includes/class-tnbu-admin-interface.php:853
+#: includes/class-tnbu-admin-interface.php:876
 msgid "Download"
 msgstr "ダウンロード"
 
-#: includes/class-tnbu-admin-interface.php:816
-#: includes/class-tnbu-admin-interface.php:889
+#: includes/class-tnbu-admin-interface.php:809
+#: includes/class-tnbu-admin-interface.php:882
 msgid "Delete selected files"
 msgstr "選択したファイルを削除"
 
-#: includes/class-tnbu-admin-interface.php:920
+#: includes/class-tnbu-admin-interface.php:913
 msgid "Settings saved."
 msgstr "設定を保存しました。"
 
-#: includes/class-tnbu-admin-interface.php:922
+#: includes/class-tnbu-admin-interface.php:915
 msgid "Dismiss this notice"
 msgstr "この通知を非表示"
 
@@ -294,7 +260,7 @@ msgstr "バックアップに失敗しました: %s"
 
 #. translators: %s: error message
 #: includes/class-tnbu-ajax-handler.php:98
-#: includes/class-tnbu-cron.php:419
+#: includes/class-tnbu-cron.php:420
 #, php-format
 msgid "Error: %s"
 msgstr "エラー: %s"
@@ -427,7 +393,7 @@ msgstr "追加するファイルがありません"
 msgid "Files compression completed"
 msgstr "ファイル圧縮が完了しました"
 
-#: includes/class-tnbu-cron.php:305
+#: includes/class-tnbu-cron.php:301
 msgid "Once Monthly"
 msgstr "月1回"
 
@@ -457,7 +423,8 @@ msgid "https://yuiami.jp"
 msgstr ""
 
 #: includes/class-tnbu-admin-interface.php:159
-#: includes/class-tnbu-admin-interface.php:402
+#: includes/class-tnbu-admin-interface.php:401
+#: includes/class-tnbu-cron.php:403
 msgid "Dropbox"
 msgstr "Dropbox"
 
@@ -477,138 +444,139 @@ msgstr "フォルダ"
 msgid "Options"
 msgstr "オプション"
 
-#: includes/class-tnbu-admin-interface.php:388
+#: includes/class-tnbu-admin-interface.php:387
 msgid "Max files to keep"
 msgstr "保存ファイル数"
 
-#: includes/class-tnbu-admin-interface.php:391
+#: includes/class-tnbu-admin-interface.php:390
+#: includes/class-tnbu-cron.php:404
 msgid "Server"
 msgstr "サーバー"
 
-#: includes/class-tnbu-admin-interface.php:488
+#: includes/class-tnbu-admin-interface.php:481
 msgid "How to set up Dropbox (click to expand)"
 msgstr "Dropbox のセットアップ手順（クリックで開く）"
 
-#: includes/class-tnbu-admin-interface.php:490
+#: includes/class-tnbu-admin-interface.php:483
 msgid "Send backups to your own Dropbox account. Setup is free and requires no review by Dropbox."
 msgstr "バックアップを自分の Dropbox アカウントに保存します。セットアップは無料で、Dropbox の審査も不要です。"
 
 #. translators: %s: Dropbox App Console URL
-#: includes/class-tnbu-admin-interface.php:499
+#: includes/class-tnbu-admin-interface.php:492
 #, php-format
 msgid "Open the <a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">Dropbox App Console</a> and click <strong>Create app</strong>."
 msgstr "<a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">Dropbox App Console</a> を開き、<strong>Create app</strong> をクリックします。"
 
-#: includes/class-tnbu-admin-interface.php:507
+#: includes/class-tnbu-admin-interface.php:500
 msgid "Choose the following options:"
 msgstr "以下の項目を選択します:"
 
-#: includes/class-tnbu-admin-interface.php:509
+#: includes/class-tnbu-admin-interface.php:502
 msgid "Choose an API: <strong>Scoped access</strong>"
 msgstr "Choose an API: <strong>Scoped access</strong>"
 
-#: includes/class-tnbu-admin-interface.php:510
+#: includes/class-tnbu-admin-interface.php:503
 msgid "Type of access: <strong>App folder</strong>"
 msgstr "Type of access: <strong>App folder</strong>"
 
-#: includes/class-tnbu-admin-interface.php:511
+#: includes/class-tnbu-admin-interface.php:504
 msgid "Name: anything you like (e.g. \"MySite Backup\")"
 msgstr "Name: 任意の名前（例: \"MySite Backup\"）"
 
-#: includes/class-tnbu-admin-interface.php:515
+#: includes/class-tnbu-admin-interface.php:508
 msgid "On the app's <strong>Settings</strong> tab, paste the URL below into <strong>OAuth 2 Redirect URIs</strong> and click <strong>Add</strong>:"
 msgstr "アプリの <strong>Settings</strong> タブで、下記 URL を <strong>OAuth 2 Redirect URIs</strong> に貼り付け、<strong>Add</strong> をクリックします:"
 
-#: includes/class-tnbu-admin-interface.php:518
+#: includes/class-tnbu-admin-interface.php:511
 msgid "Tip: To reuse one Dropbox app across multiple WordPress sites, repeat this step for each site's redirect URI. Each site uploads to its own subfolder inside the app folder, so backups never collide."
 msgstr "ヒント: 同じ Dropbox アプリを複数の WordPress サイトで使い回す場合は、サイトごとの Redirect URI をすべて追加してください。各サイトはアプリフォルダ内の個別サブフォルダにアップロードされるため、バックアップが衝突することはありません。"
 
-#: includes/class-tnbu-admin-interface.php:522
+#: includes/class-tnbu-admin-interface.php:515
 msgid "Open the <strong>Permissions</strong> tab and tick the following scopes, then click <strong>Submit</strong>:"
 msgstr "<strong>Permissions</strong> タブを開き、以下のスコープにチェックを入れて <strong>Submit</strong> をクリックします:"
 
-#: includes/class-tnbu-admin-interface.php:531
+#: includes/class-tnbu-admin-interface.php:524
 msgid "Back on the <strong>Settings</strong> tab, copy the <strong>App key</strong>, paste it below, and click <strong>Save Settings</strong>."
 msgstr "<strong>Settings</strong> タブに戻り、<strong>App key</strong> をコピーして下の入力欄に貼り付け、<strong>設定を保存</strong> をクリックします。"
 
-#: includes/class-tnbu-admin-interface.php:534
+#: includes/class-tnbu-admin-interface.php:527
 msgid "Finally, click <strong>Connect to Dropbox</strong> below and authorize the app on Dropbox."
 msgstr "最後に下の <strong>Connect to Dropbox</strong> をクリックして、Dropbox 上でアプリを認可します。"
 
-#: includes/class-tnbu-admin-interface.php:552
+#: includes/class-tnbu-admin-interface.php:545
 msgid "Send backups to Dropbox"
 msgstr "Dropbox にバックアップを送信する"
 
-#: includes/class-tnbu-admin-interface.php:555
+#: includes/class-tnbu-admin-interface.php:548
 msgid "Disabling this keeps your Dropbox app key and connection, but stops uploading new backups."
 msgstr "チェックを外すと App key や接続情報は保持されたまま、新しいバックアップの送信のみ停止します。"
 
-#: includes/class-tnbu-admin-interface.php:572
+#: includes/class-tnbu-admin-interface.php:565
 msgid "Paste the App key shown in your Dropbox app settings."
 msgstr "Dropbox アプリの設定画面に表示されている App key を貼り付けます。"
 
-#: includes/class-tnbu-admin-interface.php:590
+#: includes/class-tnbu-admin-interface.php:583
 msgid "Subfolder name inside your Dropbox app folder. Defaults to your site host so that the same Dropbox app can be safely shared across multiple sites."
 msgstr "Dropbox アプリフォルダ内のサブフォルダ名。サイトホスト名を初期値とするため、同じアプリを複数サイトで安全に共有できます。"
 
-#: includes/class-tnbu-admin-interface.php:606
+#: includes/class-tnbu-admin-interface.php:599
 msgid "Also keep a local copy on the server"
 msgstr "サーバー側にもバックアップを残す"
 
-#: includes/class-tnbu-admin-interface.php:608
+#: includes/class-tnbu-admin-interface.php:601
 msgid "When unchecked, local backup files are deleted right after they are uploaded to Dropbox."
 msgstr "チェックを外すと、Dropbox にアップロード後すぐにサーバー側のバックアップファイルが削除されます。"
 
-#: includes/class-tnbu-admin-interface.php:623
-#: includes/class-tnbu-admin-interface.php:643
+#: includes/class-tnbu-admin-interface.php:616
+#: includes/class-tnbu-admin-interface.php:636
 msgid "Status:"
 msgstr "ステータス:"
 
 #. translators: %s: Dropbox account email
-#: includes/class-tnbu-admin-interface.php:628
+#: includes/class-tnbu-admin-interface.php:621
 #, php-format
 msgid "Connected as %s"
 msgstr "%s として接続済み"
 
-#: includes/class-tnbu-admin-interface.php:629
+#: includes/class-tnbu-admin-interface.php:622
 msgid "(unknown)"
 msgstr "（不明）"
 
-#: includes/class-tnbu-admin-interface.php:637
+#: includes/class-tnbu-admin-interface.php:630
 msgid "Disconnect from Dropbox?"
 msgstr "Dropbox から切断しますか？"
 
-#: includes/class-tnbu-admin-interface.php:638
+#: includes/class-tnbu-admin-interface.php:631
 msgid "Disconnect from Dropbox"
 msgstr "Dropbox から切断"
 
-#: includes/class-tnbu-admin-interface.php:644
+#: includes/class-tnbu-admin-interface.php:637
 msgid "Not connected"
 msgstr "未接続"
 
-#: includes/class-tnbu-admin-interface.php:650
+#: includes/class-tnbu-admin-interface.php:643
 msgid "Connect to Dropbox"
 msgstr "Dropbox に接続"
 
-#: includes/class-tnbu-admin-interface.php:653
+#: includes/class-tnbu-admin-interface.php:646
 msgid "Save the App key first."
 msgstr "先に App key を保存してください。"
 
-#: includes/class-tnbu-admin-interface.php:739
+#: includes/class-tnbu-admin-interface.php:732
 msgid "Backup files on Dropbox"
 msgstr "Dropbox 上のバックアップファイル"
 
 #. translators: %s: error message
-#: includes/class-tnbu-admin-interface.php:832
+#: includes/class-tnbu-admin-interface.php:825
 #, php-format
 msgid "Could not load Dropbox files: %s"
 msgstr "Dropbox のファイル一覧を取得できませんでした: %s"
 
-#: includes/class-tnbu-admin-interface.php:839
+#: includes/class-tnbu-admin-interface.php:832
 msgid "No backup files found on Dropbox"
 msgstr "Dropbox にバックアップファイルがありません"
 
-#: includes/class-tnbu-admin-interface.php:851
+#: includes/class-tnbu-admin-interface.php:844
 msgid "Delete the selected files from Dropbox. Are you sure?"
 msgstr "選択したファイルを Dropbox から削除します。よろしいですか？"
 
@@ -623,16 +591,6 @@ msgstr "バックアップ完了（%1$s）しましたが、Dropbox アップロ
 #, php-format
 msgid "Dropbox upload error: %s"
 msgstr "Dropbox アップロードエラー: %s"
-
-#. translators: %s: status
-#: includes/class-tnbu-cron.php:413
-msgid "Success"
-msgstr "成功"
-
-#. translators: %s: status
-#: includes/class-tnbu-cron.php:413
-msgid "Failed"
-msgstr "失敗"
 
 #: includes/class-tnbu-dropbox.php:112
 #: includes/class-tnbu-dropbox.php:754
@@ -726,3 +684,31 @@ msgstr "Dropbox のトークン更新に失敗しました: %s"
 #, php-format
 msgid "Dropbox API error (%1$s, HTTP %2$d): %3$s"
 msgstr "Dropbox API エラー（%1$s, HTTP %2$d）: %3$s"
+
+#: includes/class-tnbu-admin-interface.php:452
+msgid "Email me when a backup fails"
+msgstr "バックアップに失敗したらメールで通知"
+
+#. translators: %s: admin email address
+#: includes/class-tnbu-admin-interface.php:457
+#, php-format
+msgid "Notifications go to %s"
+msgstr "通知先: %s"
+
+#. translators: 1: site name, 2: backup type (Database/Files)
+#: includes/class-tnbu-cron.php:408
+#, php-format
+msgid "[%1$s] Backup failed (%2$s)"
+msgstr "[%1$s] バックアップ失敗（%2$s）"
+
+#. translators: %s: failure stage (Server/Dropbox)
+#: includes/class-tnbu-cron.php:413
+#, php-format
+msgid "Failure stage: %s"
+msgstr "失敗箇所: %s"
+
+#. translators: %s: settings page URL
+#: includes/class-tnbu-cron.php:423
+#, php-format
+msgid "Settings: %s"
+msgstr "設定画面: %s"

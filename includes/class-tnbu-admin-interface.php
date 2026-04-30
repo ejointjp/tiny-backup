@@ -233,7 +233,6 @@ JS;
 		$max_dbx = isset( $input['auto_backup_files_max_dropbox'] ) ? (int) $input['auto_backup_files_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 		$output['auto_backup_files_max_dropbox'] = max( 1, min( 100, $max_dbx ) );
 
-		$output['auto_backup_email_success'] = ! empty( $input['auto_backup_email_success'] );
 		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
 
 		// Dropbox 連携
@@ -439,32 +438,26 @@ JS;
 	}
 
 	/**
-	 * メール通知設定フィールド
+	 * メール通知設定フィールド（失敗時のみ）
 	 */
 	public static function field_auto_backup_email() {
 		$opts    = TNBU_Core::get_options();
 		$key     = esc_attr( TNBU_Core::OPTION_KEY );
 		$email   = get_option( 'admin_email' );
-		$success = ! empty( $opts['auto_backup_email_success'] );
 		$failure = ! empty( $opts['auto_backup_email_failure'] );
 		?>
-		<p class="description" style="margin-bottom: 8px;">
-			<?php echo esc_html( sprintf(
-				/* translators: %s: admin email address */
-				__( 'Send notification to %s', 'tiny-backup' ),
-				$email
-			) ); ?>
-		</p>
-		<label style="margin-right: 16px;">
-			<input type="hidden" name="<?php echo $key; ?>[auto_backup_email_success]" value="0" />
-			<input type="checkbox" name="<?php echo $key; ?>[auto_backup_email_success]" value="1" <?php checked( $success ); ?> />
-			<?php echo esc_html__( 'On success', 'tiny-backup' ); ?>
-		</label>
 		<label>
 			<input type="hidden" name="<?php echo $key; ?>[auto_backup_email_failure]" value="0" />
 			<input type="checkbox" name="<?php echo $key; ?>[auto_backup_email_failure]" value="1" <?php checked( $failure ); ?> />
-			<?php echo esc_html__( 'On failure', 'tiny-backup' ); ?>
+			<?php echo esc_html__( 'Email me when a backup fails', 'tiny-backup' ); ?>
 		</label>
+		<p class="description">
+			<?php echo esc_html( sprintf(
+				/* translators: %s: admin email address */
+				__( 'Notifications go to %s', 'tiny-backup' ),
+				$email
+			) ); ?>
+		</p>
 		<?php
 	}
 

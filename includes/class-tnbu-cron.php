@@ -69,9 +69,9 @@ class TNBU_Cron {
 		// 世代管理（ローカル）
 		$max = self::get_db_max_generations();
 		self::cleanup_old_backups( 'auto-db', $max );
-		// Dropbox 側の世代管理
+		// Dropbox 側の世代管理（保存数は別設定）
 		if ( TNBU_Dropbox::is_enabled() ) {
-			TNBU_Dropbox::cleanup_old_remote( 'auto-db', $max );
+			TNBU_Dropbox::cleanup_old_remote( 'auto-db', self::get_db_max_dropbox() );
 		}
 
 		self::send_notification( 'database', true );
@@ -132,9 +132,9 @@ class TNBU_Cron {
 		// 世代管理（ローカル）
 		$max = self::get_files_max_generations();
 		self::cleanup_old_backups( 'auto-files', $max );
-		// Dropbox 側の世代管理
+		// Dropbox 側の世代管理（保存数は別設定）
 		if ( TNBU_Dropbox::is_enabled() ) {
-			TNBU_Dropbox::cleanup_old_remote( 'auto-files', $max );
+			TNBU_Dropbox::cleanup_old_remote( 'auto-files', self::get_files_max_dropbox() );
 		}
 
 		self::send_notification( 'files', true );
@@ -361,6 +361,28 @@ class TNBU_Cron {
 	private static function get_files_max_generations() {
 		$opts = TNBU_Core::get_options();
 		$max  = isset( $opts['auto_backup_files_max_generations'] ) ? (int) $opts['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		return max( 1, min( 100, $max ) );
+	}
+
+	/**
+	 * Dropbox 上の DB 保存数を取得
+	 *
+	 * @return int
+	 */
+	private static function get_db_max_dropbox() {
+		$opts = TNBU_Core::get_options();
+		$max  = isset( $opts['auto_backup_db_max_dropbox'] ) ? (int) $opts['auto_backup_db_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		return max( 1, min( 100, $max ) );
+	}
+
+	/**
+	 * Dropbox 上のファイル保存数を取得
+	 *
+	 * @return int
+	 */
+	private static function get_files_max_dropbox() {
+		$opts = TNBU_Core::get_options();
+		$max  = isset( $opts['auto_backup_files_max_dropbox'] ) ? (int) $opts['auto_backup_files_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 		return max( 1, min( 100, $max ) );
 	}
 

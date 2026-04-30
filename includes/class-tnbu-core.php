@@ -96,6 +96,9 @@ class TNBU_Core {
 			'auto_backup_files_day'         => '1',
 			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_DB_MAX_FILES,
 			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_FILES_MAX_FILES,
+			// Dropbox 上の保存数（接続済みのときのみ UI に出す。デフォルトはローカルと同じ値）
+			'auto_backup_db_max_dropbox'        => self::DEFAULT_AUTO_DB_MAX_FILES,
+			'auto_backup_files_max_dropbox'     => self::DEFAULT_AUTO_FILES_MAX_FILES,
 			'auto_backup_email_success'     => false,
 			'auto_backup_email_failure'     => false,
 

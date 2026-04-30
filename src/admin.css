@@ -199,3 +199,10 @@
     gap: 0.4rem;
 }
 
+/* Dropbox 接続時の「ローカル / Dropbox」並列表示用 */
+.tnbu-auto-max-gen-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+

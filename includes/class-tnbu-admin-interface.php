@@ -208,6 +208,12 @@ JS;
 		$max_gen = isset( $input['auto_backup_files_max_generations'] ) ? (int) $input['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 		$output['auto_backup_files_max_generations'] = max( 1, min( 100, $max_gen ) );
 
+		$max_dbx = isset( $input['auto_backup_db_max_dropbox'] ) ? (int) $input['auto_backup_db_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		$output['auto_backup_db_max_dropbox'] = max( 1, min( 100, $max_dbx ) );
+
+		$max_dbx = isset( $input['auto_backup_files_max_dropbox'] ) ? (int) $input['auto_backup_files_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		$output['auto_backup_files_max_dropbox'] = max( 1, min( 100, $max_dbx ) );
+
 		$output['auto_backup_email_success'] = ! empty( $input['auto_backup_email_success'] );
 		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
 
@@ -342,21 +348,49 @@ JS;
 
 			<?php
 			$max_key     = $prefix . '_max_generations';
+			$max_dbx_key = $prefix . '_max_dropbox';
 			$default_max = ( 'auto_backup_db' === $prefix )
 				? TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES
 				: TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 			$max_val     = isset( $opts[ $max_key ] ) ? (int) $opts[ $max_key ] : $default_max;
+			$max_dbx_val = isset( $opts[ $max_dbx_key ] ) ? (int) $opts[ $max_dbx_key ] : $default_max;
+			$dropbox_on  = TNBU_Dropbox::is_connected();
 			?>
 			<span class="tnbu-auto-max-gen" <?php echo '' === $schedule ? 'style="display:none;"' : ''; ?>>
 				<?php echo esc_html__( 'Max files to keep', 'tiny-backup' ); ?>:
-				<input
-					type="number"
-					name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]"
-					value="<?php echo esc_attr( (string) $max_val ); ?>"
-					min="1"
-					max="100"
-					step="1"
-					class="small-text" />
+				<?php if ( $dropbox_on ) : ?>
+					<label class="tnbu-auto-max-gen-item">
+						<?php echo esc_html__( 'Local', 'tiny-backup' ); ?>
+						<input
+							type="number"
+							name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]"
+							value="<?php echo esc_attr( (string) $max_val ); ?>"
+							min="1"
+							max="100"
+							step="1"
+							class="small-text" />
+					</label>
+					<label class="tnbu-auto-max-gen-item">
+						<?php echo esc_html__( 'Dropbox', 'tiny-backup' ); ?>
+						<input
+							type="number"
+							name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_dbx_key ); ?>]"
+							value="<?php echo esc_attr( (string) $max_dbx_val ); ?>"
+							min="1"
+							max="100"
+							step="1"
+							class="small-text" />
+					</label>
+				<?php else : ?>
+					<input
+						type="number"
+						name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]"
+						value="<?php echo esc_attr( (string) $max_val ); ?>"
+						min="1"
+						max="100"
+						step="1"
+						class="small-text" />
+				<?php endif; ?>
 			</span>
 		</div>
 		<?php

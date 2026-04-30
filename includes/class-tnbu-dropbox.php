@@ -699,7 +699,7 @@ class TNBU_Dropbox {
 	 * 名前パターンに合う古いファイルを最大世代数を超える分だけ削除する
 	 * （server_modified の新しい順で残す）
 	 *
-	 * @param string $name_substring 'auto-db' または 'auto-files' を含むファイルのみ対象
+	 * @param string $name_substring 'db-auto' または 'files-auto' を含むファイルのみ対象
 	 * @param int    $max
 	 * @return void
 	 */

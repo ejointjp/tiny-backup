@@ -70,9 +70,9 @@ class TNBU_Core {
 	 *
 	 * @return array デフォルト設定の配列
 	 */
-	// 自動バックアップのファイル名テンプレート（-auto 付き）
-	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-auto-db';
-	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-auto-files';
+	// 自動バックアップのファイル名テンプレート（手動名と揃えて末尾に -auto を付ける）
+	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto';
+	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto';
 
 	// 自動バックアップの最大保存数デフォルト（古いものから順に自動削除）
 	const DEFAULT_AUTO_DB_MAX_FILES    = 10;

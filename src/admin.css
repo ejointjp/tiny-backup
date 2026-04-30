@@ -184,22 +184,6 @@
     display: block !important;
 }
 
-/* 危険操作用の赤ボタン（Dropbox 切断・将来の削除系で使用） */
-.button.tnbu-button-danger {
-    color: #fff;
-    background: #b32d2e;
-    border-color: #8a2424;
-    box-shadow: none;
-    text-shadow: none;
-}
-
-.button.tnbu-button-danger:hover,
-.button.tnbu-button-danger:focus {
-    color: #fff;
-    background: #8a2424;
-    border-color: #6c1c1c;
-}
-
 /* 自動バックアップ行：schedule / dow / day / time / 保存数 を横並びで揃える */
 .tnbu-auto-backup-row {
     display: flex;

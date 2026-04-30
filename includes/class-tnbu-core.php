@@ -75,8 +75,9 @@ class TNBU_Core {
 	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-auto-db';
 	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-auto-files';
 
-	// 自動バックアップの保持世代数デフォルト
-	const DEFAULT_AUTO_MAX_GENERATIONS = 3;
+	// 自動バックアップの最大保存数デフォルト（古いものから順に自動削除）
+	const DEFAULT_AUTO_DB_MAX_FILES    = 10;
+	const DEFAULT_AUTO_FILES_MAX_FILES = 3;
 
 	public static function defaults() {
 		return array(
@@ -94,8 +95,8 @@ class TNBU_Core {
 			'auto_backup_files_time'        => '03:00',
 			'auto_backup_files_day_of_week' => '0',
 			'auto_backup_files_day'         => '1',
-			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_MAX_GENERATIONS,
-			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_MAX_GENERATIONS,
+			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_DB_MAX_FILES,
+			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_FILES_MAX_FILES,
 			'auto_backup_email_success'     => false,
 			'auto_backup_email_failure'     => false,
 

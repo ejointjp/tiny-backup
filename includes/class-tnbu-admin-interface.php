@@ -74,9 +74,14 @@ document.addEventListener('DOMContentLoaded', function() {
 			var dow = row.querySelector('.tnbu-auto-dow');
 			var day = row.querySelector('.tnbu-auto-day');
 			var time = row.querySelector('.tnbu-auto-time');
+			var maxGen = row.querySelector('.tnbu-auto-max-gen');
 			dow.style.display = (val === 'weekly') ? '' : 'none';
 			day.style.display = (val === 'monthly') ? '' : 'none';
 			time.style.display = (val === '' || val === 'every_minute') ? 'none' : '';
+			if (maxGen) {
+				// schedule が「無効」以外のときは「保存数」を必ず表示
+				maxGen.style.display = (val === '') ? 'none' : '';
+			}
 		});
 	});
 });
@@ -197,11 +202,11 @@ JS;
 			$output[ $prefix . '_day' ] = (string) max( 1, min( 28, $day ) );
 		}
 
-		$max_gen = isset( $input['auto_backup_db_max_generations'] ) ? (int) $input['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		$output['auto_backup_db_max_generations'] = max( 1, min( 10, $max_gen ) );
+		$max_gen = isset( $input['auto_backup_db_max_generations'] ) ? (int) $input['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		$output['auto_backup_db_max_generations'] = max( 1, min( 100, $max_gen ) );
 
-		$max_gen = isset( $input['auto_backup_files_max_generations'] ) ? (int) $input['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		$output['auto_backup_files_max_generations'] = max( 1, min( 10, $max_gen ) );
+		$max_gen = isset( $input['auto_backup_files_max_generations'] ) ? (int) $input['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		$output['auto_backup_files_max_generations'] = max( 1, min( 100, $max_gen ) );
 
 		$output['auto_backup_email_success'] = ! empty( $input['auto_backup_email_success'] );
 		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
@@ -336,16 +341,22 @@ JS;
 			</span>
 
 			<?php
-			$max_key = $prefix . '_max_generations';
-			$max_val = $opts[ $max_key ] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
+			$max_key     = $prefix . '_max_generations';
+			$default_max = ( 'auto_backup_db' === $prefix )
+				? TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES
+				: TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+			$max_val     = isset( $opts[ $max_key ] ) ? (int) $opts[ $max_key ] : $default_max;
 			?>
 			<span class="tnbu-auto-max-gen" <?php echo '' === $schedule ? 'style="display:none;"' : 'style="margin-left:2rem;"'; ?>>
-				<?php echo esc_html__( 'Max generations', 'tiny-backup' ); ?>:
-				<select name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]">
-					<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
-						<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max_val, $i ); ?>><?php echo esc_html( $i ); ?></option>
-					<?php endfor; ?>
-				</select>
+				<?php echo esc_html__( 'Max files to keep', 'tiny-backup' ); ?>:
+				<input
+					type="number"
+					name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]"
+					value="<?php echo esc_attr( (string) $max_val ); ?>"
+					min="1"
+					max="100"
+					step="1"
+					class="small-text" />
 			</span>
 		</div>
 		<?php
@@ -363,36 +374,6 @@ JS;
 	 */
 	public static function field_auto_backup_files() {
 		self::render_auto_backup_row( 'auto_backup_files' );
-	}
-
-	/**
-	 * DB保持世代数設定フィールド
-	 */
-	public static function field_auto_backup_db_max_generations() {
-		$opts = TNBU_Core::get_options();
-		$max  = $opts['auto_backup_db_max_generations'] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		?>
-		<select name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_db_max_generations]">
-			<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
-				<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max, $i ); ?>><?php echo esc_html( $i ); ?></option>
-			<?php endfor; ?>
-		</select>
-		<?php
-	}
-
-	/**
-	 * ファイル保持世代数設定フィールド
-	 */
-	public static function field_auto_backup_files_max_generations() {
-		$opts = TNBU_Core::get_options();
-		$max  = $opts['auto_backup_files_max_generations'] ?? TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		?>
-		<select name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[auto_backup_files_max_generations]">
-			<?php for ( $i = 1; $i <= 10; $i++ ) : ?>
-				<option value="<?php echo esc_attr( $i ); ?>" <?php selected( (int) $max, $i ); ?>><?php echo esc_html( $i ); ?></option>
-			<?php endfor; ?>
-		</select>
-		<?php
 	}
 
 	/**

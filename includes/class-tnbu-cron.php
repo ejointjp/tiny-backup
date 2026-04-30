@@ -349,8 +349,8 @@ class TNBU_Cron {
 	 */
 	private static function get_db_max_generations() {
 		$opts = TNBU_Core::get_options();
-		$max  = isset( $opts['auto_backup_db_max_generations'] ) ? (int) $opts['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		return max( 1, min( 10, $max ) );
+		$max  = isset( $opts['auto_backup_db_max_generations'] ) ? (int) $opts['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		return max( 1, min( 100, $max ) );
 	}
 
 	/**
@@ -360,8 +360,8 @@ class TNBU_Cron {
 	 */
 	private static function get_files_max_generations() {
 		$opts = TNBU_Core::get_options();
-		$max  = isset( $opts['auto_backup_files_max_generations'] ) ? (int) $opts['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_MAX_GENERATIONS;
-		return max( 1, min( 10, $max ) );
+		$max  = isset( $opts['auto_backup_files_max_generations'] ) ? (int) $opts['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		return max( 1, min( 100, $max ) );
 	}
 
 	/**

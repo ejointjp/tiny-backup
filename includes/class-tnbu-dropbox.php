@@ -529,8 +529,9 @@ class TNBU_Dropbox {
 				),
 				'body'    => wp_json_encode(
 					array(
-						// App folder 型ならルート＝Apps/<AppName>/ にスコープされる
-						'path'      => '',
+						// App folder 型ならルート＝Apps/<AppName>/ にスコープされ、
+						// その配下のサイト別フォルダを参照する
+						'path'      => self::get_remote_folder(),
 						'recursive' => false,
 					)
 				),
@@ -906,15 +907,63 @@ class TNBU_Dropbox {
 	// ------------------------------------------------------------------
 
 	/**
-	 * Dropbox 上の保存パス（App folder 直下）
-	 * App folder 型のアプリでは Dropbox 側で自動的に Apps/<AppName>/ にスコープされるため、
-	 * プラグイン側ではフォルダを切らずルート相対で保存する。
+	 * Dropbox 上の保存先フォルダ名（先頭スラッシュ付き）
+	 * 同一の Dropbox App を複数サイトで共有してもファイル名が衝突しないよう、
+	 * デフォルトは home_url() から派生したサイトホスト名を使用する。
+	 *
+	 * @return string 例: '/example.com'。空にすると App folder 直下
+	 */
+	private static function get_remote_folder() {
+		$opts   = TNBU_Core::get_options();
+		$folder = isset( $opts['dropbox_remote_folder'] ) ? trim( (string) $opts['dropbox_remote_folder'] ) : '';
+		$folder = trim( $folder, "/ \t\n\r\0\x0B" );
+		if ( '' === $folder ) {
+			return '';
+		}
+		return '/' . $folder;
+	}
+
+	/**
+	 * Dropbox 上の保存パス（フォルダ + ファイル名）
 	 *
 	 * @param string $remote_name
 	 * @return string
 	 */
 	private static function build_remote_path( $remote_name ) {
-		return '/' . ltrim( $remote_name, '/' );
+		$folder      = self::get_remote_folder();
+		$remote_name = ltrim( $remote_name, '/' );
+		return ( '' === $folder ? '' : $folder ) . '/' . $remote_name;
+	}
+
+	/**
+	 * 既定の Dropbox 保存先フォルダ名を生成する
+	 * home_url() のホスト＋パス＋ポートを区切り文字で連結してサニタイズしたもの。
+	 * 例:
+	 *   - https://example.com         → 'example.com'
+	 *   - https://example.com/blog    → 'example.com-blog'
+	 *   - http://localhost:8000       → 'localhost-8000'
+	 *
+	 * @return string
+	 */
+	public static function default_remote_folder() {
+		$parts = wp_parse_url( home_url() );
+		$host  = isset( $parts['host'] ) ? (string) $parts['host'] : 'wp-site';
+		$path  = isset( $parts['path'] ) ? trim( (string) $parts['path'], '/' ) : '';
+		$port  = isset( $parts['port'] ) ? (int) $parts['port'] : 0;
+
+		$name = $host;
+		if ( '' !== $path ) {
+			$name .= '-' . str_replace( '/', '-', $path );
+		}
+		if ( $port > 0 ) {
+			$name .= '-' . $port;
+		}
+		// Dropbox の禁止文字（< > : " / \ | ? * 制御文字）を除去
+		$name = preg_replace( '#[<>:"/\\\\|?*\x00-\x1F]#', '', $name );
+		// 連続するハイフンを単一化、両端のハイフン除去
+		$name = preg_replace( '/-+/', '-', (string) $name );
+		$name = trim( $name, '-' );
+		return '' !== $name ? $name : 'wp-site';
 	}
 
 	/**

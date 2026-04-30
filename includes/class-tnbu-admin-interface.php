@@ -144,6 +144,7 @@ JS;
 		// Dropbox 連携セクション
 		add_settings_section( 'tnbu_section_dropbox', __( 'Dropbox', 'tiny-backup' ), array( __CLASS__, 'section_dropbox_description' ), 'tnbu' );
 		add_settings_field( 'dropbox_app_key', __( 'App key', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_app_key' ), 'tnbu', 'tnbu_section_dropbox' );
+		add_settings_field( 'dropbox_remote_folder', __( 'Folder', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_remote_folder' ), 'tnbu', 'tnbu_section_dropbox' );
 		add_settings_field( 'dropbox_options', __( 'Options', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_options' ), 'tnbu', 'tnbu_section_dropbox' );
 
 		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
@@ -221,6 +222,14 @@ JS;
 		$app_key                   = isset( $input['dropbox_app_key'] ) ? sanitize_text_field( $input['dropbox_app_key'] ) : '';
 		// App key は英数記号のみ。万一の混入文字を弾く
 		$output['dropbox_app_key'] = preg_replace( '/[^A-Za-z0-9_-]/', '', $app_key );
+
+		// 保存先フォルダ名（複数サイトで同一 App を使い回す際の衝突回避用）
+		$folder = isset( $input['dropbox_remote_folder'] ) ? sanitize_text_field( $input['dropbox_remote_folder'] ) : '';
+		$folder = trim( $folder, "/ \t\n\r\0\x0B" );
+		// Dropbox の禁止文字（< > : " / \ | ? * 制御文字）を除去
+		$folder = preg_replace( '#[<>:"/\\\\|?*\x00-\x1F]#', '', (string) $folder );
+		// 空ならホスト名から派生した既定値にフォールバック
+		$output['dropbox_remote_folder'] = '' !== $folder ? $folder : TNBU_Dropbox::default_remote_folder();
 
 		$output['dropbox_keep_local'] = ! empty( $input['dropbox_keep_local'] );
 
@@ -484,6 +493,25 @@ JS;
 			class="regular-text code"
 			placeholder="abcd1234efgh5678" />
 		<p class="description"><?php echo esc_html__( 'Paste the App key shown in your Dropbox app settings.', 'tiny-backup' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Dropbox 内の保存先フォルダ名フィールド
+	 */
+	public static function field_dropbox_remote_folder() {
+		$opts    = TNBU_Core::get_options();
+		$default = TNBU_Dropbox::default_remote_folder();
+		$folder  = isset( $opts['dropbox_remote_folder'] ) ? (string) $opts['dropbox_remote_folder'] : $default;
+		?>
+		<input type="text"
+			name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[dropbox_remote_folder]"
+			value="<?php echo esc_attr( $folder ); ?>"
+			class="regular-text code"
+			placeholder="<?php echo esc_attr( $default ); ?>" />
+		<p class="description">
+			<?php echo esc_html__( 'Subfolder name inside your Dropbox app folder. Defaults to your site host so that the same Dropbox app can be safely shared across multiple sites.', 'tiny-backup' ); ?>
+		</p>
 		<?php
 	}
 

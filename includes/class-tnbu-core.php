@@ -104,6 +104,8 @@ class TNBU_Core {
 
 			// Dropbox 連携設定
 			'dropbox_app_key'        => '',
+			// 同じ App を複数サイトで使い回しても衝突しないよう、ホスト名ベースの初期値を使用
+			'dropbox_remote_folder'  => TNBU_Dropbox::default_remote_folder(),
 			'dropbox_keep_local'     => true,
 		);
 	}

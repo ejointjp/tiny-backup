@@ -360,7 +360,7 @@ JS;
 				<?php echo esc_html__( 'Max files to keep', 'tiny-backup' ); ?>:
 				<?php if ( $dropbox_on ) : ?>
 					<label class="tnbu-auto-max-gen-item">
-						<?php echo esc_html__( 'Local', 'tiny-backup' ); ?>
+						<?php echo esc_html__( 'Server', 'tiny-backup' ); ?>
 						<input
 							type="number"
 							name="<?php echo esc_attr( $opt_key ); ?>[<?php echo esc_attr( $max_key ); ?>]"

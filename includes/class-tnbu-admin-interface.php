@@ -514,6 +514,9 @@ JS;
 				<li>
 					<?php echo wp_kses( __( 'On the app\'s <strong>Settings</strong> tab, paste the URL below into <strong>OAuth 2 Redirect URIs</strong> and click <strong>Add</strong>:', 'tiny-backup' ), $allowed_html ); ?>
 					<p><code class="tnbu-dropbox-redirect-uri"><?php echo esc_html( $redirect_uri ); ?></code></p>
+					<p class="description">
+						<?php echo esc_html__( 'Tip: To reuse one Dropbox app across multiple WordPress sites, repeat this step for each site\'s redirect URI. Each site uploads to its own subfolder inside the app folder, so backups never collide.', 'tiny-backup' ); ?>
+					</p>
 				</li>
 				<li>
 					<?php echo wp_kses( __( 'Open the <strong>Permissions</strong> tab and tick the following scopes, then click <strong>Submit</strong>:', 'tiny-backup' ), $allowed_html ); ?>

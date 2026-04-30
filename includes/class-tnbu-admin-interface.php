@@ -136,6 +136,12 @@ JS;
 		add_settings_field( 'auto_backup_files', _x( 'Files', 'auto backup setting', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_files' ), 'tnbu', 'tnbu_section_auto' );
 		add_settings_field( 'auto_backup_email', __( 'Email notification', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_email' ), 'tnbu', 'tnbu_section_auto' );
 
+		// Dropbox 連携セクション
+		add_settings_section( 'tnbu_section_dropbox', __( 'Dropbox', 'tiny-backup' ), array( __CLASS__, 'section_dropbox_description' ), 'tnbu' );
+		add_settings_field( 'dropbox_app_key', __( 'App key', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_app_key' ), 'tnbu', 'tnbu_section_dropbox' );
+		add_settings_field( 'dropbox_remote_folder', __( 'Remote folder', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_remote_folder' ), 'tnbu', 'tnbu_section_dropbox' );
+		add_settings_field( 'dropbox_options', __( 'Options', 'tiny-backup' ), array( __CLASS__, 'field_dropbox_options' ), 'tnbu', 'tnbu_section_dropbox' );
+
 		// 共通設定: 保存先ディレクトリ（固定化のためUI非表示）
 	}
 
@@ -200,6 +206,20 @@ JS;
 
 		$output['auto_backup_email_success'] = ! empty( $input['auto_backup_email_success'] );
 		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
+
+		// Dropbox 連携
+		$output['dropbox_enabled'] = ! empty( $input['dropbox_enabled'] );
+		$app_key                   = isset( $input['dropbox_app_key'] ) ? sanitize_text_field( $input['dropbox_app_key'] ) : '';
+		// App key は英数記号のみ。万一の混入文字を弾く
+		$output['dropbox_app_key'] = preg_replace( '/[^A-Za-z0-9_-]/', '', $app_key );
+
+		$folder = isset( $input['dropbox_remote_folder'] ) ? sanitize_text_field( $input['dropbox_remote_folder'] ) : '';
+		$folder = trim( $folder, "/ \t\n\r\0\x0B" );
+		// Dropbox の禁止文字（< > : " | ? * \）と制御文字を除去
+		$folder                          = preg_replace( '#[<>:"/\\\\|?*\x00-\x1F]#', '', (string) $folder );
+		$output['dropbox_remote_folder'] = '' !== $folder ? $folder : 'TinyBackup';
+
+		$output['dropbox_keep_local'] = ! empty( $input['dropbox_keep_local'] );
 
 		return $output;
 	}
@@ -414,6 +434,135 @@ JS;
 	}
 
 	/**
+	 * Dropbox セクションの説明文
+	 */
+	public static function section_dropbox_description() {
+		$redirect_uri = TNBU_Dropbox::get_redirect_uri();
+		?>
+		<p class="description">
+			<?php
+			echo wp_kses(
+				sprintf(
+					/* translators: %s: Dropbox App Console URL */
+					__( 'Create your own app on the <a href="%s" target="_blank" rel="noopener noreferrer">Dropbox App Console</a> (free, no review required) to send backups to your own Dropbox account.', 'tiny-backup' ),
+					'https://www.dropbox.com/developers/apps'
+				),
+				array(
+					'a' => array(
+						'href'   => array(),
+						'target' => array(),
+						'rel'    => array(),
+					),
+				)
+			);
+			?>
+		</p>
+		<p class="description">
+			<?php echo esc_html__( 'Register the following URL as the OAuth 2 Redirect URI in your Dropbox app settings:', 'tiny-backup' ); ?><br />
+			<code><?php echo esc_html( $redirect_uri ); ?></code>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Dropbox App key 入力フィールド
+	 */
+	public static function field_dropbox_app_key() {
+		$opts = TNBU_Core::get_options();
+		$key  = isset( $opts['dropbox_app_key'] ) ? (string) $opts['dropbox_app_key'] : '';
+		?>
+		<input type="text"
+			name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[dropbox_app_key]"
+			value="<?php echo esc_attr( $key ); ?>"
+			class="regular-text code"
+			placeholder="abcd1234efgh5678" />
+		<p class="description"><?php echo esc_html__( 'Paste the App key shown in your Dropbox app settings.', 'tiny-backup' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Dropbox 内の保存先フォルダ名フィールド
+	 */
+	public static function field_dropbox_remote_folder() {
+		$opts   = TNBU_Core::get_options();
+		$folder = isset( $opts['dropbox_remote_folder'] ) ? (string) $opts['dropbox_remote_folder'] : 'TinyBackup';
+		?>
+		<input type="text"
+			name="<?php echo esc_attr( TNBU_Core::OPTION_KEY ); ?>[dropbox_remote_folder]"
+			value="<?php echo esc_attr( $folder ); ?>"
+			class="regular-text code"
+			placeholder="TinyBackup" />
+		<p class="description"><?php echo esc_html__( 'Folder name inside your Dropbox where backups will be uploaded (root level).', 'tiny-backup' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Dropbox 動作オプション（同時保存）
+	 */
+	public static function field_dropbox_options() {
+		$opts       = TNBU_Core::get_options();
+		$key        = esc_attr( TNBU_Core::OPTION_KEY );
+		$keep_local = ! empty( $opts['dropbox_keep_local'] );
+		?>
+		<label>
+			<input type="hidden" name="<?php echo $key; ?>[dropbox_keep_local]" value="0" />
+			<input type="checkbox" name="<?php echo $key; ?>[dropbox_keep_local]" value="1" <?php checked( $keep_local ); ?> />
+			<?php echo esc_html__( 'Also keep a local copy on the server', 'tiny-backup' ); ?>
+		</label>
+		<p class="description"><?php echo esc_html__( 'When unchecked, local backup files are deleted right after they are uploaded to Dropbox.', 'tiny-backup' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Dropbox 接続/切断ボタンを描画する（フォーム外で表示するため設定ページ本体から呼ぶ）
+	 */
+	public static function render_dropbox_connection_box() {
+		$connected = TNBU_Dropbox::is_connected();
+		$opts      = TNBU_Core::get_options();
+		$has_key   = ! empty( $opts['dropbox_app_key'] );
+		?>
+		<div class="tnbu-dropbox-connection" style="margin-top:1rem;">
+			<?php if ( $connected ) : ?>
+				<p>
+					<strong><?php echo esc_html__( 'Status:', 'tiny-backup' ); ?></strong>
+					<?php
+					$email = TNBU_Dropbox::get_connected_account_email();
+					echo esc_html( sprintf(
+						/* translators: %s: Dropbox account email */
+						__( 'Connected as %s', 'tiny-backup' ),
+						'' !== $email ? $email : __( '(unknown)', 'tiny-backup' )
+					) );
+					?>
+				</p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">
+					<input type="hidden" name="action" value="tnbu_dropbox_disconnect" />
+					<?php wp_nonce_field( 'tnbu_dropbox_disconnect', 'tnbu_dropbox_disconnect_nonce' ); ?>
+					<button type="submit" class="button button-secondary"
+						onclick="return confirm('<?php echo esc_js( __( 'Disconnect from Dropbox?', 'tiny-backup' ) ); ?>');">
+						<?php echo esc_html__( 'Disconnect from Dropbox', 'tiny-backup' ); ?>
+					</button>
+				</form>
+			<?php else : ?>
+				<p>
+					<strong><?php echo esc_html__( 'Status:', 'tiny-backup' ); ?></strong>
+					<?php echo esc_html__( 'Not connected', 'tiny-backup' ); ?>
+				</p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="tnbu_dropbox_connect" />
+					<?php wp_nonce_field( 'tnbu_dropbox_connect', 'tnbu_dropbox_connect_nonce' ); ?>
+					<button type="submit" class="button button-primary" <?php disabled( ! $has_key ); ?>>
+						<?php echo esc_html__( 'Connect to Dropbox', 'tiny-backup' ); ?>
+					</button>
+					<?php if ( ! $has_key ) : ?>
+						<span class="description"><?php echo esc_html__( 'Save the App key first.', 'tiny-backup' ); ?></span>
+					<?php endif; ?>
+				</form>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * バックアップファイルの保存先を設定するフィールドを出力
 	 *
 	 * @return void
@@ -456,6 +605,11 @@ JS;
 				<?php submit_button( __( 'Save Settings', 'tiny-backup' ) ); ?>
 			</form>
 
+			<?php
+			// Dropbox の接続/切断ボタンは別 form として表示（設定保存とは独立した admin-post 経由）
+			self::render_dropbox_connection_box();
+			?>
+
 			<form id="tnbu-reset-form" class="tnbu-reset-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tnbu_reset_settings" />
 				<?php wp_nonce_field( 'tnbu_reset_settings', 'tnbu_reset_nonce' ); ?>
@@ -488,6 +642,14 @@ JS;
 				<h2><?php echo esc_html( _x( 'Backup files', 'section title', 'tiny-backup' ) ); ?></h2>
 				<?php self::render_backup_list(); ?>
 			</div>
+
+			<?php if ( TNBU_Dropbox::is_connected() ) : ?>
+				<hr class="tnbu-divider" />
+				<div class="tnbu-backup-list tnbu-dropbox-list">
+					<h2><?php echo esc_html__( 'Backup files on Dropbox', 'tiny-backup' ); ?></h2>
+					<?php self::render_dropbox_backup_list(); ?>
+				</div>
+			<?php endif; ?>
 
 		</div>
 		<?php
@@ -562,6 +724,79 @@ JS;
 		echo '</tbody></table>';
 		echo '<div class="tnbu-backup-actions-buttons">';
 		echo '<button type="submit" class="button button-secondary">' . esc_html( __( 'Delete selected files', 'tiny-backup' ) ) . '</button>';
+		echo '</div>';
+		echo '</form>';
+	}
+
+	/**
+	 * Dropbox 上のバックアップファイル一覧を表示する
+	 *
+	 * @return void
+	 */
+	public static function render_dropbox_backup_list() {
+		$files = TNBU_Dropbox::list_files();
+		if ( is_wp_error( $files ) ) {
+			echo '<p class="notice notice-error" style="padding:0.5rem 1rem;">' . esc_html(
+				sprintf(
+					/* translators: %s: error message */
+					__( 'Could not load Dropbox files: %s', 'tiny-backup' ),
+					$files->get_error_message()
+				)
+			) . '</p>';
+			return;
+		}
+		if ( empty( $files ) ) {
+			echo '<p>' . esc_html__( 'No backup files found on Dropbox', 'tiny-backup' ) . '</p>';
+			return;
+		}
+
+		// server_modified の新しい順にソート
+		usort(
+			$files,
+			function ( $a, $b ) {
+				return strcmp( $b['server_modified'], $a['server_modified'] );
+			}
+		);
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(\'' . esc_js( __( 'Delete the selected files from Dropbox. Are you sure?', 'tiny-backup' ) ) . '\');" class="tnbu-backup-actions">';
+		echo '<input type="hidden" name="action" value="tnbu_dropbox_delete_selected" />';
+		wp_nonce_field( 'tnbu_dropbox_delete_selected', 'tnbu_dropbox_delete_nonce' );
+		echo '<table class="wp-list-table widefat striped tnbu-backup-table">';
+		echo '<thead><tr>';
+		echo '<th><input type="checkbox" onclick="var c=this.checked;document.querySelectorAll(\'.tnbu-select-dropbox-file\').forEach(function(el){el.checked=c;});" /></th>';
+		echo '<th>' . esc_html__( 'File name', 'tiny-backup' ) . '</th>';
+		echo '<th>' . esc_html__( 'Modified', 'tiny-backup' ) . '</th>';
+		echo '<th>' . esc_html__( 'Size', 'tiny-backup' ) . '</th>';
+		echo '<th>' . esc_html__( 'Download', 'tiny-backup' ) . '</th>';
+		echo '</tr></thead><tbody>';
+
+		foreach ( $files as $f ) {
+			$filename = (string) $f['name'];
+			if ( ! TNBU_Utilities::validate_backup_filename( $filename ) ) {
+				// .zip 以外のゴミは表示しない
+				continue;
+			}
+			$size = TNBU_Utilities::format_file_size( (int) $f['size'] );
+			// server_modified は ISO 8601（UTC）。WP のタイムゾーンで表示
+			$ts       = strtotime( (string) $f['server_modified'] );
+			$modified = $ts ? wp_date( 'Y-m-d H:i:s', $ts ) : (string) $f['server_modified'];
+			$dl_url   = wp_nonce_url(
+				admin_url( 'admin-post.php?action=tnbu_dropbox_download&file=' . rawurlencode( $filename ) ),
+				'tnbu_dropbox_download',
+				'tnbu_dropbox_download_nonce'
+			);
+			echo '<tr>';
+			echo '<td><input type="checkbox" class="tnbu-select-dropbox-file" name="files[]" value="' . esc_attr( $filename ) . '" /></td>';
+			echo '<td><code>' . esc_html( $filename ) . '</code></td>';
+			echo '<td>' . esc_html( $modified ) . '</td>';
+			echo '<td>' . esc_html( $size ) . '</td>';
+			echo '<td><a href="' . esc_url( $dl_url ) . '" class="button button-small">' . esc_html__( 'Download', 'tiny-backup' ) . '</a></td>';
+			echo '</tr>';
+		}
+
+		echo '</tbody></table>';
+		echo '<div class="tnbu-backup-actions-buttons">';
+		echo '<button type="submit" class="button button-secondary">' . esc_html__( 'Delete selected files', 'tiny-backup' ) . '</button>';
 		echo '</div>';
 		echo '</form>';
 	}

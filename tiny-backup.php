@@ -28,11 +28,13 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-admin-interface.
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-ajax-handler.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-core.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-cron.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-dropbox.php';
 
 
 // プラグイン初期化
 TNBU_Core::init();
 TNBU_Cron::init();
+TNBU_Dropbox::init();
 
 // カスタム cron スケジュール（monthly）を登録
 add_filter( 'cron_schedules', array( 'TNBU_Cron', 'add_cron_schedules' ) );

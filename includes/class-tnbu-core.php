@@ -98,6 +98,12 @@ class TNBU_Core {
 			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_MAX_GENERATIONS,
 			'auto_backup_email_success'     => false,
 			'auto_backup_email_failure'     => false,
+
+			// Dropbox 連携設定
+			'dropbox_enabled'        => false,
+			'dropbox_app_key'        => '',
+			'dropbox_remote_folder'  => 'TinyBackup',
+			'dropbox_keep_local'     => true,
 		);
 	}
 

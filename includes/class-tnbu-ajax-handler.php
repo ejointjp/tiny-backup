@@ -99,13 +99,42 @@ class TNBU_Ajax_Handler {
 			wp_send_json_error( array( 'message' => $error->get_error_message() ) );
 		}
 
+		// Dropbox が有効ならアップロード（成功・失敗問わずローカルバックアップ自体は完了している）
+		$result_basename = basename( $result_path );
+		$dropbox_result  = TNBU_Dropbox::maybe_upload_and_cleanup( $result_path );
+		if ( is_wp_error( $dropbox_result ) ) {
+			set_transient(
+				'tnbu_flash_' . get_current_user_id(),
+				array(
+					'type' => 'error',
+					'text' => sprintf(
+						/* translators: 1: backup file name, 2: error message */
+						__( 'Backup completed (%1$s) but Dropbox upload failed: %2$s', 'tiny-backup' ),
+						$result_basename,
+						$dropbox_result->get_error_message()
+					),
+				),
+				60
+			);
+			TNBU_Progress_Manager::set_progress(
+				sprintf(
+					/* translators: %s: error message */
+					__( 'Dropbox upload error: %s', 'tiny-backup' ),
+					$dropbox_result->get_error_message()
+				),
+				true,
+				null
+			);
+			wp_send_json_error( array( 'message' => $dropbox_result->get_error_message() ) );
+		}
+
 		/* translators: %s: backup file name */
 		set_transient(
 			'tnbu_flash_' . get_current_user_id(),
 			array(
 				'type' => 'success',
 				/* translators: %s: backup file name */
-				'text' => sprintf( __( 'Backup completed: %s', 'tiny-backup' ), basename( $result_path ) ),
+				'text' => sprintf( __( 'Backup completed: %s', 'tiny-backup' ), $result_basename ),
 			),
 			60
 		);

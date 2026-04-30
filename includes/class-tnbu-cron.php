@@ -56,9 +56,23 @@ class TNBU_Cron {
 			return;
 		}
 
-		// 世代管理
+		// Dropbox が有効ならアップロード
+		$dropbox_result = TNBU_Dropbox::maybe_upload_and_cleanup( $result );
+		if ( is_wp_error( $dropbox_result ) ) {
+			$error_msg = $dropbox_result->get_error_message();
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( 'Tiny Backup auto DB backup Dropbox upload failed: ' . $error_msg );
+			self::send_notification( 'database', false, $error_msg );
+			// アップロードに失敗してもローカルファイルは残るので、世代管理は継続
+		}
+
+		// 世代管理（ローカル）
 		$max = self::get_db_max_generations();
 		self::cleanup_old_backups( 'auto-db', $max );
+		// Dropbox 側の世代管理
+		if ( TNBU_Dropbox::is_enabled() ) {
+			TNBU_Dropbox::cleanup_old_remote( 'auto-db', $max );
+		}
 
 		self::send_notification( 'database', true );
 	}
@@ -106,9 +120,22 @@ class TNBU_Cron {
 			return;
 		}
 
-		// 世代管理
+		// Dropbox が有効ならアップロード
+		$dropbox_result = TNBU_Dropbox::maybe_upload_and_cleanup( $result );
+		if ( is_wp_error( $dropbox_result ) ) {
+			$error_msg = $dropbox_result->get_error_message();
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( 'Tiny Backup auto files backup Dropbox upload failed: ' . $error_msg );
+			self::send_notification( 'files', false, $error_msg );
+		}
+
+		// 世代管理（ローカル）
 		$max = self::get_files_max_generations();
 		self::cleanup_old_backups( 'auto-files', $max );
+		// Dropbox 側の世代管理
+		if ( TNBU_Dropbox::is_enabled() ) {
+			TNBU_Dropbox::cleanup_old_remote( 'auto-files', $max );
+		}
 
 		self::send_notification( 'files', true );
 	}

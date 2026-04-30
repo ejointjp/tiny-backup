@@ -78,11 +78,14 @@ class TNBU_Dropbox {
 
 	/**
 	 * リダイレクト URI（Dropbox App Console に登録してもらう URL）
+	 * Dropbox はクエリ文字列付きの redirect_uri を厳格に弾くため、
+	 * wp-admin のベース URL のみを使用する。code+state+transient で
+	 * OAuth コールバックを判別する。
 	 *
 	 * @return string
 	 */
 	public static function get_redirect_uri() {
-		return admin_url( 'tools.php?page=tnbu&tnbu_dropbox_callback=1' );
+		return admin_url();
 	}
 
 	// ------------------------------------------------------------------
@@ -138,15 +141,22 @@ class TNBU_Dropbox {
 
 	/**
 	 * Dropbox からの戻り（認可コード受け取り）を処理する
-	 * tools.php?page=tnbu&tnbu_dropbox_callback=1&code=...&state=...
+	 * Dropbox は wp-admin/ にリダイレクトしてくる:
+	 *   /wp-admin/?code=...&state=...
+	 * 進行中の OAuth フロー（state transient 有り）かつ state 一致のときだけ処理する。
 	 */
 	public static function maybe_handle_callback() {
-		// 該当 GET でなければ何もしない
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth callback handled by state token below
-		if ( empty( $_GET['tnbu_dropbox_callback'] ) || empty( $_GET['code'] ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth state is validated below
+		if ( empty( $_GET['code'] ) || empty( $_GET['state'] ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		// 進行中の OAuth フローが無ければ無視（誤発火対策）
+		$uid_check       = get_current_user_id();
+		$expected_state_check = get_transient( self::STATE_TRANSIENT_KEY . '_' . $uid_check );
+		if ( empty( $expected_state_check ) ) {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth state is validated below
@@ -154,9 +164,9 @@ class TNBU_Dropbox {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth state is validated below
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
 
-		$uid             = get_current_user_id();
-		$expected_state  = get_transient( self::STATE_TRANSIENT_KEY . '_' . $uid );
-		$verifier        = get_transient( self::PKCE_TRANSIENT_KEY . '_' . $uid );
+		$uid            = $uid_check;
+		$expected_state = $expected_state_check;
+		$verifier       = get_transient( self::PKCE_TRANSIENT_KEY . '_' . $uid );
 		delete_transient( self::STATE_TRANSIENT_KEY . '_' . $uid );
 		delete_transient( self::PKCE_TRANSIENT_KEY . '_' . $uid );
 

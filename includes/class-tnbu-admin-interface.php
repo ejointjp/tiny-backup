@@ -458,7 +458,7 @@ JS;
 			?>
 		</p>
 		<p class="description">
-			<?php echo esc_html__( 'Register the following URL as the OAuth 2 Redirect URI in your Dropbox app settings:', 'tiny-backup' ); ?><br />
+			<?php echo esc_html__( 'Register the following URL as the OAuth 2 Redirect URI in your Dropbox app settings (must match exactly, no trailing characters):', 'tiny-backup' ); ?><br />
 			<code><?php echo esc_html( $redirect_uri ); ?></code>
 		</p>
 		<?php

@@ -1,17 +1,17 @@
-# Copyright (C) 2025 Takashi Fujisaki
+# Copyright (C) 2026 Takashi Fujisaki
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tiny Backup 0.1.0\n"
+"Project-Id-Version: Tiny Backup 1.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-10-09T05:45:25+00:00\n"
+"POT-Creation-Date: 2026-04-30T12:39:19+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.11.0\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tiny-backup\n"
 
 #. Plugin Name of the plugin
@@ -39,322 +39,692 @@ msgstr ""
 msgid "https://yuiami.jp"
 msgstr ""
 
-#: includes/class-admin-interface.php:60
+#: includes/class-tnbu-admin-interface.php:132
 msgid "Settings"
 msgstr ""
 
-#: includes/class-admin-interface.php:63
-msgid "Backup targets"
+#: includes/class-tnbu-admin-interface.php:153
+msgid "Auto Backup"
 msgstr ""
 
-#: includes/class-admin-interface.php:199
-msgid "Choose what to backup from your uploads folder."
+#: includes/class-tnbu-admin-interface.php:154
+msgid "Database"
 msgstr ""
 
-#: includes/class-admin-interface.php:88
-msgid "Backup database"
+#: includes/class-tnbu-admin-interface.php:155
+msgctxt "auto backup setting"
+msgid "Files"
 msgstr ""
 
-#: includes/class-admin-interface.php:91
-msgctxt "checkbox label"
-msgid "Backup files"
+#: includes/class-tnbu-admin-interface.php:156
+msgid "Email notification"
 msgstr ""
 
-#: includes/class-admin-interface.php:151
-msgid "Network error occurred"
+#: includes/class-tnbu-admin-interface.php:159
+#: includes/class-tnbu-admin-interface.php:402
+msgid "Dropbox"
 msgstr ""
 
-#: includes/class-admin-interface.php:152
-msgid "Backup failed"
+#: includes/class-tnbu-admin-interface.php:161
+msgid "Use Dropbox"
 msgstr ""
 
-#: includes/class-admin-interface.php:153
-msgid "Backing up"
+#: includes/class-tnbu-admin-interface.php:164
+msgid "App key"
 msgstr ""
 
-#: includes/class-admin-interface.php:154
-msgid "Starting backup"
+#: includes/class-tnbu-admin-interface.php:165
+msgid "Folder"
 msgstr ""
 
-#: includes/class-admin-interface.php:176
+#: includes/class-tnbu-admin-interface.php:166
+msgid "Options"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:278
+msgid "Automatic backups use the same targets as manual backups. Actual execution timing may vary depending on site traffic."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:288
+msgid "Disabled"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:289
+msgid "Daily"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:290
+msgid "Weekly"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:291
+msgid "Monthly"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:294
+msgid "Every Minute (debug)"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:322
+msgid "Sunday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:323
+msgid "Monday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:324
+msgid "Tuesday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:325
+msgid "Wednesday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:326
+msgid "Thursday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:327
+msgid "Friday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:328
+msgid "Saturday"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:366
+msgid "day"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:388
+msgid "Max files to keep"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:391
+msgid "Server"
+msgstr ""
+
+#. translators: %s: admin email address
+#: includes/class-tnbu-admin-interface.php:454
+#, php-format
+msgid "Send notification to %s"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:461
+msgid "On success"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:466
+msgid "On failure"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:488
+msgid "How to set up Dropbox (click to expand)"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:490
+msgid "Send backups to your own Dropbox account. Setup is free and requires no review by Dropbox."
+msgstr ""
+
+#. translators: %s: Dropbox App Console URL
+#: includes/class-tnbu-admin-interface.php:499
+#, php-format
+msgid "Open the <a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">Dropbox App Console</a> and click <strong>Create app</strong>."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:507
+msgid "Choose the following options:"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:509
+msgid "Choose an API: <strong>Scoped access</strong>"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:510
+msgid "Type of access: <strong>App folder</strong>"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:511
+msgid "Name: anything you like (e.g. \"MySite Backup\")"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:515
+msgid "On the app's <strong>Settings</strong> tab, paste the URL below into <strong>OAuth 2 Redirect URIs</strong> and click <strong>Add</strong>:"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:518
+msgid "Tip: To reuse one Dropbox app across multiple WordPress sites, repeat this step for each site's redirect URI. Each site uploads to its own subfolder inside the app folder, so backups never collide."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:522
+msgid "Open the <strong>Permissions</strong> tab and tick the following scopes, then click <strong>Submit</strong>:"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:531
+msgid "Back on the <strong>Settings</strong> tab, copy the <strong>App key</strong>, paste it below, and click <strong>Save Settings</strong>."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:534
+msgid "Finally, click <strong>Connect to Dropbox</strong> below and authorize the app on Dropbox."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:552
+msgid "Send backups to Dropbox"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:555
+msgid "Disabling this keeps your Dropbox app key and connection, but stops uploading new backups."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:572
+msgid "Paste the App key shown in your Dropbox app settings."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:590
+msgid "Subfolder name inside your Dropbox app folder. Defaults to your site host so that the same Dropbox app can be safely shared across multiple sites."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:606
+msgid "Also keep a local copy on the server"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:608
+msgid "When unchecked, local backup files are deleted right after they are uploaded to Dropbox."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:623
+#: includes/class-tnbu-admin-interface.php:643
+msgid "Status:"
+msgstr ""
+
+#. translators: %s: Dropbox account email
+#: includes/class-tnbu-admin-interface.php:628
+#, php-format
+msgid "Connected as %s"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:629
+msgid "(unknown)"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:637
+msgid "Disconnect from Dropbox?"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:638
+msgid "Disconnect from Dropbox"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:644
+msgid "Not connected"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:650
+msgid "Connect to Dropbox"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:653
+msgid "Save the App key first."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:677
 msgid "Enter a relative path under wp-content (e.g. "
 msgstr ""
 
-#: includes/class-admin-interface.php:198
+#: includes/class-tnbu-admin-interface.php:696
+msgid "Choose what to backup from your uploads folder."
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:701
 msgid "Save Settings"
 msgstr ""
 
-#: includes/class-admin-interface.php:203
-msgid "Reset settings to defaults? Backup files will not be deleted."
-msgstr ""
-
-#: includes/class-admin-interface.php:203
-msgid "Reset settings"
-msgstr ""
-
-#: includes/class-admin-interface.php:209
-msgid "Backup"
-msgstr ""
-
-#: includes/class-admin-interface.php:211
+#: includes/class-tnbu-admin-interface.php:712
 msgid "Run backup now"
 msgstr ""
 
-#: includes/class-admin-interface.php:217
+#: includes/class-tnbu-admin-interface.php:714
+msgid "Database backup"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:715
+msgid "Files backup"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:720
 msgid "Backup destination: "
 msgstr ""
 
-#: includes/class-admin-interface.php:221
+#: includes/class-tnbu-admin-interface.php:724
 msgid "Preparing"
 msgstr ""
 
-#: includes/class-admin-interface.php:229
+#: includes/class-tnbu-admin-interface.php:732
 msgctxt "section title"
 msgid "Backup files"
 msgstr ""
 
-#: includes/class-admin-interface.php:247
-#: includes/class-admin-interface.php:255
+#: includes/class-tnbu-admin-interface.php:739
+msgid "Backup files on Dropbox"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:757
+#: includes/class-tnbu-admin-interface.php:765
 msgid "No backup files found"
 msgstr ""
 
-#: includes/class-admin-interface.php:271
+#: includes/class-tnbu-admin-interface.php:783
 msgid "Delete the selected files. Are you sure?"
 msgstr ""
 
-#: includes/class-admin-interface.php:277
+#: includes/class-tnbu-admin-interface.php:789
+#: includes/class-tnbu-admin-interface.php:857
 msgid "File name"
 msgstr ""
 
-#: includes/class-admin-interface.php:278
+#: includes/class-tnbu-admin-interface.php:790
+#: includes/class-tnbu-admin-interface.php:858
 msgid "Modified"
 msgstr ""
 
-#: includes/class-admin-interface.php:279
+#: includes/class-tnbu-admin-interface.php:791
+#: includes/class-tnbu-admin-interface.php:859
 msgid "Size"
 msgstr ""
 
-#: includes/class-admin-interface.php:280
-#: includes/class-admin-interface.php:298
+#: includes/class-tnbu-admin-interface.php:792
+#: includes/class-tnbu-admin-interface.php:810
+#: includes/class-tnbu-admin-interface.php:860
+#: includes/class-tnbu-admin-interface.php:883
 msgid "Download"
 msgstr ""
 
-#: includes/class-admin-interface.php:304
+#: includes/class-tnbu-admin-interface.php:816
+#: includes/class-tnbu-admin-interface.php:889
 msgid "Delete selected files"
 msgstr ""
 
-#: includes/class-admin-interface.php:334
+#. translators: %s: error message
+#: includes/class-tnbu-admin-interface.php:832
+#, php-format
+msgid "Could not load Dropbox files: %s"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:839
+msgid "No backup files found on Dropbox"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:851
+msgid "Delete the selected files from Dropbox. Are you sure?"
+msgstr ""
+
+#: includes/class-tnbu-admin-interface.php:920
 msgid "Settings saved."
 msgstr ""
 
-#: includes/class-admin-interface.php:336
+#: includes/class-tnbu-admin-interface.php:922
 msgid "Dismiss this notice"
 msgstr ""
 
-#: includes/class-ajax-handler.php:25
+#: includes/class-tnbu-ajax-handler.php:32
 msgid "Backup started"
 msgstr ""
 
-#. translators: 1: whether DB backup is enabled (0/1), 2: whether Files backup is enabled (0/1)
-#: includes/class-ajax-handler.php:40
-msgid "Checking backup settings: DB=%1$s, Files=%2$s"
-msgstr ""
-
-#: includes/class-ajax-handler.php:44
+#: includes/class-tnbu-ajax-handler.php:38
 msgid "Starting database backup"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-ajax-handler.php:49
+#: includes/class-tnbu-ajax-handler.php:43
+#, php-format
 msgid "Database backup error: %s"
 msgstr ""
 
-#: includes/class-ajax-handler.php:53
+#: includes/class-tnbu-ajax-handler.php:46
 msgid "Database backup completed"
 msgstr ""
 
-#: includes/class-ajax-handler.php:59
+#: includes/class-tnbu-ajax-handler.php:51
 msgid "Starting files backup"
 msgstr ""
 
-#. translators: %d: number of selected items
-#: includes/class-ajax-handler.php:75
-msgid "Selected files check: %d items"
-msgstr ""
-
-#: includes/class-ajax-handler.php:78
+#: includes/class-tnbu-ajax-handler.php:72
 msgid "No file targets selected for backup"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-ajax-handler.php:85
+#: includes/class-tnbu-ajax-handler.php:79
+#, php-format
 msgid "Files backup error: %s"
 msgstr ""
 
-#: includes/class-ajax-handler.php:89
-msgid "Files backup completed: "
+#: includes/class-tnbu-ajax-handler.php:82
+msgid "Files backup completed"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-ajax-handler.php:95
+#: includes/class-tnbu-ajax-handler.php:93
+#, php-format
 msgid "Backup failed: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-ajax-handler.php:97
+#: includes/class-tnbu-ajax-handler.php:98
+#: includes/class-tnbu-cron.php:419
+#, php-format
 msgid "Error: %s"
 msgstr ""
 
-#. translators: 1: backup file names, 2: dump method suffix e.g. (mysqldump)
-#: includes/class-ajax-handler.php:114
-msgid "Backup completed: %1$s%2$s"
+#. translators: 1: backup file name, 2: error message
+#: includes/class-tnbu-ajax-handler.php:112
+#, php-format
+msgid "Backup completed (%1$s) but Dropbox upload failed: %2$s"
 msgstr ""
 
-#: includes/class-ajax-handler.php:115
+#. translators: %s: error message
+#: includes/class-tnbu-ajax-handler.php:122
+#, php-format
+msgid "Dropbox upload error: %s"
+msgstr ""
+
+#. translators: %s: backup file name
+#: includes/class-tnbu-ajax-handler.php:137
+#, php-format
+msgid "Backup completed: %s"
+msgstr ""
+
+#: includes/class-tnbu-ajax-handler.php:141
 msgid "Completed"
 msgstr ""
 
-#: includes/class-ajax-handler.php:189
-#: includes/class-ajax-handler.php:210
-#: includes/class-ajax-handler.php:264
+#: includes/class-tnbu-ajax-handler.php:232
+#: includes/class-tnbu-ajax-handler.php:318
+#: includes/class-tnbu-dropbox.php:103
+#: includes/class-tnbu-dropbox.php:251
+#: includes/class-tnbu-dropbox.php:639
+#: includes/class-tnbu-dropbox.php:664
 msgid "You do not have permission."
 msgstr ""
 
-#: includes/class-ajax-handler.php:192
-#: includes/class-ajax-handler.php:225
-#: includes/class-ajax-handler.php:267
+#: includes/class-tnbu-ajax-handler.php:237
+#: includes/class-tnbu-ajax-handler.php:321
+#: includes/class-tnbu-dropbox.php:106
+#: includes/class-tnbu-dropbox.php:254
+#: includes/class-tnbu-dropbox.php:642
+#: includes/class-tnbu-dropbox.php:667
 msgid "Security check failed."
 msgstr ""
 
-#: includes/class-ajax-handler.php:196
-msgid "Settings have been reset."
-msgstr ""
-
-#: includes/class-ajax-handler.php:215
+#: includes/class-tnbu-ajax-handler.php:242
 msgid "No file name specified."
 msgstr ""
 
-#: includes/class-ajax-handler.php:220
+#: includes/class-tnbu-ajax-handler.php:247
+#: includes/class-tnbu-dropbox.php:646
 msgid "Invalid file name."
 msgstr ""
 
-#: includes/class-ajax-handler.php:233
+#: includes/class-tnbu-ajax-handler.php:255
 msgid "File not found."
 msgstr ""
 
-#: includes/class-ajax-handler.php:240
+#: includes/class-tnbu-ajax-handler.php:262
 msgid "Invalid file path."
 msgstr ""
 
-#: includes/class-ajax-handler.php:283
+#: includes/class-tnbu-ajax-handler.php:339
 msgid "Selected files have been deleted."
 msgstr ""
 
-#: includes/class-database-backup.php:39
+#: includes/class-tnbu-cron.php:305
+msgid "Once Monthly"
+msgstr ""
+
+#. translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed)
+#: includes/class-tnbu-cron.php:406
+#, php-format
+msgid "[%1$s] Tiny Backup: %2$s backup %3$s"
+msgstr ""
+
+#. translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed)
+#: includes/class-tnbu-cron.php:406
+msgid "success"
+msgstr ""
+
+#. translators: 1: site name, 2: backup type (Database/Files), 3: status (success/failed)
+#: includes/class-tnbu-cron.php:406
+msgid "failed"
+msgstr ""
+
+#. translators: %s: site URL
+#: includes/class-tnbu-cron.php:409
+#, php-format
+msgid "Site: %s"
+msgstr ""
+
+#. translators: %s: backup type
+#: includes/class-tnbu-cron.php:411
+#, php-format
+msgid "Backup type: %s"
+msgstr ""
+
+#. translators: %s: status
+#: includes/class-tnbu-cron.php:413
+#, php-format
+msgid "Status: %s"
+msgstr ""
+
+#. translators: %s: status
+#: includes/class-tnbu-cron.php:413
+msgid "Success"
+msgstr ""
+
+#. translators: %s: status
+#: includes/class-tnbu-cron.php:413
+msgid "Failed"
+msgstr ""
+
+#. translators: %s: date and time
+#: includes/class-tnbu-cron.php:415
+#, php-format
+msgid "Time: %s"
+msgstr ""
+
+#: includes/class-tnbu-database-backup.php:44
 msgid "Starting database dump"
 msgstr ""
 
-#: includes/class-database-backup.php:42
-msgid "mysqldump failed, switching to PHP dump"
+#: includes/class-tnbu-database-backup.php:49
+msgid "Database dump completed"
 msgstr ""
 
-#: includes/class-database-backup.php:49
-msgid "mysqldump completed"
-msgstr ""
-
-#: includes/class-database-backup.php:59
+#: includes/class-tnbu-database-backup.php:54
 msgid "Starting ZIP compression"
 msgstr ""
 
-#: includes/class-database-backup.php:65
-#: includes/class-file-backup.php:29
+#: includes/class-tnbu-database-backup.php:65
+#: includes/class-tnbu-file-backup.php:38
 msgid "ZIP extension is not available"
 msgstr ""
 
-#: includes/class-database-backup.php:73
-#: includes/class-file-backup.php:38
+#: includes/class-tnbu-database-backup.php:72
+#: includes/class-tnbu-file-backup.php:47
 msgid "Failed to create ZIP file"
 msgstr ""
 
-#: includes/class-database-backup.php:82
-#: includes/class-file-backup.php:70
+#: includes/class-tnbu-database-backup.php:81
+#: includes/class-tnbu-file-backup.php:81
 msgid "Failed to finalize ZIP file"
 msgstr ""
 
-#: includes/class-database-backup.php:84
+#: includes/class-tnbu-database-backup.php:83
 msgid "ZIP compression completed"
 msgstr ""
 
-#: includes/class-database-backup.php:102
+#: includes/class-tnbu-database-backup.php:101
 msgid "Unable to write SQL file"
 msgstr ""
 
-#: includes/class-database-backup.php:117
+#: includes/class-tnbu-database-backup.php:116
 msgid "No tables found"
 msgstr ""
 
 #. translators: 1: table name, 2: current index, 3: total tables
-#: includes/class-database-backup.php:126
+#: includes/class-tnbu-database-backup.php:125
+#, php-format
 msgid "Processing table: %1$s (%2$d/%3$d)"
 msgstr ""
 
 #. translators: 1: table name, 2: processed rows, 3: total rows
-#: includes/class-database-backup.php:185
+#: includes/class-tnbu-database-backup.php:193
+#, php-format
 msgid "Processing table: %1$s (%2$d/%3$d rows)"
 msgstr ""
 
-#: includes/class-database-backup.php:193
+#: includes/class-tnbu-database-backup.php:201
 msgid "PHP dump failed (empty file)"
 msgstr ""
 
-#: includes/class-database-backup.php:207
-msgid "Command execution is not allowed on this server"
+#: includes/class-tnbu-dropbox.php:112
+#: includes/class-tnbu-dropbox.php:754
+msgid "Dropbox App key is not set."
 msgstr ""
 
-#. translators: %s: error output from mysqldump
-#: includes/class-database-backup.php:247
-msgid "mysqldump failed: %s"
+#: includes/class-tnbu-dropbox.php:176
+msgid "Dropbox connection failed: invalid state."
 msgstr ""
 
-#: includes/class-file-backup.php:44
-msgid "Trying CLI compression"
+#: includes/class-tnbu-dropbox.php:181
+msgid "Dropbox connection failed: PKCE verifier missing."
 msgstr ""
 
-#: includes/class-file-backup.php:47
-msgid "Files compression completed (CLI)"
+#. translators: %s: error message
+#: includes/class-tnbu-dropbox.php:206
+#: includes/class-tnbu-dropbox.php:218
+#, php-format
+msgid "Dropbox connection failed: %s"
 msgstr ""
 
-#: includes/class-file-backup.php:50
-msgid "CLI compression failed, falling back to PHP"
+#: includes/class-tnbu-dropbox.php:215
+msgid "unknown error"
 msgstr ""
 
-#: includes/class-file-backup.php:52
+#: includes/class-tnbu-dropbox.php:241
+msgid "Connected to Dropbox."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:258
+msgid "Disconnected from Dropbox."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:276
+msgid "Local backup file not found for upload."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:308
+msgid "Uploading to Dropbox"
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:313
+msgid "Dropbox upload completed"
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:334
+#: includes/class-tnbu-dropbox.php:378
+msgid "Failed to read local backup file."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:371
+msgid "Failed to open local backup file."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:401
+msgid "Dropbox upload session could not be created."
+msgstr ""
+
+#. translators: 1: uploaded bytes, 2: total bytes
+#: includes/class-tnbu-dropbox.php:416
+#, php-format
+msgid "Uploading to Dropbox: %1$s / %2$s"
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:628
+msgid "Dropbox did not return a download link."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:686
+msgid "Selected Dropbox files have been deleted."
+msgstr ""
+
+#. translators: 1: deleted count, 2: failed count
+#: includes/class-tnbu-dropbox.php:689
+#, php-format
+msgid "Dropbox deletion: %1$d succeeded, %2$d failed."
+msgstr ""
+
+#: includes/class-tnbu-dropbox.php:744
+msgid "Dropbox is not connected."
+msgstr ""
+
+#. translators: %s: error message
+#: includes/class-tnbu-dropbox.php:776
+#, php-format
+msgid "Dropbox token refresh failed: %s"
+msgstr ""
+
+#. translators: 1: endpoint name, 2: HTTP status code, 3: error message
+#: includes/class-tnbu-dropbox.php:1018
+#, php-format
+msgid "Dropbox API error (%1$s, HTTP %2$d): %3$s"
+msgstr ""
+
+#: includes/class-tnbu-file-backup.php:53
 msgid "Starting file scan"
 msgstr ""
 
 #. translators: %d: number of files
-#: includes/class-file-backup.php:56
+#: includes/class-tnbu-file-backup.php:57
+#, php-format
 msgid "File scan completed: %d files"
 msgstr ""
 
 #. translators: 1: processed file count, 2: total files
-#: includes/class-file-backup.php:63
+#: includes/class-tnbu-file-backup.php:68
+#, php-format
 msgid "Compressing files: %1$d/%2$d"
 msgstr ""
 
-#: includes/class-file-backup.php:68
+#: includes/class-tnbu-file-backup.php:76
 msgid "No files to add"
 msgstr ""
 
-#: includes/class-file-backup.php:72
+#: includes/class-tnbu-file-backup.php:83
 msgid "Files compression completed"
 msgstr ""
 
-#: includes/class-progress-manager.php:32
+#: includes/class-tnbu-progress-manager.php:33
 msgid "Idle"
 msgstr ""
 
 #. translators: %s: directory path
-#: includes/class-utilities.php:156
+#: includes/class-tnbu-utilities.php:158
+#, php-format
 msgid "Cannot write to backup directory: %s"
+msgstr ""
+
+#: src/admin.js:250
+msgid "Backing up"
+msgstr ""
+
+#: src/admin.js:257
+msgid "Starting backup"
+msgstr ""
+
+#: src/admin.js:305
+msgid "Backup failed"
+msgstr ""
+
+#: src/admin.js:332
+msgid "Network error occurred"
 msgstr ""

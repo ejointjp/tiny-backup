@@ -47,13 +47,12 @@ class TNBU_Dropbox {
 	}
 
 	/**
-	 * Dropbox 連携が有効か
+	 * Dropbox 連携が有効か（接続済みであれば自動的に有効）
 	 *
 	 * @return bool
 	 */
 	public static function is_enabled() {
-		$opts = TNBU_Core::get_options();
-		return ! empty( $opts['dropbox_enabled'] ) && self::is_connected();
+		return self::is_connected();
 	}
 
 	/**
@@ -236,11 +235,6 @@ class TNBU_Dropbox {
 			)
 		);
 
-		// 接続できた時点で連携を有効化する
-		$opts                       = TNBU_Core::get_options( true );
-		$opts['dropbox_enabled']    = true;
-		update_option( TNBU_Core::OPTION_KEY, $opts );
-
 		self::set_flash( 'success', __( 'Connected to Dropbox.', 'tiny-backup' ) );
 		wp_safe_redirect( self::settings_url() );
 		exit;
@@ -257,11 +251,6 @@ class TNBU_Dropbox {
 			wp_die( esc_html__( 'Security check failed.', 'tiny-backup' ) );
 		}
 		delete_option( self::TOKEN_OPTION_KEY );
-
-		// 連携を無効化
-		$opts                    = TNBU_Core::get_options( true );
-		$opts['dropbox_enabled'] = false;
-		update_option( TNBU_Core::OPTION_KEY, $opts );
 
 		self::set_flash( 'success', __( 'Disconnected from Dropbox.', 'tiny-backup' ) );
 		wp_safe_redirect( self::settings_url() );

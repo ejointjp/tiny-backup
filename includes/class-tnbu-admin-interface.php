@@ -208,7 +208,6 @@ JS;
 		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
 
 		// Dropbox 連携
-		$output['dropbox_enabled'] = ! empty( $input['dropbox_enabled'] );
 		$app_key                   = isset( $input['dropbox_app_key'] ) ? sanitize_text_field( $input['dropbox_app_key'] ) : '';
 		// App key は英数記号のみ。万一の混入文字を弾く
 		$output['dropbox_app_key'] = preg_replace( '/[^A-Za-z0-9_-]/', '', $app_key );

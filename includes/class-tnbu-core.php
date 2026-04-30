@@ -101,7 +101,6 @@ class TNBU_Core {
 
 			// Dropbox 連携設定
 			'dropbox_app_key'        => '',
-			'dropbox_remote_folder'  => 'TinyBackup',
 			'dropbox_keep_local'     => true,
 		);
 	}

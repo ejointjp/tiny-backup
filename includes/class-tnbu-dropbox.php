@@ -518,7 +518,6 @@ class TNBU_Dropbox {
 		if ( is_wp_error( $access_token ) ) {
 			return $access_token;
 		}
-		$folder = self::get_remote_folder();
 
 		$response = wp_remote_post(
 			self::API_URL . '/files/list_folder',
@@ -530,7 +529,8 @@ class TNBU_Dropbox {
 				),
 				'body'    => wp_json_encode(
 					array(
-						'path'      => $folder,
+						// App folder 型ならルート＝Apps/<AppName>/ にスコープされる
+						'path'      => '',
 						'recursive' => false,
 					)
 				),
@@ -906,32 +906,15 @@ class TNBU_Dropbox {
 	// ------------------------------------------------------------------
 
 	/**
-	 * Dropbox 内の保存先フォルダ名（先頭スラッシュ付き）
-	 *
-	 * @return string 例: '/TinyBackup'。ルート直下なら ''
-	 */
-	private static function get_remote_folder() {
-		$opts   = TNBU_Core::get_options();
-		$folder = isset( $opts['dropbox_remote_folder'] ) ? trim( (string) $opts['dropbox_remote_folder'] ) : '';
-		$folder = trim( $folder, "/ \t\n\r\0\x0B" );
-		if ( '' === $folder ) {
-			return '';
-		}
-		// 入力されたパスをサニタイズして単一階層に収める（記号制限は最小限）
-		return '/' . $folder;
-	}
-
-	/**
-	 * Dropbox 上の保存パス（フォルダ + ファイル名）
+	 * Dropbox 上の保存パス（App folder 直下）
+	 * App folder 型のアプリでは Dropbox 側で自動的に Apps/<AppName>/ にスコープされるため、
+	 * プラグイン側ではフォルダを切らずルート相対で保存する。
 	 *
 	 * @param string $remote_name
 	 * @return string
 	 */
 	private static function build_remote_path( $remote_name ) {
-		$folder = self::get_remote_folder();
-		// 念のためファイル名から区切り文字を除去
-		$remote_name = ltrim( $remote_name, '/' );
-		return ( '' === $folder ? '' : $folder ) . '/' . $remote_name;
+		return '/' . ltrim( $remote_name, '/' );
 	}
 
 	/**

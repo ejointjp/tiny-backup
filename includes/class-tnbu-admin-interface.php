@@ -494,7 +494,7 @@ JS;
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">
 					<input type="hidden" name="action" value="tnbu_dropbox_disconnect" />
 					<?php wp_nonce_field( 'tnbu_dropbox_disconnect', 'tnbu_dropbox_disconnect_nonce' ); ?>
-					<button type="submit" class="button button-link-delete"
+					<button type="submit" class="button-link button-link-delete"
 						onclick="return confirm('<?php echo esc_js( __( 'Disconnect from Dropbox?', 'tiny-backup' ) ); ?>');">
 						<?php echo esc_html__( 'Disconnect from Dropbox', 'tiny-backup' ); ?>
 					</button>

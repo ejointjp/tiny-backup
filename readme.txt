@@ -4,7 +4,7 @@ Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,11 @@ You can select the entire uploads folder or individual subfolders directly under
 
 == Changelog ==
 
+= 1.4.0 =
+
+- Show server backup destination path under the Backup files section
+- Show Dropbox backup subfolder reference under the Backup files on Dropbox section
+
 = 1.3.0 =
 
 - Added auto backup feature using WP-Cron (daily / weekly / monthly)
@@ -99,6 +104,10 @@ You can select the entire uploads folder or individual subfolders directly under
 - Initial Release.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+
+Minor UI improvements: backup destination paths are now shown in the backup file lists.
 
 = 1.3.0 =
 

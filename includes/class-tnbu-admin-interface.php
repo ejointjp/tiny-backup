@@ -707,10 +707,6 @@ JS;
 				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="db"><?php echo esc_html( __( 'Database backup', 'tiny-backup' ) ); ?></button>
 				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="files"><?php echo esc_html( __( 'Files backup', 'tiny-backup' ) ); ?></button>
 			</p>
-			<?php
-				$save_dir = TNBU_Core::get_backup_dir();
-			?>
-			<p class="description"><?php echo esc_html( __( 'Backup destination: ', 'tiny-backup' ) ); ?><code><?php echo esc_html( $save_dir ); ?></code></p>
 			<div id="tnbu-progress-wrap" class="tnbu-progress-wrap">
 				<div id="tnbu-progress-message" class="tnbu-progress-message">
 					<div id="tnbu-progress-spinner" class="tnbu-progress-spinner"></div>
@@ -723,6 +719,10 @@ JS;
 			<!-- バックアップファイル一覧 -->
 			<div class="tnbu-backup-list">
 				<h2><?php echo esc_html( _x( 'Backup files', 'section title', 'tiny-backup' ) ); ?></h2>
+				<?php
+				$save_dir = TNBU_Core::get_backup_dir();
+				?>
+				<p class="description"><?php echo esc_html( __( 'Backup destination: ', 'tiny-backup' ) ); ?><code><?php echo esc_html( $save_dir ); ?></code></p>
 				<?php self::render_backup_list(); ?>
 			</div>
 
@@ -730,6 +730,19 @@ JS;
 				<hr class="tnbu-divider" />
 				<div class="tnbu-backup-list tnbu-dropbox-list">
 					<h2><?php echo esc_html__( 'Backup files on Dropbox', 'tiny-backup' ); ?></h2>
+					<?php
+					$dbx_opts   = TNBU_Core::get_options();
+					$dbx_folder = isset( $dbx_opts['dropbox_remote_folder'] ) ? trim( (string) $dbx_opts['dropbox_remote_folder'], "/ \t\n\r\0\x0B" ) : '';
+					?>
+					<p class="description">
+						<?php
+						printf(
+							/* translators: %s: configured folder name */
+							esc_html__( 'Saved in the Apps folder in your Dropbox, under the subfolder: %s', 'tiny-backup' ),
+							'<code>' . esc_html( $dbx_folder ) . '</code>'
+						);
+						?>
+					</p>
 					<?php self::render_dropbox_backup_list(); ?>
 				</div>
 			<?php endif; ?>

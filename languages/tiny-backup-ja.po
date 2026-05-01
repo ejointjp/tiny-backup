@@ -712,3 +712,9 @@ msgstr "失敗箇所: %s"
 #, php-format
 msgid "Settings: %s"
 msgstr "設定画面: %s"
+
+#. translators: %s: configured folder name
+#: includes/class-tnbu-admin-interface.php
+#, php-format
+msgid "Saved in the Apps folder in your Dropbox, under the subfolder: %s"
+msgstr "Dropbox の「アプリ」フォルダ内のサブフォルダ %s に保存されます"

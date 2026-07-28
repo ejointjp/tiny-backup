@@ -1,0 +1,7 @@
+allowBuilds:
+  # プラットフォーム別のプリビルドが optionalDependencies で入るため、ビルドは不要
+  '@parcel/watcher': false
+  unrs-resolver: false
+  # postinstall は寄付の案内を表示するだけ
+  core-js: false
+  core-js-pure: false

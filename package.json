@@ -6,11 +6,13 @@
   "scripts": {
     "build": "wp-scripts build src/admin.js",
     "start": "wp-scripts start src/admin.js",
-    "lint:js": "wp-scripts lint-js src/",
-    "lint:css": "wp-scripts lint-style src/",
-    "format": "wp-scripts format src/"
+    "format": "wp-scripts format src/*.js src/*.css",
+    "lint:js": "wp-scripts lint-js src/*.js",
+    "lint:css": "wp-scripts lint-style \"src/*.css\"",
+    "lint:all": "pnpm lint:js && pnpm lint:css"
   },
   "devDependencies": {
-    "@wordpress/scripts": "^30.0.0"
+    "@wordpress/i18n": "^6.24.0",
+    "@wordpress/scripts": "^33.0.0"
   }
 }

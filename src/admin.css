@@ -1,261 +1,257 @@
 .tnbu-wrap code {
-    background-color: transparent;
+	background-color: transparent;
 }
-
 
 /* バックアップ対象チェックボックス */
 .tnbu-backup-toggles {
-    display: flex;
-    gap: 18px;
-    align-items: center;
+	display: flex;
+	gap: 18px;
+	align-items: center;
 }
 
 .tnbu-backup-toggles label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
 }
 
 /* ファイル選択UI */
 .tnbu-files-ui {
-    display: inline-block;
-    min-width: 320px;
-    max-height: 360px;
-    overflow: auto;
-    border: 1px solid #ccd0d4;
-    border-radius: 4px;
-    padding: 8px;
-    background: #fff;
+	display: inline-block;
+	min-width: 320px;
+	max-height: 360px;
+	overflow: auto;
+	border: 1px solid #ccd0d4;
+	border-radius: 4px;
+	padding: 8px;
+	background: #fff;
 }
 
 .tnbu-files-tree {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+	list-style: none;
+	margin: 0;
+	padding: 0;
 }
 
 .tnbu-files-tree li {
-    margin: 2px 0;
+	margin: 2px 0;
 }
 
 .tnbu-files-tree label {
-    margin-left: 6px;
-    cursor: pointer;
+	margin-left: 6px;
+	cursor: pointer;
 }
 
 /* 保存先ディレクトリ */
 .tnbu-target-dir {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
 }
 
 .tnbu-target-dir code {
-    white-space: nowrap;
+	white-space: nowrap;
 }
 
 /* プログレス表示 */
 .tnbu-progress-wrap {
-    margin-top: 12px;
-    display: none;
+	margin-top: 12px;
+	display: none;
 }
 
 .tnbu-progress-message {
-    margin-bottom: 8px;
-    padding: 12px 16px;
-    background: #f0f6fc;
-    border: 1px solid #c3d9ff;
-    border-radius: 4px;
-    color: #1e3a8a;
-    font-size: 14px;
-    min-height: 24px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
+	margin-bottom: 8px;
+	padding: 12px 16px;
+	background: #f0f6fc;
+	border: 1px solid #c3d9ff;
+	border-radius: 4px;
+	color: #1e3a8a;
+	font-size: 14px;
+	min-height: 24px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
 }
 
 /* ローディングスピナー */
 .tnbu-progress-spinner {
-    display: none;
-    width: 12px;
-    height: 12px;
-    border: 2px solid #cccccc;
-    border-top: 2px solid #007cba;
-    border-radius: 50%;
-    animation: tnbu-spin 0.8s linear infinite;
-    flex-shrink: 0;
+	display: none;
+	width: 12px;
+	height: 12px;
+	border: 2px solid #ccc;
+	border-top: 2px solid #007cba;
+	border-radius: 50%;
+	animation: tnbu-spin 0.8s linear infinite;
+	flex-shrink: 0;
 }
 
 /* スピナーが表示されている時 */
 .tnbu-progress-spinner.tnbu-visible {
-    display: inline-block !important;
+	display: inline-block !important;
 }
 
 @keyframes tnbu-spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+
+	0% {
+		transform: rotate(0deg);
+	}
+
+	100% {
+		transform: rotate(360deg);
+	}
 }
 
 /* スピナーが表示されている時のメッセージスタイル */
 .tnbu-progress-message:has(.tnbu-progress-spinner) {
-    background: #f8f9fa;
-    border-color: #007cba;
-    color: #1e3a8a;
-    font-weight: 500;
-}
-
-/* スピナーとテキストの配置 */
-.tnbu-progress-message {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+	background: #f8f9fa;
+	border-color: #007cba;
+	color: #1e3a8a;
+	font-weight: 500;
 }
 
 /* バックアップボタンの状態 */
 .tnbu-backup-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+	opacity: 0.6;
+	cursor: not-allowed;
 }
 
 .tnbu-backup-button:disabled:hover {
-    background: #0073aa;
-    border-color: #005a87;
+	background: #0073aa;
+	border-color: #005a87;
 }
 
 /* バックアップファイル一覧 */
 .tnbu-backup-list {
-    margin-top: 40px;
+	margin-top: 40px;
 }
 
 .tnbu-backup-list h3 {
-    font-size: 1rem;
+	font-size: 1rem;
 }
 
 .tnbu-backup-table {
-    width: 100%;
-    table-layout: auto;
+	width: 100%;
+	table-layout: auto;
 }
 
 .tnbu-backup-table th {
-    width: 24px;
+	width: 24px;
 }
 
 .tnbu-backup-table input[type="checkbox"] {
-    margin: 0 0.5rem;
+	margin: 0 0.5rem;
 }
 
 .tnbu-backup-actions {
-    margin-top: 8px;
+	margin-top: 8px;
 }
-
 
 /* フォーム */
 .tnbu-settings-form {
-    margin-top: 1em;
+	margin-top: 1em;
 }
 
 .tnbu-backup-form {
-    margin-top: 1em;
+	margin-top: 1em;
 }
 
 /* 区切り線 */
 .tnbu-divider {
-    margin-block: 2rem;
+	margin-block: 2rem;
 }
 
 /* ファイルツリーの子要素 */
 .tnbu-files-tree-child {
-    margin: 2px 0 0 14px;
-    padding: 2px 0 0 10px;
+	margin: 2px 0 0 14px;
+	padding: 2px 0 0 10px;
 }
 
 /* バックアップアクション */
 .tnbu-backup-actions-buttons {
-    margin-top: 8px;
+	margin-top: 8px;
 }
 
 /* 表示/非表示制御 */
 .tnbu-hidden {
-    display: none !important;
+	display: none !important;
 }
 
 .tnbu-visible {
-    display: block !important;
+	display: block !important;
 }
 
 /* 自動バックアップ行：schedule / dow / day / time / 保存数 を横並びで揃える */
 .tnbu-auto-backup-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
 }
 
 /* 各セルの内側もズレないよう余白をリセット */
 .tnbu-auto-backup-row > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
 }
 
 /* Dropbox 接続時の「ローカル / Dropbox」並列表示用 */
 .tnbu-auto-max-gen-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
 }
 
 /* Dropbox セットアップ手順ガイド（折りたたみ） */
 .tnbu-dropbox-guide {
-    background: #fff;
-    border: 1px solid #c3c4c7;
-    border-radius: 4px;
-    padding: 0.5rem 1.25rem;
-    max-width: 760px;
-    margin-block: 0.5rem 1rem;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 0.5rem 1.25rem;
+	max-width: 760px;
+	margin-block: 0.5rem 1rem;
 }
 
 .tnbu-dropbox-guide > summary {
-    cursor: pointer;
-    font-weight: 600;
-    padding: 0.25rem 0;
-    list-style: revert;
+	cursor: pointer;
+	font-weight: 600;
+	padding: 0.25rem 0;
+	list-style: revert;
 }
 
 .tnbu-dropbox-guide[open] > summary {
-    margin-bottom: 0.5rem;
-    border-bottom: 1px solid #e0e0e0;
-    padding-bottom: 0.5rem;
+	margin-bottom: 0.5rem;
+	border-bottom: 1px solid #e0e0e0;
+	padding-bottom: 0.5rem;
 }
 
 .tnbu-dropbox-steps {
-    margin: 0.5rem 0 0.25rem 1.25rem;
-    padding: 0;
+	margin: 0.5rem 0 0.25rem 1.25rem;
+	padding: 0;
 }
 
 .tnbu-dropbox-steps > li {
-    margin-bottom: 0.6rem;
-    line-height: 1.6;
+	margin-bottom: 0.6rem;
+	line-height: 1.6;
 }
 
 .tnbu-dropbox-steps ul {
-    list-style: disc;
-    margin: 0.25rem 0 0.25rem 1.25rem;
+	list-style: disc;
+	margin: 0.25rem 0 0.25rem 1.25rem;
 }
 
 .tnbu-dropbox-steps code {
-    background: #f0f0f1;
-    padding: 0.05rem 0.4rem;
-    border-radius: 3px;
+	background: #f0f0f1;
+	padding: 0.05rem 0.4rem;
+	border-radius: 3px;
 }
 
 .tnbu-dropbox-redirect-uri {
-    display: inline-block;
-    word-break: break-all;
-    background: #f0f0f1;
-    padding: 0.25rem 0.5rem;
-    border-radius: 3px;
-    font-size: 0.95em;
+	display: inline-block;
+	word-break: break-all;
+	background: #f0f0f1;
+	padding: 0.25rem 0.5rem;
+	border-radius: 3px;
+	font-size: 0.95em;
 }
-

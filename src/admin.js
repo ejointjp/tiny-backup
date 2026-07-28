@@ -9,19 +9,19 @@ import { __ } from '@wordpress/i18n';
 	'use strict';
 
 	// グローバル変数
-	var selected = new Set();
-	var fileTree = document.getElementById( 'tnbu-files-tree' );
-	var settingsForm = document.getElementById( 'tnbu-settings-form' );
+	const selected = new Set();
+	const fileTree = document.getElementById( 'tnbu-files-tree' );
+	const settingsForm = document.getElementById( 'tnbu-settings-form' );
 
 	function compressSelected( list ) {
 		// 親が含まれていれば子は保存しない（親配下すべて対象）
-		var selectedItems = Array.from( list );
+		const selectedItems = Array.from( list );
 		selectedItems.sort();
-		var compressedItems = [];
-		for ( var i = 0; i < selectedItems.length; i++ ) {
-			var currentItem = selectedItems[ i ];
-			var isChild = false;
-			for ( var j = 0; j < compressedItems.length; j++ ) {
+		const compressedItems = [];
+		for ( let i = 0; i < selectedItems.length; i++ ) {
+			const currentItem = selectedItems[ i ];
+			let isChild = false;
+			for ( let j = 0; j < compressedItems.length; j++ ) {
 				if ( currentItem.startsWith( compressedItems[ j ] + '/' ) ) {
 					isChild = true;
 					break;
@@ -35,8 +35,8 @@ import { __ } from '@wordpress/i18n';
 	}
 
 	function makeItemLi( item ) {
-		var listItem = document.createElement( 'li' );
-		var checkbox = document.createElement( 'input' );
+		const listItem = document.createElement( 'li' );
+		const checkbox = document.createElement( 'input' );
 		checkbox.type = 'checkbox';
 		checkbox.dataset.rel = item.rel;
 		checkbox.checked = selected.has( item.rel );
@@ -50,7 +50,7 @@ import { __ } from '@wordpress/i18n';
 				selected.delete( item.rel );
 			}
 		} );
-		var label = document.createElement( 'label' );
+		const label = document.createElement( 'label' );
 		label.textContent = item.name + ( item.type === 'dir' ? '/' : '' );
 		listItem.appendChild( checkbox );
 		listItem.appendChild( label );
@@ -58,7 +58,7 @@ import { __ } from '@wordpress/i18n';
 	}
 
 	function apiList( path ) {
-		var requestData = new FormData();
+		const requestData = new FormData();
 		requestData.append( 'action', 'tnbu_list_wpcontent' );
 		requestData.append( 'nonce', window.tnbuFilesNonce || '' );
 		requestData.append( 'path', path || '' );
@@ -73,19 +73,19 @@ import { __ } from '@wordpress/i18n';
 
 	function renderTwoLevel( rootItems ) {
 		fileTree.innerHTML = '';
-		var rootList = document.createElement( 'ul' );
+		const rootList = document.createElement( 'ul' );
 		rootList.className = 'tnbu-files-tree';
 
 		// uploadsフォルダそのものを親として追加
-		var uploadsItem = {
+		const uploadsItem = {
 			name: 'uploads',
 			rel: 'uploads',
 			type: 'dir',
 		};
-		var uploadsLi = makeItemLi( uploadsItem );
+		const uploadsLi = makeItemLi( uploadsItem );
 
 		// 子リスト（uploads直下）
-		var childList = document.createElement( 'ul' );
+		const childList = document.createElement( 'ul' );
 		childList.className = 'tnbu-files-tree tnbu-files-tree-child';
 		rootItems.forEach( function ( it ) {
 			childList.appendChild( makeItemLi( it ) );
@@ -93,10 +93,10 @@ import { __ } from '@wordpress/i18n';
 		uploadsLi.appendChild( childList );
 
 		// uploads チェック時に子を全選択＆操作不可にする
-		var uploadsCheckbox = uploadsLi.querySelector(
+		const uploadsCheckbox = uploadsLi.querySelector(
 			':scope > input[type="checkbox"]'
 		);
-		var toggleChildren = function ( disabled ) {
+		const toggleChildren = function ( disabled ) {
 			childList
 				.querySelectorAll( 'input[type="checkbox"]' )
 				.forEach( function ( ch ) {
@@ -104,11 +104,13 @@ import { __ } from '@wordpress/i18n';
 					if ( disabled ) {
 						ch.checked = true;
 						ch.style.opacity = '0.5';
-						var rel = ch.dataset.rel || '';
-						if ( rel ) selected.delete( rel );
+						const rel = ch.dataset.rel || '';
+						if ( rel ) {
+							selected.delete( rel );
+						}
 					} else {
 						ch.style.opacity = '1';
-						var rel = ch.dataset.rel || '';
+						const rel = ch.dataset.rel || '';
 						ch.checked = selected.has( rel );
 					}
 				} );
@@ -150,7 +152,7 @@ import { __ } from '@wordpress/i18n';
 				n.remove();
 			} );
 			compressSelected( selected ).forEach( function ( rel ) {
-				var h = document.createElement( 'input' );
+				const h = document.createElement( 'input' );
 				h.type = 'hidden';
 				h.name = window.tnbuOptionKey + '[selected_items][]';
 				h.value = rel;
@@ -182,13 +184,15 @@ import { __ } from '@wordpress/i18n';
 
 	// プログレス表示・バックアップ実行機能
 	function initBackupButtons() {
-		var buttons = document.querySelectorAll( '.tnbu-backup-trigger' );
-		if ( ! buttons.length ) return;
+		const buttons = document.querySelectorAll( '.tnbu-backup-trigger' );
+		if ( ! buttons.length ) {
+			return;
+		}
 
-		var wrap = document.getElementById( 'tnbu-progress-wrap' );
-		var message = document.getElementById( 'tnbu-progress-message' );
-		var spinner = document.getElementById( 'tnbu-progress-spinner' );
-		var timer = null;
+		const wrap = document.getElementById( 'tnbu-progress-wrap' );
+		const message = document.getElementById( 'tnbu-progress-message' );
+		const spinner = document.getElementById( 'tnbu-progress-spinner' );
+		let timer = null;
 
 		function setAllButtonsDisabled( disabled ) {
 			buttons.forEach( function ( b ) {
@@ -199,22 +203,24 @@ import { __ } from '@wordpress/i18n';
 		}
 
 		function poll() {
-			var url =
+			const url =
 				window.ajaxurl + '?action=tnbu_progress&_=' + Date.now();
 			fetch( url, { credentials: 'same-origin' } )
 				.then( function ( r ) {
 					return r.json();
 				} )
 				.then( function ( responseData ) {
-					if ( ! responseData ) return;
-					var done = !! responseData.done;
-					var statusMessage = responseData.message || '';
+					if ( ! responseData ) {
+						return;
+					}
+					const done = !! responseData.done;
+					const statusMessage = responseData.message || '';
 
 					if ( message && statusMessage ) {
 						if ( spinner ) {
 							spinner.classList.add( 'tnbu-visible' );
 						}
-						var textSpan = message.querySelector( 'span' );
+						const textSpan = message.querySelector( 'span' );
 						if ( textSpan ) {
 							textSpan.textContent = statusMessage;
 						} else {
@@ -229,7 +235,9 @@ import { __ } from '@wordpress/i18n';
 						clearInterval( timer );
 						timer = null;
 						setAllButtonsDisabled( false );
-						if ( spinner ) spinner.classList.remove( 'tnbu-visible' );
+						if ( spinner ) {
+							spinner.classList.remove( 'tnbu-visible' );
+						}
 						if ( message ) {
 							message.innerHTML =
 								'<span>✓ ' + statusMessage + '</span>';
@@ -245,16 +253,20 @@ import { __ } from '@wordpress/i18n';
 		}
 
 		function startBackup( backupType, clickedBtn ) {
-			var originalText = clickedBtn.textContent;
+			const originalText = clickedBtn.textContent;
 			setAllButtonsDisabled( true );
-			var backing = __( 'Backing up', 'tiny-backup' ) + '...';
+			const backing = __( 'Backing up', 'tiny-backup' ) + '...';
 			clickedBtn.textContent = backing;
 
-			if ( wrap ) wrap.classList.add( 'tnbu-visible' );
-			if ( spinner ) spinner.classList.add( 'tnbu-visible' );
+			if ( wrap ) {
+				wrap.classList.add( 'tnbu-visible' );
+			}
+			if ( spinner ) {
+				spinner.classList.add( 'tnbu-visible' );
+			}
 			if ( message ) {
-				var textSpan = message.querySelector( 'span' );
-				var starting = __( 'Starting backup', 'tiny-backup' ) + '...';
+				const textSpan = message.querySelector( 'span' );
+				const starting = __( 'Starting backup', 'tiny-backup' ) + '...';
 				if ( textSpan ) {
 					textSpan.textContent = starting;
 				} else {
@@ -271,14 +283,14 @@ import { __ } from '@wordpress/i18n';
 			}
 			timer = setInterval( poll, 500 );
 
-			var requestData = new FormData();
+			const requestData = new FormData();
 			requestData.append( 'action', 'tnbu_start_backup' );
 			requestData.append( 'nonce', window.tnbuAjaxNonce || '' );
 			requestData.append( 'backup_type', backupType );
 
 			// ファイルバックアップの場合、選択された項目を送信
 			if ( backupType === 'files' ) {
-				var compressedSelectedItems = compressSelected( selected );
+				const compressedSelectedItems = compressSelected( selected );
 				compressedSelectedItems.forEach( function ( rel ) {
 					requestData.append( 'tnbu_selected_items[]', rel );
 				} );
@@ -300,17 +312,19 @@ import { __ } from '@wordpress/i18n';
 						}
 						setAllButtonsDisabled( false );
 						clickedBtn.textContent = originalText;
-						if ( spinner ) spinner.classList.remove( 'tnbu-visible' );
+						if ( spinner ) {
+							spinner.classList.remove( 'tnbu-visible' );
+						}
 						if ( message ) {
-							var failed = __( 'Backup failed', 'tiny-backup' );
+							const failed = __( 'Backup failed', 'tiny-backup' );
 							// サーバから返却されたエラーメッセージを優先表示
-							var detail =
+							const detail =
 								responseData &&
 								responseData.data &&
 								responseData.data.message
 									? responseData.data.message
 									: '';
-							var text = detail
+							const text = detail
 								? failed + ': ' + detail
 								: failed;
 							message.innerHTML =
@@ -327,9 +341,11 @@ import { __ } from '@wordpress/i18n';
 					}
 					setAllButtonsDisabled( false );
 					clickedBtn.textContent = originalText;
-					if ( spinner ) spinner.classList.remove( 'tnbu-visible' );
+					if ( spinner ) {
+						spinner.classList.remove( 'tnbu-visible' );
+					}
 					if ( message ) {
-						var neterr = __(
+						const neterr = __(
 							'Network error occurred',
 							'tiny-backup'
 						);
@@ -344,7 +360,7 @@ import { __ } from '@wordpress/i18n';
 		buttons.forEach( function ( btn ) {
 			btn.addEventListener( 'click', function ( e ) {
 				e.preventDefault();
-				var backupType = btn.dataset.backupType;
+				const backupType = btn.dataset.backupType;
 				if ( backupType ) {
 					startBackup( backupType, btn );
 				}

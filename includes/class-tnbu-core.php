@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * プラグイン全体の初期化と設定値を管理するクラス
+ *
+ * 設定の初期値定義、オプションの取得・キャッシュ、有効化時の初期処理、
+ * 各機能クラスのフック登録をまとめて受け持つ。
+ */
 class TNBU_Core {
 	const OPTION_KEY = 'tnbu_settings'; // プラグインの設定を保存するためのオプションキー
 
@@ -18,7 +24,7 @@ class TNBU_Core {
 	 */
 	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db';
 	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
-    const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // uploadsにこのサブフォルダを作成
+	const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // uploadsにこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
 	const ZIP_LEVEL               = 7; // 0-9（大きいほど高圧縮・低速）
@@ -65,11 +71,6 @@ class TNBU_Core {
 		add_filter( 'plugin_action_links_tiny-backup/tiny-backup.php', array( 'TNBU_Admin_Interface', 'add_plugin_action_links' ) );
 	}
 
-	/**
-	 * プラグインのデフォルト設定値を取得する
-	 *
-	 * @return array デフォルト設定の配列
-	 */
 	// 自動バックアップのファイル名テンプレート（手動名と揃えて末尾に -auto を付ける）
 	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto';
 	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto';
@@ -78,35 +79,40 @@ class TNBU_Core {
 	const DEFAULT_AUTO_DB_MAX_FILES    = 10;
 	const DEFAULT_AUTO_FILES_MAX_FILES = 3;
 
+	/**
+	 * プラグインのデフォルト設定値を取得する
+	 *
+	 * @return array デフォルト設定の配列
+	 */
 	public static function defaults() {
 		return array(
 			// filename_template is fixed by code to DEFAULT_DB_FILENAME_TEMPLATE
-			'target_dir'     => self::DEFAULT_DIR_SUFFIX,
+			'target_dir'                        => self::DEFAULT_DIR_SUFFIX,
 			// files filename template is fixed by code to DEFAULT_FILES_FILENAME_TEMPLATE
-			'selected_items' => array( 'uploads' ),
+			'selected_items'                    => array( 'uploads' ),
 
 			// 自動バックアップ設定
-			'auto_backup_db_schedule'       => '',   // '' | 'daily' | 'weekly' | 'monthly'
-			'auto_backup_db_time'           => '03:00', // '00:00'〜'23:30'
-			'auto_backup_db_day_of_week'    => '0',  // 0(日)〜6(土)
-			'auto_backup_db_day'            => '1',  // 1〜28
-			'auto_backup_files_schedule'    => '',
-			'auto_backup_files_time'        => '03:00',
-			'auto_backup_files_day_of_week' => '0',
-			'auto_backup_files_day'         => '1',
+			'auto_backup_db_schedule'           => '',   // '' | 'daily' | 'weekly' | 'monthly'
+			'auto_backup_db_time'               => '03:00', // '00:00'〜'23:30'
+			'auto_backup_db_day_of_week'        => '0',  // 0(日)〜6(土)
+			'auto_backup_db_day'                => '1',  // 1〜28
+			'auto_backup_files_schedule'        => '',
+			'auto_backup_files_time'            => '03:00',
+			'auto_backup_files_day_of_week'     => '0',
+			'auto_backup_files_day'             => '1',
 			'auto_backup_db_max_generations'    => self::DEFAULT_AUTO_DB_MAX_FILES,
 			'auto_backup_files_max_generations' => self::DEFAULT_AUTO_FILES_MAX_FILES,
 			// Dropbox 上の保存数（接続済みのときのみ UI に出す。デフォルトはローカルと同じ値）
 			'auto_backup_db_max_dropbox'        => self::DEFAULT_AUTO_DB_MAX_FILES,
 			'auto_backup_files_max_dropbox'     => self::DEFAULT_AUTO_FILES_MAX_FILES,
-			'auto_backup_email_failure'     => false,
+			'auto_backup_email_failure'         => false,
 
 			// Dropbox 連携設定
-			'dropbox_use'            => false, // 「Dropbox バックアップを使う」マスタースイッチ
-			'dropbox_app_key'        => '',
+			'dropbox_use'                       => false, // 「Dropbox バックアップを使う」マスタースイッチ
+			'dropbox_app_key'                   => '',
 			// 同じ App を複数サイトで使い回しても衝突しないよう、ホスト名ベースの初期値を使用
-			'dropbox_remote_folder'  => TNBU_Dropbox::default_remote_folder(),
-			'dropbox_keep_local'     => true,
+			'dropbox_remote_folder'             => TNBU_Dropbox::default_remote_folder(),
+			'dropbox_keep_local'                => true,
 		);
 	}
 
@@ -142,5 +148,4 @@ class TNBU_Core {
 		}
 		return $opts;
 	}
-
 }

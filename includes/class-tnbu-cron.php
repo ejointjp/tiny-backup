@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * WP-Cron による自動バックアップを管理するクラス
+ *
+ * 設定に応じたスケジュールの登録・再登録、定期実行、世代数を超えた
+ * 古いバックアップの削除、失敗時のメール通知を受け持つ。
+ */
 class TNBU_Cron {
 
 	/** WP-Cron で使用するフック名 */
@@ -95,9 +101,16 @@ class TNBU_Cron {
 		}
 
 		$selected = ! empty( $opts['selected_items'] ) && is_array( $opts['selected_items'] )
-			? array_values( array_filter( array_map( function ( $p ) {
-				return ltrim( (string) $p, '/' );
-			}, $opts['selected_items'] ) ) )
+			? array_values(
+				array_filter(
+					array_map(
+						function ( $p ) {
+							return ltrim( (string) $p, '/' );
+						},
+						$opts['selected_items']
+					)
+				)
+			)
 			: array();
 
 		if ( empty( $selected ) ) {
@@ -327,9 +340,12 @@ class TNBU_Cron {
 		}
 
 		// 更新日時でソート（新しい順）
-		usort( $files, function ( $a, $b ) {
-			return filemtime( $b ) - filemtime( $a );
-		} );
+		usort(
+			$files,
+			function ( $a, $b ) {
+				return filemtime( $b ) - filemtime( $a );
+			}
+		);
 
 		// 古いファイルを削除
 		$to_delete = array_slice( $files, $max );
@@ -408,7 +424,7 @@ class TNBU_Cron {
 		$subject = sprintf( __( '[%1$s] Backup failed (%2$s)', 'tiny-backup' ), $site_name, $type_label );
 
 		/* translators: %s: backup type */
-		$body  = sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type_label );
+		$body = sprintf( __( 'Backup type: %s', 'tiny-backup' ) . "\n", $type_label );
 		/* translators: %s: failure stage (Server/Dropbox) */
 		$body .= sprintf( __( 'Failure stage: %s', 'tiny-backup' ) . "\n", $stage_label );
 		/* translators: %s: site URL */

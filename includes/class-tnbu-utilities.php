@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * バックアップ処理から共通で使うユーティリティクラス
+ *
+ * 除外判定、シンボリックリンクの循環検出、ファイル名テンプレートの展開、
+ * サイズ表記の整形など、特定の機能に属さない補助処理を提供する。
+ */
 class TNBU_Utilities {
 
 	/**
@@ -169,8 +175,9 @@ class TNBU_Utilities {
 	public static function format_file_size( $size ) {
 		$units      = array( 'B', 'KB', 'MB', 'GB' );
 		$unit_index = 0;
+		$last_index = count( $units ) - 1;
 
-		while ( $size >= 1024 && $unit_index < count( $units ) - 1 ) {
+		while ( $size >= 1024 && $unit_index < $last_index ) {
 			$size /= 1024;
 			++$unit_index;
 		}

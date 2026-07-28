@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * 管理画面からの非同期リクエストを処理するクラス
+ *
+ * バックアップの開始・進捗取得・wp-content の一覧取得に加え、
+ * admin-post 経由のダウンロードと一括削除を受け持つ。
+ */
 class TNBU_Ajax_Handler {
 
 	/**
@@ -164,9 +170,9 @@ class TNBU_Ajax_Handler {
 		if ( ! wp_verify_nonce( $nonce, 'tnbu_files_ops' ) ) {
 			wp_send_json_error( array( 'message' => 'bad_nonce' ), 403 );
 		}
-		$rel   = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
-		$rel   = ltrim( $rel, '/' );
-		$base  = trailingslashit( WP_CONTENT_DIR . '/uploads' );
+		$rel  = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
+		$rel  = ltrim( $rel, '/' );
+		$base = trailingslashit( WP_CONTENT_DIR . '/uploads' );
 
 		// 1階層のみ表示。pathが空以外の場合は許可しない
 		if ( '' !== $rel ) {
@@ -180,9 +186,10 @@ class TNBU_Ajax_Handler {
 			wp_send_json_error( array( 'message' => 'invalid_path' ), 400 );
 		}
 		$items = array();
-		$dh    = @opendir( $target );
+		$dh    = @opendir( $target ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読み取り権限のないディレクトリでは警告が出るため抑制し、戻り値で成否を判定する
 		if ( $dh ) {
-			while ( false !== ( $entry = readdir( $dh ) ) ) {
+			// continue が増分式を実行する for 形式にして、条件式での代入を避けている
+			for ( $entry = readdir( $dh ); false !== $entry; $entry = readdir( $dh ) ) {
 				if ( '.' === $entry || '..' === $entry ) {
 					continue;
 				}
@@ -292,7 +299,7 @@ class TNBU_Ajax_Handler {
 	 * @return array サニタイズ済みの選択アイテム配列
 	 */
 	private static function sanitize_selected_items_from_post() {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in array_map below
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- 下の array_map でサニタイズしている。nonce は唯一の呼び出し元 ajax_start_backup() で検証済み
 		$selected = isset( $_POST['tnbu_selected_items'] ) ? (array) wp_unslash( $_POST['tnbu_selected_items'] ) : array();
 		$selected = array_map(
 			function ( $p ) {

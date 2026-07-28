@@ -56,3 +56,6 @@ wp-content/cache/
 # Testing
 /coverage/
 /.phpunit.result.cache
+
+# phpcs
+.phpcs-cache

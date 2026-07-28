@@ -11,6 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Dropbox 連携を受け持つクラス
+ *
+ * PKCE OAuth による接続・切断、トークンの暗号化保存と更新、
+ * バックアップファイルのアップロード・一覧・削除を提供する。
+ */
 class TNBU_Dropbox {
 
 	/** OAuth 認可エンドポイント */
@@ -137,7 +143,8 @@ class TNBU_Dropbox {
 			self::AUTHORIZE_URL
 		);
 
-		wp_redirect( $authorize_url );
+		// 認可画面は Dropbox のドメインなので wp_safe_redirect（同一ドメイン制約）は使えない
+		wp_redirect( $authorize_url ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- 遷移先は自前で組み立てた Dropbox の認可 URL に限られる
 		exit;
 	}
 
@@ -156,13 +163,13 @@ class TNBU_Dropbox {
 			return;
 		}
 		// 進行中の OAuth フローが無ければ無視（誤発火対策）
-		$uid_check       = get_current_user_id();
+		$uid_check            = get_current_user_id();
 		$expected_state_check = get_transient( self::STATE_TRANSIENT_KEY . '_' . $uid_check );
 		if ( empty( $expected_state_check ) ) {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth state is validated below
-		$code  = sanitize_text_field( wp_unslash( $_GET['code'] ) );
+		$code = sanitize_text_field( wp_unslash( $_GET['code'] ) );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth state is validated below
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
 
@@ -201,11 +208,14 @@ class TNBU_Dropbox {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			self::set_flash( 'error', sprintf(
+			self::set_flash(
+				'error',
+				sprintf(
 				/* translators: %s: error message */
-				__( 'Dropbox connection failed: %s', 'tiny-backup' ),
-				$response->get_error_message()
-			) );
+					__( 'Dropbox connection failed: %s', 'tiny-backup' ),
+					$response->get_error_message()
+				)
+			);
 			wp_safe_redirect( self::settings_url() );
 			exit;
 		}
@@ -213,11 +223,14 @@ class TNBU_Dropbox {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( empty( $body['access_token'] ) || empty( $body['refresh_token'] ) ) {
 			$err = isset( $body['error_description'] ) ? $body['error_description'] : ( isset( $body['error'] ) ? $body['error'] : __( 'unknown error', 'tiny-backup' ) );
-			self::set_flash( 'error', sprintf(
+			self::set_flash(
+				'error',
+				sprintf(
 				/* translators: %s: error message */
-				__( 'Dropbox connection failed: %s', 'tiny-backup' ),
-				$err
-			) );
+					__( 'Dropbox connection failed: %s', 'tiny-backup' ),
+					$err
+				)
+			);
 			wp_safe_redirect( self::settings_url() );
 			exit;
 		}
@@ -322,9 +335,9 @@ class TNBU_Dropbox {
 	/**
 	 * 単一 upload（〜150MB）
 	 *
-	 * @param string $access_token
-	 * @param string $local_path
-	 * @param string $remote_path
+	 * @param string $access_token Dropbox API の有効なアクセストークン
+	 * @param string $local_path   アップロード元のローカルファイルパス
+	 * @param string $remote_path  Dropbox 上の保存先パス
 	 * @return true|WP_Error
 	 */
 	private static function upload_single( $access_token, $local_path, $remote_path ) {
@@ -359,13 +372,14 @@ class TNBU_Dropbox {
 	 * 分割 upload（150MB超〜数十GB）
 	 * upload_session/start → append_v2 → finish
 	 *
-	 * @param string $access_token
-	 * @param string $local_path
-	 * @param string $remote_path
+	 * @param string $access_token Dropbox API の有効なアクセストークン
+	 * @param string $local_path   アップロード元のローカルファイルパス
+	 * @param string $remote_path  Dropbox 上の保存先パス
 	 * @return true|WP_Error
 	 */
 	private static function upload_chunked( $access_token, $local_path, $remote_path ) {
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fread, WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- 数十GBのバックアップをチャンク単位で送るため、ファイル全体をメモリに載せる WP_Filesystem ではなくストリームを直接扱う
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 開けない場合は警告を出さず戻り値で判定する
 		$fp = @fopen( $local_path, 'rb' );
 		if ( ! $fp ) {
 			return new WP_Error( 'tnbu_dropbox_read', __( 'Failed to open local backup file.', 'tiny-backup' ) );
@@ -389,7 +403,7 @@ class TNBU_Dropbox {
 				'body'    => $first_chunk,
 			)
 		);
-		$check = self::check_api_response( $start_response, 'upload_session/start' );
+		$check          = self::check_api_response( $start_response, 'upload_session/start' );
 		if ( is_wp_error( $check ) ) {
 			fclose( $fp );
 			return $check;
@@ -473,7 +487,7 @@ class TNBU_Dropbox {
 					'body'    => $chunk,
 				)
 			);
-			$append_check = self::check_api_response( $append_response, 'upload_session/append_v2' );
+			$append_check    = self::check_api_response( $append_response, 'upload_session/append_v2' );
 			if ( is_wp_error( $append_check ) ) {
 				fclose( $fp );
 				return $append_check;
@@ -508,6 +522,7 @@ class TNBU_Dropbox {
 			)
 		);
 		fclose( $fp );
+		// phpcs:enable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fread, WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		return self::check_api_response( $finish_response, 'upload_session/finish' );
 	}
 
@@ -600,7 +615,7 @@ class TNBU_Dropbox {
 	/**
 	 * Dropbox 上のファイルの一時ダウンロード URL を取得する（4時間有効）
 	 *
-	 * @param string $remote_path
+	 * @param string $remote_path 対象ファイルの Dropbox 上のパス
 	 * @return string|WP_Error
 	 */
 	public static function get_temporary_link( $remote_path ) {
@@ -619,7 +634,7 @@ class TNBU_Dropbox {
 				'body'    => wp_json_encode( array( 'path' => $remote_path ) ),
 			)
 		);
-		$check = self::check_api_response( $response, 'get_temporary_link' );
+		$check    = self::check_api_response( $response, 'get_temporary_link' );
 		if ( is_wp_error( $check ) ) {
 			return $check;
 		}
@@ -652,7 +667,7 @@ class TNBU_Dropbox {
 		}
 		// Dropbox の一時 URL は外部ドメインなので wp_redirect を使用
 		// （wp_safe_redirect は同一ドメイン制約のため不可）
-		wp_redirect( $link );
+		wp_redirect( $link ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- 遷移先は Dropbox API が返した一時ダウンロード URL に限られる
 		exit;
 	}
 
@@ -700,7 +715,7 @@ class TNBU_Dropbox {
 	 * （server_modified の新しい順で残す）
 	 *
 	 * @param string $name_substring 'db-auto' または 'files-auto' を含むファイルのみ対象
-	 * @param int    $max
+	 * @param int    $max            残す世代数。これを超えた古いものを削除する
 	 * @return void
 	 */
 	public static function cleanup_old_remote( $name_substring, $max ) {
@@ -771,11 +786,14 @@ class TNBU_Dropbox {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( empty( $body['access_token'] ) ) {
 			$err = isset( $body['error_description'] ) ? $body['error_description'] : ( isset( $body['error'] ) ? $body['error'] : 'unknown' );
-			return new WP_Error( 'tnbu_dropbox_refresh', sprintf(
+			return new WP_Error(
+				'tnbu_dropbox_refresh',
+				sprintf(
 				/* translators: %s: error message */
-				__( 'Dropbox token refresh failed: %s', 'tiny-backup' ),
-				$err
-			) );
+					__( 'Dropbox token refresh failed: %s', 'tiny-backup' ),
+					$err
+				)
+			);
 		}
 		$tokens['access_token'] = (string) $body['access_token'];
 		$tokens['expires_at']   = time() + ( isset( $body['expires_in'] ) ? (int) $body['expires_in'] : 14400 ) - 60;
@@ -787,7 +805,7 @@ class TNBU_Dropbox {
 	/**
 	 * 接続済みアカウントのメールアドレスを取得（表示用）
 	 *
-	 * @param string $access_token
+	 * @param string $access_token Dropbox API の有効なアクセストークン
 	 * @return string
 	 */
 	private static function fetch_account_email( $access_token ) {
@@ -831,7 +849,7 @@ class TNBU_Dropbox {
 	/**
 	 * トークンを暗号化保存する
 	 *
-	 * @param array $tokens
+	 * @param array $tokens access_token / refresh_token / expires_at を含む配列
 	 */
 	private static function save_tokens( array $tokens ) {
 		$encrypted = self::encrypt( wp_json_encode( $tokens ) );
@@ -841,32 +859,32 @@ class TNBU_Dropbox {
 	/**
 	 * 暗号化（AES-256-CBC、AUTH_KEY 派生）
 	 *
-	 * @param string $plain
+	 * @param string $plain 暗号化する平文
 	 * @return string base64エンコード済みの「IV+暗号文」
 	 */
 	private static function encrypt( $plain ) {
 		if ( ! function_exists( 'openssl_encrypt' ) ) {
 			// openssl がない環境では base64 のみ（PoC レベル。WP標準環境は OK）
-			return 'b64:' . base64_encode( (string) $plain );
+			return 'b64:' . base64_encode( (string) $plain ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- トークンをオプションへ保存するためのエンコードで、コードの難読化ではない
 		}
-		$key   = self::derive_key();
-		$iv    = openssl_random_pseudo_bytes( 16 );
+		$key    = self::derive_key();
+		$iv     = openssl_random_pseudo_bytes( 16 );
 		$cipher = openssl_encrypt( (string) $plain, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv );
 		if ( false === $cipher ) {
 			return '';
 		}
-		return 'enc:' . base64_encode( $iv . $cipher );
+		return 'enc:' . base64_encode( $iv . $cipher ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- IV+暗号文をオプションへ保存するためのエンコードで、コードの難読化ではない
 	}
 
 	/**
 	 * 復号
 	 *
-	 * @param string $blob
+	 * @param string $blob encrypt() が返した接頭辞付きの文字列
 	 * @return string
 	 */
 	private static function decrypt( $blob ) {
 		if ( 0 === strpos( $blob, 'b64:' ) ) {
-			$decoded = base64_decode( substr( $blob, 4 ), true );
+			$decoded = base64_decode( substr( $blob, 4 ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- encrypt() が保存した値を戻すためのデコード
 			return false === $decoded ? '' : $decoded;
 		}
 		if ( 0 !== strpos( $blob, 'enc:' ) ) {
@@ -875,7 +893,7 @@ class TNBU_Dropbox {
 		if ( ! function_exists( 'openssl_decrypt' ) ) {
 			return '';
 		}
-		$raw = base64_decode( substr( $blob, 4 ), true );
+		$raw = base64_decode( substr( $blob, 4 ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- encrypt() が保存した IV+暗号文を戻すためのデコード
 		if ( false === $raw || strlen( $raw ) < 17 ) {
 			return '';
 		}
@@ -929,7 +947,7 @@ class TNBU_Dropbox {
 	/**
 	 * Dropbox 上の保存パス（フォルダ + ファイル名）
 	 *
-	 * @param string $remote_name
+	 * @param string $remote_name 保存するファイル名
 	 * @return string
 	 */
 	private static function build_remote_path( $remote_name ) {
@@ -973,7 +991,7 @@ class TNBU_Dropbox {
 	 * Dropbox-API-Arg ヘッダ用の JSON 文字列を生成
 	 * （非ASCIIは \uXXXX エスケープが必須）
 	 *
-	 * @param array $arg
+	 * @param array $arg ヘッダに載せる引数の連想配列
 	 * @return string
 	 */
 	private static function json_header_arg( array $arg ) {
@@ -1031,18 +1049,18 @@ class TNBU_Dropbox {
 	private static function generate_code_verifier() {
 		$bytes = random_bytes( 64 );
 		// URL-safe Base64（パディング除去）
-		return rtrim( strtr( base64_encode( $bytes ), '+/', '-_' ), '=' );
+		return rtrim( strtr( base64_encode( $bytes ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- PKCE（RFC 7636）が要求する URL-safe Base64
 	}
 
 	/**
 	 * PKCE: code_challenge（S256）
 	 *
-	 * @param string $verifier
+	 * @param string $verifier generate_code_verifier() が生成した code_verifier
 	 * @return string
 	 */
 	private static function code_challenge_s256( $verifier ) {
 		$hash = hash( 'sha256', $verifier, true );
-		return rtrim( strtr( base64_encode( $hash ), '+/', '-_' ), '=' );
+		return rtrim( strtr( base64_encode( $hash ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- PKCE（RFC 7636）が要求する URL-safe Base64
 	}
 
 	/**
@@ -1058,7 +1076,7 @@ class TNBU_Dropbox {
 	 * 一時メッセージ保存（管理画面側で表示）
 	 *
 	 * @param string $type 'success' or 'error'
-	 * @param string $text
+	 * @param string $text 管理画面に表示するメッセージ
 	 */
 	private static function set_flash( $type, $text ) {
 		set_transient(

@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * データベースのバックアップを実行するクラス
+ *
+ * mysqldump に頼らず PHP でダンプを生成し、設定された圧縮形式で
+ * バックアップディレクトリへ保存する。
+ */
 class TNBU_Database_Backup {
 
 	/**
@@ -40,7 +46,7 @@ class TNBU_Database_Backup {
 		$base_path     = trailingslashit( $abs_dir );
 		$sql_path      = $base_path . $base_filename . '.sql';
 
-		//export SQL via PHP dumper
+		// export SQL via PHP dumper
 		TNBU_Progress_Manager::set_progress( __( 'Starting database dump', 'tiny-backup' ), false, null );
 		$php_dump = self::dump_database_with_php( $sql_path );
 		if ( is_wp_error( $php_dump ) ) {
@@ -75,7 +81,7 @@ class TNBU_Database_Backup {
 			$zip->setCompressionIndex( 0, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
 			$zip->close();
 			wp_delete_file( $sql_path );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file() は存在しない。失敗しても警告は出さず戻り値で判定する
 			if ( ! @rename( $tmp_path, $zip_path ) ) {
 				wp_delete_file( $tmp_path );
 				return new WP_Error( 'tnbu_zip_rename', __( 'Failed to finalize ZIP file', 'tiny-backup' ) );
@@ -95,7 +101,7 @@ class TNBU_Database_Backup {
 	 */
 	protected static function dump_database_with_php( $sql_path ) {
 		global $wpdb;
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Direct file writing for SQL dump
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- SQL ダンプを逐次書き出すため直接扱う。開けない場合は警告を出さず戻り値で判定する
 		$handle = @fopen( $sql_path, 'wb' );
 		if ( ! $handle ) {
 			return new WP_Error( 'tnbu_phpdump_open', __( 'Unable to write SQL file', 'tiny-backup' ) );
@@ -202,5 +208,4 @@ class TNBU_Database_Backup {
 		}
 		return true;
 	}
-
 }

@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * バックアップ処理の進捗を管理するクラス
+ *
+ * 進捗メッセージ・完了状態・転送速度を transient に保存し、
+ * 管理画面のポーリングから参照できるようにする。
+ */
 class TNBU_Progress_Manager {
 
 	/**

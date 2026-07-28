@@ -1,5 +1,5 @@
 <?php
-/*
+/**
 Plugin Name: Tiny Backup
 Description: Create database and files backups with minimal setup.
 Version: 1.4.0
@@ -13,7 +13,7 @@ Requires PHP: 7.4
 Tested up to: 6.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-*/
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -37,6 +37,7 @@ TNBU_Cron::init();
 TNBU_Dropbox::init();
 
 // カスタム cron スケジュール（monthly）を登録
+// phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- interval は TNBU_Cron::add_cron_schedules() で定数式（30 * DAY_IN_SECONDS）を使うためスニファが値を解決できない
 add_filter( 'cron_schedules', array( 'TNBU_Cron', 'add_cron_schedules' ) );
 
 // 有効化フック（WPの定石としてメインファイルで登録）

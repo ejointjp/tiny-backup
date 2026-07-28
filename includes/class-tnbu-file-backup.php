@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * ファイル・フォルダのバックアップを実行するクラス
+ *
+ * 選択されたパスを走査して ZIP に追加する。大量のファイルでも
+ * メモリを使い切らないよう、バッチ単位で処理を進める。
+ */
 class TNBU_File_Backup {
 
 	/**
@@ -74,8 +80,7 @@ class TNBU_File_Backup {
 		if ( ! $added_any ) {
 			wp_delete_file( $tmp );
 			return new WP_Error( 'tnbu_files_empty', __( 'No files to add', 'tiny-backup' ) ); }
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- wp_move_file() doesn't exist
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file() は存在しない。失敗しても警告は出さず戻り値で判定する
 		if ( ! @rename( $tmp, $zip_path ) ) {
 			wp_delete_file( $tmp );
 			return new WP_Error( 'tnbu_zip_finalize', __( 'Failed to finalize ZIP file', 'tiny-backup' ) ); }

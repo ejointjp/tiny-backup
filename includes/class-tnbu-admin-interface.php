@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * 管理画面の表示と設定項目を組み立てるクラス
+ *
+ * メニューの登録、Settings API による設定フィールドの描画、
+ * バックアップ一覧（ローカル / Dropbox）の表示を受け持つ。
+ */
 class TNBU_Admin_Interface {
 
 	/**
@@ -22,7 +28,7 @@ class TNBU_Admin_Interface {
 				'dependencies' => array(),
 				'version'      => TNBU_Utilities::get_version(),
 			);
-			$deps = array_unique( array_merge( $asset['dependencies'], array( 'wp-i18n' ) ) );
+			$deps       = array_unique( array_merge( $asset['dependencies'], array( 'wp-i18n' ) ) );
 
 			wp_enqueue_style(
 				'tnbu-style',
@@ -204,7 +210,7 @@ JS;
 			$valid_schedules[] = 'every_minute';
 		}
 		foreach ( array( 'auto_backup_db', 'auto_backup_files' ) as $prefix ) {
-			$sched = isset( $input[ $prefix . '_schedule' ] ) ? sanitize_text_field( $input[ $prefix . '_schedule' ] ) : '';
+			$sched                           = isset( $input[ $prefix . '_schedule' ] ) ? sanitize_text_field( $input[ $prefix . '_schedule' ] ) : '';
 			$output[ $prefix . '_schedule' ] = in_array( $sched, $valid_schedules, true ) ? $sched : '';
 
 			$time = isset( $input[ $prefix . '_time' ] ) ? sanitize_text_field( $input[ $prefix . '_time' ] ) : '03:00';
@@ -214,29 +220,29 @@ JS;
 				$output[ $prefix . '_time' ] = '03:00';
 			}
 
-			$dow = isset( $input[ $prefix . '_day_of_week' ] ) ? (int) $input[ $prefix . '_day_of_week' ] : 0;
+			$dow                                = isset( $input[ $prefix . '_day_of_week' ] ) ? (int) $input[ $prefix . '_day_of_week' ] : 0;
 			$output[ $prefix . '_day_of_week' ] = (string) max( 0, min( 6, $dow ) );
 
-			$day = isset( $input[ $prefix . '_day' ] ) ? (int) $input[ $prefix . '_day' ] : 1;
+			$day                        = isset( $input[ $prefix . '_day' ] ) ? (int) $input[ $prefix . '_day' ] : 1;
 			$output[ $prefix . '_day' ] = (string) max( 1, min( 28, $day ) );
 		}
 
-		$max_gen = isset( $input['auto_backup_db_max_generations'] ) ? (int) $input['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		$max_gen                                  = isset( $input['auto_backup_db_max_generations'] ) ? (int) $input['auto_backup_db_max_generations'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
 		$output['auto_backup_db_max_generations'] = max( 1, min( 100, $max_gen ) );
 
-		$max_gen = isset( $input['auto_backup_files_max_generations'] ) ? (int) $input['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		$max_gen                                     = isset( $input['auto_backup_files_max_generations'] ) ? (int) $input['auto_backup_files_max_generations'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 		$output['auto_backup_files_max_generations'] = max( 1, min( 100, $max_gen ) );
 
-		$max_dbx = isset( $input['auto_backup_db_max_dropbox'] ) ? (int) $input['auto_backup_db_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
+		$max_dbx                              = isset( $input['auto_backup_db_max_dropbox'] ) ? (int) $input['auto_backup_db_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_DB_MAX_FILES;
 		$output['auto_backup_db_max_dropbox'] = max( 1, min( 100, $max_dbx ) );
 
-		$max_dbx = isset( $input['auto_backup_files_max_dropbox'] ) ? (int) $input['auto_backup_files_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
+		$max_dbx                                 = isset( $input['auto_backup_files_max_dropbox'] ) ? (int) $input['auto_backup_files_max_dropbox'] : TNBU_Core::DEFAULT_AUTO_FILES_MAX_FILES;
 		$output['auto_backup_files_max_dropbox'] = max( 1, min( 100, $max_dbx ) );
 
 		$output['auto_backup_email_failure'] = ! empty( $input['auto_backup_email_failure'] );
 
 		// Dropbox 連携
-		$app_key                   = isset( $input['dropbox_app_key'] ) ? sanitize_text_field( $input['dropbox_app_key'] ) : '';
+		$app_key = isset( $input['dropbox_app_key'] ) ? sanitize_text_field( $input['dropbox_app_key'] ) : '';
 		// App key は英数記号のみ。万一の混入文字を弾く
 		$output['dropbox_app_key'] = preg_replace( '/[^A-Za-z0-9_-]/', '', $app_key );
 
@@ -442,21 +448,25 @@ JS;
 	 */
 	public static function field_auto_backup_email() {
 		$opts    = TNBU_Core::get_options();
-		$key     = esc_attr( TNBU_Core::OPTION_KEY );
+		$key     = TNBU_Core::OPTION_KEY;
 		$email   = get_option( 'admin_email' );
 		$failure = ! empty( $opts['auto_backup_email_failure'] );
 		?>
 		<label>
-			<input type="hidden" name="<?php echo $key; ?>[auto_backup_email_failure]" value="0" />
-			<input type="checkbox" name="<?php echo $key; ?>[auto_backup_email_failure]" value="1" <?php checked( $failure ); ?> />
+			<input type="hidden" name="<?php echo esc_attr( $key ); ?>[auto_backup_email_failure]" value="0" />
+			<input type="checkbox" name="<?php echo esc_attr( $key ); ?>[auto_backup_email_failure]" value="1" <?php checked( $failure ); ?> />
 			<?php echo esc_html__( 'Email me when a backup fails', 'tiny-backup' ); ?>
 		</label>
 		<p class="description">
-			<?php echo esc_html( sprintf(
+			<?php
+			echo esc_html(
+				sprintf(
 				/* translators: %s: admin email address */
-				__( 'Notifications go to %s', 'tiny-backup' ),
-				$email
-			) ); ?>
+					__( 'Notifications go to %s', 'tiny-backup' ),
+					$email
+				)
+			);
+			?>
 		</p>
 		<?php
 	}
@@ -536,12 +546,12 @@ JS;
 	 */
 	public static function field_dropbox_use() {
 		$opts = TNBU_Core::get_options();
-		$key  = esc_attr( TNBU_Core::OPTION_KEY );
+		$key  = TNBU_Core::OPTION_KEY;
 		$on   = ! empty( $opts['dropbox_use'] );
 		?>
 		<label>
-			<input type="hidden" name="<?php echo $key; ?>[dropbox_use]" value="0" />
-			<input type="checkbox" id="tnbu-dropbox-use" name="<?php echo $key; ?>[dropbox_use]" value="1" <?php checked( $on ); ?> />
+			<input type="hidden" name="<?php echo esc_attr( $key ); ?>[dropbox_use]" value="0" />
+			<input type="checkbox" id="tnbu-dropbox-use" name="<?php echo esc_attr( $key ); ?>[dropbox_use]" value="1" <?php checked( $on ); ?> />
 			<?php echo esc_html__( 'Send backups to Dropbox', 'tiny-backup' ); ?>
 		</label>
 		<p class="description">
@@ -590,12 +600,12 @@ JS;
 	 */
 	public static function field_dropbox_options() {
 		$opts       = TNBU_Core::get_options();
-		$key        = esc_attr( TNBU_Core::OPTION_KEY );
+		$key        = TNBU_Core::OPTION_KEY;
 		$keep_local = ! empty( $opts['dropbox_keep_local'] );
 		?>
 		<label>
-			<input type="hidden" name="<?php echo $key; ?>[dropbox_keep_local]" value="0" />
-			<input type="checkbox" name="<?php echo $key; ?>[dropbox_keep_local]" value="1" <?php checked( $keep_local ); ?> />
+			<input type="hidden" name="<?php echo esc_attr( $key ); ?>[dropbox_keep_local]" value="0" />
+			<input type="checkbox" name="<?php echo esc_attr( $key ); ?>[dropbox_keep_local]" value="1" <?php checked( $keep_local ); ?> />
 			<?php echo esc_html__( 'Also keep a local copy on the server', 'tiny-backup' ); ?>
 		</label>
 		<p class="description"><?php echo esc_html__( 'When unchecked, local backup files are deleted right after they are uploaded to Dropbox.', 'tiny-backup' ); ?></p>
@@ -616,11 +626,13 @@ JS;
 					<strong><?php echo esc_html__( 'Status:', 'tiny-backup' ); ?></strong>
 					<?php
 					$email = TNBU_Dropbox::get_connected_account_email();
-					echo esc_html( sprintf(
+					echo esc_html(
+						sprintf(
 						/* translators: %s: Dropbox account email */
-						__( 'Connected as %s', 'tiny-backup' ),
-						'' !== $email ? $email : __( '(unknown)', 'tiny-backup' )
-					) );
+							__( 'Connected as %s', 'tiny-backup' ),
+							'' !== $email ? $email : __( '(unknown)', 'tiny-backup' )
+						)
+					);
 					?>
 				</p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">

@@ -1,6 +1,6 @@
 {
   "name": "tiny-backup",
-  "version": "0.1.0",
+  "version": "1.4.1",
   "description": "WordPress plugin admin assets",
   "private": true,
   "scripts": {

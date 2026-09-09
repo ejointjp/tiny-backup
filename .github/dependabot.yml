@@ -23,8 +23,3 @@ updates:
 # npm (pnpm) は意図的に対象外。
 # wp-scripts の依存ツリーが巨大で pnpm-lock.yaml の差分が毎回数万行になり、
 # レビューが成立しない。ビルド依存は必要なときに意図的に上げる。
-
-# TODO: push / PR で動く ci.yml を追加する。
-# 現状は phpcs の設定（.phpcs.xml に <file> が無い）が未完のため、
-# lint 環境の移行が終わってから ~/.claude/standards/github-actions.md の
-# テンプレートをもとに追加すること。

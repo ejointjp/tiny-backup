@@ -2,7 +2,7 @@
 /**
 Plugin Name: Tiny Backup
 Description: Create database and files backups with minimal setup.
-Version: 1.4.1
+Version: 1.4.2
 Author: Takashi Fujisaki
 Plugin URI: https://wordpress.org/plugins/tiny-backup/
 Author URI: https://yuiami.jp
@@ -10,7 +10,7 @@ Text Domain: tiny-backup
 Domain Path: /languages
 Requires at least: 6.0
 Requires PHP: 7.4
-Tested up to: 7.0
+Tested up to: 7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */

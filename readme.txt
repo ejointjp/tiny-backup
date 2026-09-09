@@ -2,9 +2,9 @@
 Contributors: ejointjp
 Tags: backup, database, files, zip, admin
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,6 +71,11 @@ You can select the entire uploads folder or individual subfolders directly under
 3. Backup screen — Run manual backups and manage backup files
 
 == Changelog ==
+
+= 1.4.2 =
+
+- Confirmed compatibility with WordPress 7.1
+- Removed screenshot images that were accidentally bundled in the plugin package. The download is about 400KB smaller
 
 = 1.4.1 =
 

@@ -3,6 +3,7 @@
 .vscode/
 .git
 .github/
+.wordpress-org/
 .gitignore
 .distignore
 .phpcs.xml.dist

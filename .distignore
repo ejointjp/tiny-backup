@@ -14,6 +14,6 @@ package.json
 pnpm-lock.yaml
 pnpm-workspace.yaml
 vite.config.js
-readme-ja.txt
 test/
 tests/
+languages/readme/

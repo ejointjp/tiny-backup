@@ -1,0 +1,295 @@
+# Translation of Plugins - Tiny Backup - Stable Readme (latest release) in Japanese
+# This file is distributed under the same license as the Plugins - Tiny Backup - Stable Readme (latest release) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: +0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: GlotPress/4.1.0\n"
+"Language: ja_JP\n"
+"Project-Id-Version: Plugins - Tiny Backup - Stable Readme (latest release)\n"
+
+#. Short description.
+msgid ""
+"Simple and minimal backup plugin for WordPress. Create database and files "
+"backups manually or automatically on a schedule."
+msgstr ""
+"シンプルで最小限の WordPress 向けバックアッププラグイン。データベースとファイ"
+"ルのバックアップを、手動またはスケジュールによる自動で作成できます。"
+
+#. Plugin name.
+msgid "Tiny Backup"
+msgstr "Tiny Backup"
+
+#. Found in faq paragraph.
+msgid ""
+"You can select the entire uploads folder or individual subfolders directly "
+"under it. Subfolders of subfolders are not selectable."
+msgstr ""
+"uploads フォルダー全体か、その直下のサブフォルダーを個別に選択できます。サブ"
+"フォルダーのさらに下の階層は選択できません。"
+
+#. Found in faq paragraph.
+msgid ""
+"WP-Cron is triggered by site visits, so the actual execution time may differ "
+"slightly from the configured time on low-traffic sites. The backup will run "
+"on the next page load after the scheduled time."
+msgstr ""
+"WP-Cron はサイトへのアクセスをきっかけに動くため、アクセスの少ないサイトでは"
+"実際の実行時刻が設定した時刻と多少ずれることがあります。バックアップは設定時"
+"刻を過ぎた最初のページ読み込み時に実行されます。"
+
+#. Found in faq paragraph.
+msgid ""
+"Yes. As of version 1.3.0, you can configure automatic backups for database "
+"and files independently using WP-Cron. Options include daily, weekly, and "
+"monthly schedules."
+msgstr ""
+"はい。バージョン1.3.0以降、WP-Cron を使ってデータベースとファイルの自動バック"
+"アップをそれぞれ個別に設定できます。毎日・毎週・毎月のスケジュールを選べま"
+"す。"
+
+#. Found in faq paragraph.
+msgid "Backups are saved to <code>wp-content/tiny-backup</code> by default."
+msgstr ""
+"バックアップの保存先は初期設定では <code>wp-content/tiny-backup</code> です。"
+
+#. Found in faq header.
+msgid "What folders can I select for file backup?"
+msgstr "ファイルバックアップではどのフォルダーを選択できますか ?"
+
+#. Found in faq header.
+msgid "Does scheduled backup run at the exact time I set?"
+msgstr "自動バックアップは設定した時刻ちょうどに実行されますか ?"
+
+#. Found in installation list item.
+msgid ""
+"Click \"Database Backup\" or \"Files Backup\" to run a manual backup, or "
+"configure Auto Backup settings."
+msgstr ""
+"「データベースバックアップ」または「ファイルバックアップ」をクリックすると手"
+"動バックアップを実行できます。自動バックアップの設定もここで行えます。"
+
+#. Found in description paragraph.
+msgid "<strong>General</strong>"
+msgstr "<strong>全般</strong>"
+
+#. Found in description paragraph.
+msgid "<strong>Auto Backup (WP-Cron)</strong>"
+msgstr "<strong>自動バックアップ (WP-Cron)</strong>"
+
+#. Found in description paragraph.
+msgid "<strong>Manual Backup</strong>"
+msgstr "<strong>手動バックアップ</strong>"
+
+#. Found in description list item.
+msgid "Backup files are stored in <code>wp-content/tiny-backup</code>"
+msgstr ""
+"バックアップファイルは <code>wp-content/tiny-backup</code> に保存されます"
+
+#. Found in description list item.
+msgid ""
+"Email notifications on success and/or failure (sent to the admin email "
+"address)"
+msgstr "成功時・失敗時のメール通知 (管理者のメールアドレス宛に送信)"
+
+#. Found in description list item.
+msgid ""
+"Manage retention: set max generations for database and files independently"
+msgstr "世代管理: データベースとファイルで保持する最大世代数を個別に設定"
+
+#. Found in description list item.
+msgid "Configure time, day of week, or day of month for each schedule"
+msgstr "スケジュールごとに時刻・曜日・日付を設定"
+
+#. Found in description list item.
+msgid ""
+"Set separate schedules for database and files backups (daily / weekly / "
+"monthly)"
+msgstr ""
+"データベースとファイルのバックアップに別々のスケジュールを設定 (毎日 / 毎"
+"週 / 毎月)"
+
+#. Found in description list item.
+msgid "Clear progress indicator during backup"
+msgstr "バックアップ中の進行状況をわかりやすく表示"
+
+#. Found in description list item.
+msgid ""
+"Files backup from your uploads folder — select specific subfolders as needed"
+msgstr ""
+"uploads フォルダーからのファイルバックアップ。必要に応じてサブフォルダーを個"
+"別に選択可能"
+
+#. Found in description list item.
+msgid "Database backup (SQL inside ZIP) with a single click"
+msgstr "ワンクリックでのデータベースバックアップ (ZIP 内に SQL を格納)"
+
+#. Screenshot description.
+msgid "Backup screen — Run manual backups and manage backup files"
+msgstr "バックアップ画面 — 手動バックアップの実行とバックアップファイルの管理"
+
+#. Screenshot description.
+msgid ""
+"Auto Backup settings — Configure separate schedules, retention, and email "
+"notifications for database and files"
+msgstr ""
+"自動バックアップ設定 — データベースとファイルそれぞれのスケジュール、世代管"
+"理、メール通知を設定"
+
+#. Screenshot description.
+msgid "Settings screen — Select backup items from the uploads folder"
+msgstr "設定画面 — uploads フォルダーからバックアップ対象を選択"
+
+#. Found in faq paragraph.
+msgid ""
+"The destination cannot be changed intentionally. If there are many requests, "
+"we may add this feature."
+msgstr ""
+"保存先は意図的に変更できないようにしています。ご要望が多ければ、この機能の追"
+"加を検討します。"
+
+#. Found in faq header.
+msgid "Are scheduled backups supported?"
+msgstr "自動バックアップに対応していますか ?"
+
+#. Found in faq header.
+msgid "Can I change the destination directory?"
+msgstr "保存先のディレクトリを変更できますか ?"
+
+#. Found in faq header.
+msgid "Where are backups saved?"
+msgstr "バックアップはどこに保存されますか ?"
+
+#. Found in installation list item.
+msgid "Go to Tools → Tiny Backup."
+msgstr "ツール → Tiny Backup を開きます。"
+
+#. Found in installation list item.
+msgid "Activate the plugin through the 'Plugins' screen in WordPress."
+msgstr "WordPress の「プラグイン」画面でプラグインを有効化します。"
+
+#. Found in installation list item.
+msgid ""
+"Upload the plugin to the <code>/wp-content/plugins/</code> directory or "
+"install via the WordPress Plugins screen."
+msgstr ""
+"プラグインを <code>/wp-content/plugins/</code> ディレクトリにアップロードする"
+"か、WordPress のプラグイン画面からインストールします。"
+
+#. Found in description paragraph.
+msgid ""
+"This plugin is ideal for small to medium sites that need simple, low-"
+"overhead backups."
+msgstr ""
+"シンプルで負荷の軽いバックアップを求める、小規模から中規模のサイトに向いたプ"
+"ラグインです。"
+
+#. Found in description paragraph.
+msgid ""
+"Tiny Backup is a WordPress plugin that allows you to create backup files "
+"simply and without any complicated configuration.\n"
+"You can create and download the bare minimum backup with just one click, "
+"stress-free."
+msgstr ""
+"Tiny Backupは、複雑な設定なしでシンプルにバックアップファイルを作成できる"
+"WordPressプラグインです。\n"
+"必要最小限のバックアップを、ワンクリックでストレスなく作成してダウンロードで"
+"きます。"
+
+#. Found in description list item.
+msgid "No external services; everything runs on your server"
+msgstr "外部サービスを使わず、すべてサーバー内で完結"
+
+#. Found in changelog list item.
+msgid ""
+"Removed screenshot images that were accidentally bundled in the plugin "
+"package. The download is about 400KB smaller"
+msgstr ""
+"プラグインのパッケージに誤って含まれていたスクリーンショット画像を削除しまし"
+"た。ダウンロードサイズが約400KB 小さくなります"
+
+#. Found in changelog list item.
+msgid "Confirmed compatibility with WordPress 7.1"
+msgstr "WordPress 7.1との互換性を確認しました"
+
+#. Found in changelog list item.
+msgid ""
+"Internal code quality work to meet the WordPress Coding Standards. No "
+"changes to how the plugin behaves"
+msgstr ""
+"WordPress コーディング規約に準拠するための内部的なコード品質の改善。プラグイ"
+"ンの動作に変更はありません"
+
+#. Found in changelog list item.
+msgid "Confirmed compatibility with WordPress 7.0"
+msgstr "WordPress 7.0との互換性を確認しました"
+
+#. Found in changelog list item.
+msgid ""
+"Show Dropbox backup subfolder reference under the Backup files on Dropbox "
+"section"
+msgstr ""
+"「Dropbox へのバックアップ」セクションに、Dropbox 側のバックアップ用サブフォ"
+"ルダーを表示するようにしました"
+
+#. Found in changelog list item.
+msgid "Show server backup destination path under the Backup files section"
+msgstr ""
+"「ファイルのバックアップ」セクションに、サーバー側の保存先パスを表示するよう"
+"にしました"
+
+#. Found in changelog list item.
+msgid "Internal improvements and refactoring."
+msgstr "内部的な改善とリファクタリング。"
+
+#. Found in changelog list item.
+msgid "Introduced wp-scripts build pipeline for admin assets"
+msgstr "管理画面のアセットに wp-scripts のビルドパイプラインを導入"
+
+#. Found in changelog list item.
+msgid ""
+"Limited file backup scope to uploads folder (direct subfolders selectable)"
+msgstr ""
+"ファイルバックアップの対象を uploads フォルダーに限定 (直下のサブフォルダーを"
+"選択可能)"
+
+#. Found in changelog list item.
+msgid ""
+"Split manual backup into separate \"Database Backup\" and \"Files Backup\" "
+"buttons"
+msgstr ""
+"手動バックアップを「データベースバックアップ」と「ファイルバックアップ」の2つ"
+"のボタンに分割"
+
+#. Found in changelog list item.
+msgid "Email notifications on success and/or failure"
+msgstr "成功時・失敗時のメール通知"
+
+#. Found in changelog list item.
+msgid "Configurable retention (max generations) per backup type"
+msgstr "バックアップの種類ごとに保持する世代数を設定可能に"
+
+#. Found in changelog list item.
+msgid "Database and files can be scheduled independently"
+msgstr "データベースとファイルのスケジュールを個別に設定可能に"
+
+#. Found in changelog list item.
+msgid "Added auto backup feature using WP-Cron (daily / weekly / monthly)"
+msgstr "WP-Cron を使った自動バックアップ機能を追加 (毎日 / 毎週 / 毎月)"
+
+#. Found in changelog list item.
+msgid ""
+"Added an action link to the plugin list for quick access to the settings "
+"page."
+msgstr "プラグイン一覧に、設定ページへすぐ移動できるリンクを追加しました。"
+
+#. Found in changelog list item.
+msgid "Bug fix."
+msgstr "バグ修正。"
+
+#. Found in changelog list item.
+msgid "Initial Release."
+msgstr "初回リリース。"

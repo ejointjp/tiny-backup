@@ -179,7 +179,7 @@ msgstr "バックアップファイルが見つかりません"
 
 #: includes/class-tnbu-admin-interface.php:776
 msgid "Delete the selected files. Are you sure?"
-msgstr "選択したファイルを削除します。よろしいですか？"
+msgstr "選択したファイルを削除します。よろしいですか ?"
 
 #: includes/class-tnbu-admin-interface.php:782
 #: includes/class-tnbu-admin-interface.php:850
@@ -363,11 +363,11 @@ msgstr "テーブルを処理中: %1$s (%2$d/%3$d)"
 #: includes/class-tnbu-database-backup.php:193
 #, php-format
 msgid "Processing table: %1$s (%2$d/%3$d rows)"
-msgstr "テーブルを処理中: %1$s (%2$d/%3$d 行)"
+msgstr "テーブルを処理中: %1$s (%2$d/%3$d行)"
 
 #: includes/class-tnbu-database-backup.php:201
 msgid "PHP dump failed (empty file)"
-msgstr "PHP ダンプに失敗しました（空のファイル）"
+msgstr "PHP ダンプに失敗しました (空のファイル)"
 
 #: includes/class-tnbu-file-backup.php:53
 msgid "Starting file scan"
@@ -377,7 +377,7 @@ msgstr "ファイルのスキャンを開始"
 #: includes/class-tnbu-file-backup.php:57
 #, php-format
 msgid "File scan completed: %d files"
-msgstr "ファイルスキャンが完了: %d 件"
+msgstr "ファイルスキャンが完了: %d件"
 
 #. translators: 1: processed file count, 2: total files
 #: includes/class-tnbu-file-backup.php:68
@@ -455,7 +455,7 @@ msgstr "サーバー"
 
 #: includes/class-tnbu-admin-interface.php:481
 msgid "How to set up Dropbox (click to expand)"
-msgstr "Dropbox のセットアップ手順（クリックで開く）"
+msgstr "Dropbox のセットアップ手順 (クリックで開く)"
 
 #: includes/class-tnbu-admin-interface.php:483
 msgid "Send backups to your own Dropbox account. Setup is free and requires no review by Dropbox."
@@ -481,7 +481,7 @@ msgstr "Type of access: <strong>App folder</strong>"
 
 #: includes/class-tnbu-admin-interface.php:504
 msgid "Name: anything you like (e.g. \"MySite Backup\")"
-msgstr "Name: 任意の名前（例: \"MySite Backup\"）"
+msgstr "Name: 任意の名前 (例: \"MySite Backup\")"
 
 #: includes/class-tnbu-admin-interface.php:508
 msgid "On the app's <strong>Settings</strong> tab, paste the URL below into <strong>OAuth 2 Redirect URIs</strong> and click <strong>Add</strong>:"
@@ -540,11 +540,11 @@ msgstr "%s として接続済み"
 
 #: includes/class-tnbu-admin-interface.php:622
 msgid "(unknown)"
-msgstr "（不明）"
+msgstr "(不明)"
 
 #: includes/class-tnbu-admin-interface.php:630
 msgid "Disconnect from Dropbox?"
-msgstr "Dropbox から切断しますか？"
+msgstr "Dropbox から切断しますか ?"
 
 #: includes/class-tnbu-admin-interface.php:631
 msgid "Disconnect from Dropbox"
@@ -578,13 +578,13 @@ msgstr "Dropbox にバックアップファイルがありません"
 
 #: includes/class-tnbu-admin-interface.php:844
 msgid "Delete the selected files from Dropbox. Are you sure?"
-msgstr "選択したファイルを Dropbox から削除します。よろしいですか？"
+msgstr "選択したファイルを Dropbox から削除します。よろしいですか ?"
 
 #. translators: 1: backup file name, 2: error message
 #: includes/class-tnbu-ajax-handler.php:112
 #, php-format
 msgid "Backup completed (%1$s) but Dropbox upload failed: %2$s"
-msgstr "バックアップ完了（%1$s）しましたが、Dropbox アップロードに失敗しました: %2$s"
+msgstr "バックアップ完了 (%1$s) しましたが、Dropbox アップロードに失敗しました: %2$s"
 
 #. translators: %s: error message
 #: includes/class-tnbu-ajax-handler.php:122
@@ -667,7 +667,7 @@ msgstr "Dropbox 上の選択したファイルを削除しました。"
 #: includes/class-tnbu-dropbox.php:689
 #, php-format
 msgid "Dropbox deletion: %1$d succeeded, %2$d failed."
-msgstr "Dropbox からの削除: 成功 %1$d 件 / 失敗 %2$d 件"
+msgstr "Dropbox からの削除: 成功%1$d件 / 失敗%2$d件"
 
 #: includes/class-tnbu-dropbox.php:744
 msgid "Dropbox is not connected."
@@ -683,7 +683,7 @@ msgstr "Dropbox のトークン更新に失敗しました: %s"
 #: includes/class-tnbu-dropbox.php:1018
 #, php-format
 msgid "Dropbox API error (%1$s, HTTP %2$d): %3$s"
-msgstr "Dropbox API エラー（%1$s, HTTP %2$d）: %3$s"
+msgstr "Dropbox API エラー (%1$s, HTTP %2$d): %3$s"
 
 #: includes/class-tnbu-admin-interface.php:452
 msgid "Email me when a backup fails"
@@ -699,7 +699,7 @@ msgstr "通知先: %s"
 #: includes/class-tnbu-cron.php:408
 #, php-format
 msgid "[%1$s] Backup failed (%2$s)"
-msgstr "[%1$s] バックアップ失敗（%2$s）"
+msgstr "[%1$s] バックアップ失敗 (%2$s)"
 
 #. translators: %s: failure stage (Server/Dropbox)
 #: includes/class-tnbu-cron.php:413

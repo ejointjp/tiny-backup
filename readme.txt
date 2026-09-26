@@ -31,7 +31,7 @@ You can create and download the bare minimum backup with just one click, stress-
 **General**
 
 - No external services; everything runs on your server
-- Backup files are stored in `wp-content/tiny-backup`
+- Backup files are stored in `wp-content/uploads/tiny-backup-datas`, protected by an `.htaccess` file and randomized file names
 
 This plugin is ideal for small to medium sites that need simple, low-overhead backups.
 
@@ -46,11 +46,23 @@ This plugin is ideal for small to medium sites that need simple, low-overhead ba
 
 = Where are backups saved? =
 
-Backups are saved to `wp-content/tiny-backup` by default.
+Backups are saved to `wp-content/uploads/tiny-backup-datas`. The plugin protects this folder with an `.htaccess` file (Apache / LiteSpeed) and an empty `index.php`, and every backup file name includes a random string so that it cannot be guessed.
+
+If your server does not read `.htaccess` files (for example nginx), Tiny Backup shows a warning on its settings page. In that case, block the folder in your server configuration. For nginx:
+
+`location ^~ /wp-content/uploads/tiny-backup-datas/ { deny all; }`
 
 = Can I change the destination directory? =
 
-The destination cannot be changed intentionally. If there are many requests, we may add this feature.
+Yes. Add the following to `wp-config.php` with an absolute path, preferably outside the public web folder:
+
+`define( 'TNBU_BACKUP_DIR', '/path/outside/public/folder/tiny-backup' );`
+
+Notes:
+
+- The path must be absolute and writable by the web server.
+- Tiny Backup does not add `.htaccess` or `index.php` to a custom folder, so choose a folder that is not reachable from the web.
+- Existing backups are not moved. Move them by hand if you want to keep them in the new folder.
 
 = Are scheduled backups supported? =
 

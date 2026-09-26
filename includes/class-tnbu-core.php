@@ -22,8 +22,9 @@ class TNBU_Core {
 	 * 設定の初期値（編集しやすいよう上部に集約）
 	 * 必要に応じてここだけ変更すれば全体に反映されます。
 	 */
-	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db';
-	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
+	// {token}は推測できない16桁の16進数。保存先がWebから読める環境でもファイル名を当てられないようにする
+	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-{token}';
+	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-{token}';
 	const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // uploadsにこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
@@ -123,8 +124,8 @@ class TNBU_Core {
 	}
 
 	// 自動バックアップのファイル名テンプレート（手動名と揃えて末尾に -auto を付ける）
-	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto';
-	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto';
+	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto-{token}';
+	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto-{token}';
 
 	// 自動バックアップの最大保存数デフォルト（古いものから順に自動削除）
 	const DEFAULT_AUTO_DB_MAX_FILES    = 10;

@@ -133,6 +133,23 @@ class TNBU_Utilities {
 	}
 
 	/**
+	 * ファイル名に付けるランダムなトークンを生成する
+	 *
+	 * 16桁の16進数（64ビット）。wp_rand()はrandom_int()を使うため推測できない。
+	 * 英数字ではなく16進数にするのは、トークンの中にautoという並びが現れないようにするため。
+	 * 現れると、手動バックアップが世代管理の「-db-auto-」やDropbox側の「db-auto」の部分一致に誤って掛かる。
+	 *
+	 * @return string 16桁の16進数（小文字）
+	 */
+	public static function generate_filename_token() {
+		$token = '';
+		for ( $i = 0; $i < 16; $i++ ) {
+			$token .= dechex( wp_rand( 0, 15 ) );
+		}
+		return $token;
+	}
+
+	/**
 	 * ファイル名テンプレート内の変数を実際の値に置換する
 	 *
 	 * @param string $template テンプレート文字列
@@ -144,8 +161,9 @@ class TNBU_Utilities {
 		$replaced = strtr(
 			$template,
 			array(
-				'{date}' => $date,
-				'{db}'   => $db,
+				'{date}'  => $date,
+				'{db}'    => $db,
+				'{token}' => self::generate_filename_token(),
 			)
 		);
 		return $replaced;

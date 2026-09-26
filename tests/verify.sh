@@ -66,4 +66,10 @@ run_case backup-dir-custom.php require-custom-dir.php
 run_case backup-dir-relative.php require-relative-dir.php
 
 echo
+echo "=== ファイル名のトークン ==="
+run_case filename-token.php
+run_case manual-backup.php
+run_case cron-generations.php
+
+echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

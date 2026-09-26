@@ -1081,7 +1081,7 @@ EOF
 ### Task 4: 既存サイトの移行
 
 **Files:**
-- Modify: `includes/class-tnbu-storage.php`（定数と`init()`・`maybe_migrate()`・`rename_legacy_files()`を追加）
+- Modify: `includes/class-tnbu-storage.php`（定数と`init()`・`maybe_migrate()`・`rename_legacy_files()`を追加。`cleanup_work_files()`の`scandir()`失敗時のログを追加）
 - Modify: `tiny-backup.php:34-37`（`TNBU_Storage::init()`）
 - Create: `tests/storage-migrate.php`
 - Modify: `tests/verify.sh`
@@ -1257,6 +1257,8 @@ tests/verify.sh
 	private static function rename_legacy_files( $dir ) {
 		$entries = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読めないときは警告を出さず戻り値で判定する
 		if ( ! is_array( $entries ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- initで走るため画面に出せない
+			error_log( 'Tiny Backup: could not read backup directory: ' . $dir );
 			return;
 		}
 		foreach ( $entries as $name ) {
@@ -1289,6 +1291,30 @@ tests/verify.sh
 
 ```php
 TNBU_Storage::init();
+```
+
+あわせて、Task 3で入れた`cleanup_work_files()`の`scandir()`が失敗したときも黙って戻らないようにする（エラーはサイレントに握りつぶさない）。`includes/class-tnbu-storage.php`の`cleanup_work_files()`にある次の部分を置き換える。
+
+置き換え前:
+
+```php
+		$entries = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読めないときは警告を出さず戻り値で判定する
+		if ( ! is_array( $entries ) ) {
+			return;
+		}
+		$threshold = time() - self::WORK_FILE_MAX_AGE;
+```
+
+置き換え後:
+
+```php
+		$entries = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読めないときは警告を出さず戻り値で判定する
+		if ( ! is_array( $entries ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 管理画面のないWP-Cronからも呼ばれるため
+			error_log( 'Tiny Backup: could not read backup directory: ' . $dir );
+			return;
+		}
+		$threshold = time() - self::WORK_FILE_MAX_AGE;
 ```
 
 - [ ] **Step 4: テストとlintを通す**

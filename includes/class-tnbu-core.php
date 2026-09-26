@@ -40,15 +40,66 @@ class TNBU_Core {
 	}
 
 	/**
+	 * 既定のバックアップディレクトリのパスを取得する
+	 * wp_upload_dir()のuploads配下にDEFAULT_DIR_SUFFIXを付けたもの
+	 *
+	 * @return string 既定のバックアップディレクトリの絶対パス
+	 */
+	public static function get_default_backup_dir() {
+		$upload_dir = wp_upload_dir();
+		return trailingslashit( $upload_dir['basedir'] ) . self::DEFAULT_DIR_SUFFIX;
+	}
+
+	/**
+	 * wp-config.phpのTNBU_BACKUP_DIRで指定された保存先を取得する
+	 * 絶対パスのときだけ採用する。リクエストの種類ごとにカレントディレクトリが変わり、
+	 * 相対パスでは保存先が定まらないため
+	 *
+	 * @return string 保存先の絶対パス（末尾のスラッシュなし）。指定がない・使えないときは空文字列
+	 */
+	public static function get_custom_backup_dir() {
+		if ( ! defined( 'TNBU_BACKUP_DIR' ) ) {
+			return '';
+		}
+		$dir = trim( (string) TNBU_BACKUP_DIR );
+		if ( '' === $dir || ! path_is_absolute( $dir ) ) {
+			return '';
+		}
+		return untrailingslashit( $dir );
+	}
+
+	/**
+	 * 独自の保存先（TNBU_BACKUP_DIR）を使っているか
+	 *
+	 * @return bool
+	 */
+	public static function is_custom_backup_dir() {
+		return '' !== self::get_custom_backup_dir();
+	}
+
+	/**
+	 * TNBU_BACKUP_DIRが定義されているのに使えない値（相対パス）か
+	 * 管理画面で注意を出すために使う
+	 *
+	 * @return bool
+	 */
+	public static function has_invalid_backup_dir_constant() {
+		if ( ! defined( 'TNBU_BACKUP_DIR' ) ) {
+			return false;
+		}
+		$dir = trim( (string) TNBU_BACKUP_DIR );
+		return '' !== $dir && ! path_is_absolute( $dir );
+	}
+
+	/**
 	 * バックアップディレクトリのパスを取得する
-	 * wp_upload_dir()を使用してアップロードディレクトリに保存する
+	 * TNBU_BACKUP_DIRが絶対パスで定義されていればそれを、なければ既定の保存先を返す
 	 *
 	 * @return string バックアップディレクトリの絶対パス
 	 */
 	public static function get_backup_dir() {
-		$upload_dir = wp_upload_dir();
-		$backup_dir = trailingslashit( $upload_dir['basedir'] ) . self::DEFAULT_DIR_SUFFIX;
-		return $backup_dir;
+		$custom = self::get_custom_backup_dir();
+		return '' !== $custom ? $custom : self::get_default_backup_dir();
 	}
 
 	/**

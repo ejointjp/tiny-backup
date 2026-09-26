@@ -40,17 +40,20 @@ class TNBU_Utilities {
 		}
 
 		// バックアップディレクトリ除外（自己再帰防止強化）
-		$backup_dir      = TNBU_Core::get_backup_dir();
-		$real_backup_dir = realpath( $backup_dir );
-		$real_file_path  = realpath( $file_path );
-
-		if ( $real_backup_dir && $real_file_path ) {
-			// 正規化されたパスで比較（より安全）
-			$normalized_backup = wp_normalize_path( $real_backup_dir );
-			$normalized_file   = wp_normalize_path( $real_file_path );
-
-			if ( strpos( $normalized_file, $normalized_backup ) === 0 ) {
-				return true;
+		// TNBU_BACKUP_DIRを使っていても、既定の保存先に残った古いバックアップをZIPに入れないよう両方を除外する
+		$real_file_path = realpath( $file_path );
+		if ( $real_file_path ) {
+			$normalized_file = wp_normalize_path( $real_file_path );
+			$backup_dirs     = array_unique( array( TNBU_Core::get_backup_dir(), TNBU_Core::get_default_backup_dir() ) );
+			foreach ( $backup_dirs as $backup_dir ) {
+				$real_backup_dir = realpath( $backup_dir );
+				if ( ! $real_backup_dir ) {
+					continue;
+				}
+				// 正規化されたパスで比較（より安全）
+				if ( strpos( $normalized_file, wp_normalize_path( $real_backup_dir ) ) === 0 ) {
+					return true;
+				}
 			}
 		}
 

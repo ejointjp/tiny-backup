@@ -34,6 +34,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-dropbox.php';
 
 // プラグイン初期化
 TNBU_Core::init();
+TNBU_Storage::init();
 TNBU_Cron::init();
 TNBU_Dropbox::init();
 

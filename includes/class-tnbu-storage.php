@@ -33,6 +33,82 @@ class TNBU_Storage {
 	 */
 	const WORK_FILE_PATTERN = '/^.+-\d{8}-\d{6}-(?:db|files)(?:-auto)?(?:-[0-9a-f]{16})?(?:\.sql|(?:\.sql)?\.zip\.part(?:\.[A-Za-z0-9]{6}(?:\.part)?)?)$/';
 
+	/** 保存形式のバージョン。上げるとmaybe_migrate()が走る */
+	const STORAGE_VERSION = 1;
+	const OPTION_VERSION  = 'tnbu_storage_version';
+
+	/**
+	 * 旧形式（トークンなし）の名前のパターン
+	 * 1番目のグループの直後にトークンを挿入する。新形式の名前には一致しない
+	 * （トークンにハイフンが含まれないため、「-db」の直後に拡張子が来る形にならない）
+	 */
+	const LEGACY_NAME_PATTERN = '/^(.+-\d{8}-\d{6}-(?:db|files)(?:-auto)?)(\.sql\.zip|\.zip|\.sql|(?:\.sql)?\.zip\.part(?:\.[A-Za-z0-9]{6}(?:\.part)?)?)$/';
+
+	/**
+	 * フックを登録する
+	 * 管理画面を開かずWP-Cronだけで動いているサイトでも移行が走るよう、initで判定する
+	 */
+	public static function init() {
+		add_action( 'init', array( __CLASS__, 'maybe_migrate' ) );
+	}
+
+	/**
+	 * 保存形式が古ければ移行する（プラグインの更新後、最初のリクエストで1回だけ走る）
+	 * 自動更新では有効化フックが走らないため、ここで行う
+	 */
+	public static function maybe_migrate() {
+		if ( (int) get_option( self::OPTION_VERSION, 0 ) >= self::STORAGE_VERSION ) {
+			return;
+		}
+		// 旧形式のファイルは既定の保存先にしかない
+		$dir = TNBU_Core::get_default_backup_dir();
+		if ( is_dir( $dir ) ) {
+			self::write_protection_files( $dir );
+			self::cleanup_work_files( $dir );
+			self::rename_legacy_files( $dir );
+		}
+		// 途中で失敗してもバージョンは上げる。リクエストのたびに再試行させない
+		update_option( self::OPTION_VERSION, self::STORAGE_VERSION );
+	}
+
+	/**
+	 * 旧形式の名前のファイルに、推測できないトークンを付ける
+	 * rename()は同じディレクトリ内の名前の変更なので、更新日時は変わらず一覧の並び順も保たれる
+	 *
+	 * @param string $dir 保存先の絶対パス
+	 */
+	private static function rename_legacy_files( $dir ) {
+		$entries = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読めないときは警告を出さず戻り値で判定する
+		if ( ! is_array( $entries ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- initで走るため画面に出せない
+			error_log( 'Tiny Backup: could not read backup directory: ' . $dir );
+			return;
+		}
+		foreach ( $entries as $name ) {
+			if ( ! preg_match( self::LEGACY_NAME_PATTERN, $name, $m ) ) {
+				continue;
+			}
+			$path = trailingslashit( $dir ) . $name;
+			if ( ! is_file( $path ) ) {
+				continue;
+			}
+			// 移動先が万一存在したらトークンを作り直す
+			$new_path = '';
+			for ( $i = 0; $i < 3; $i++ ) {
+				$candidate = trailingslashit( $dir ) . $m[1] . '-' . TNBU_Utilities::generate_filename_token() . $m[2];
+				if ( ! file_exists( $candidate ) ) {
+					$new_path = $candidate;
+					break;
+				}
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file()は存在しない。失敗しても警告は出さず戻り値で判定する
+			if ( '' === $new_path || ! @rename( $path, $new_path ) ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- initで走るため画面に出せない
+				error_log( 'Tiny Backup: could not rename backup file: ' . $path );
+			}
+		}
+	}
+
 	/**
 	 * 保存先を用意し、保護ファイルを置き、古い作業ファイルを削除する
 	 * バックアップの前と、管理画面を開いたときに呼ぶ
@@ -105,6 +181,8 @@ class TNBU_Storage {
 	private static function cleanup_work_files( $dir ) {
 		$entries = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読めないときは警告を出さず戻り値で判定する
 		if ( ! is_array( $entries ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 管理画面のないWP-Cronからも呼ばれるため
+			error_log( 'Tiny Backup: could not read backup directory: ' . $dir );
 			return;
 		}
 		$threshold = time() - self::WORK_FILE_MAX_AGE;

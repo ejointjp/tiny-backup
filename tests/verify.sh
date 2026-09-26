@@ -81,4 +81,8 @@ check_http "ディレクトリへの直接アクセスは403" 403 "$BACKUP_URL/"
 docker exec "$CONTAINER" rm -f "$BACKUP_DIR/tnbutest-http-check.zip"
 
 echo
+echo "=== 既存ファイルの移行 ==="
+run_case storage-migrate.php
+
+echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

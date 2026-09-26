@@ -72,4 +72,13 @@ run_case manual-backup.php
 run_case cron-generations.php
 
 echo
+echo "=== 保護ファイル ==="
+run_case storage-protect.php
+docker exec "$CONTAINER" sh -c "echo dummy > $BACKUP_DIR/tnbutest-http-check.zip"
+check_http "ZIPへの直接アクセスは403" 403 "$BACKUP_URL/tnbutest-http-check.zip"
+check_http "公開チェック用ファイルへの直接アクセスは403" 403 "$BACKUP_URL/tnbu-access-check.txt"
+check_http "ディレクトリへの直接アクセスは403" 403 "$BACKUP_URL/"
+docker exec "$CONTAINER" rm -f "$BACKUP_DIR/tnbutest-http-check.zip"
+
+echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

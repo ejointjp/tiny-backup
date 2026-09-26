@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // クラスファイルを読み込み
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-utilities.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-storage.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-progress-manager.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-database-backup.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-file-backup.php';

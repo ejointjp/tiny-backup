@@ -182,9 +182,12 @@ class TNBU_Core {
 		}
 		$opts = wp_parse_args( $opts, $defaults );
 		update_option( self::OPTION_KEY, $opts );
-		// Ensure directory exists
-		$abs_dir = self::get_backup_dir();
-		wp_mkdir_p( $abs_dir );
+		// 保存先を作り、保護ファイル（.htaccess / index.php）を置く
+		$ensure = TNBU_Storage::ensure_backup_dir();
+		if ( is_wp_error( $ensure ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 有効化時は画面に出せないため
+			error_log( 'Tiny Backup: ' . $ensure->get_error_message() );
+		}
 	}
 
 	/**

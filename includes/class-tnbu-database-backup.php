@@ -32,7 +32,7 @@ class TNBU_Database_Backup {
 	public static function perform_backup( $filename_template = null ) {
 		global $wpdb;
 		$abs_dir   = TNBU_Core::get_backup_dir();
-		$dir_check = TNBU_Utilities::ensure_directory( $abs_dir );
+		$dir_check = TNBU_Storage::ensure_backup_dir();
 		if ( is_wp_error( $dir_check ) ) {
 			return $dir_check;
 		}

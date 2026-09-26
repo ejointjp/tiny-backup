@@ -16,4 +16,5 @@ pnpm-workspace.yaml
 vite.config.js
 test/
 tests/
+docs/
 languages/readme/

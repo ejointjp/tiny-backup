@@ -4,7 +4,7 @@ Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.2
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -86,6 +86,14 @@ You can select the entire uploads folder or individual subfolders directly under
 
 == Changelog ==
 
+= 1.5.0 =
+
+- Security: Backup files could be downloaded directly from the web by anyone who guessed their file names. Every backup file name now includes a random string, and the backup folder is protected with an `.htaccess` file and an empty `index.php`. Existing backups are renamed automatically when you update
+- New: Tiny Backup checks whether the backup folder can be read from the web (for example on nginx, which ignores `.htaccess`) and shows a warning with a configuration example on its settings page
+- New: Define `TNBU_BACKUP_DIR` in `wp-config.php` to store backups outside the public web folder
+- Temporary files left behind by an interrupted backup are deleted after one day, and a failed database dump no longer leaves a plain `.sql` file in the backup folder
+- Bug fix: Automatic files backups beyond "Max files to keep" were never deleted from the server. They are now removed as intended
+
 = 1.4.2 =
 
 - Confirmed compatibility with WordPress 7.1
@@ -128,6 +136,10 @@ You can select the entire uploads folder or individual subfolders directly under
 - Initial Release.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+
+Security update: protects backup files from being downloaded directly from the web. Please update right away. On nginx, follow the warning shown on the Tiny Backup screen.
 
 = 1.4.0 =
 

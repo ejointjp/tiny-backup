@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // クラスファイルを読み込み
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-utilities.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-storage.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-progress-manager.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-database-backup.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-file-backup.php';
@@ -33,6 +34,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-dropbox.php';
 
 // プラグイン初期化
 TNBU_Core::init();
+TNBU_Storage::init();
 TNBU_Cron::init();
 TNBU_Dropbox::init();
 

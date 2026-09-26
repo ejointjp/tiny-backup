@@ -16,13 +16,17 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 // 定数を利用するためクラスを読み込み
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-core.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-cron.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-storage.php';
 
 // cronスケジュールを解除
 TNBU_Cron::unschedule_all();
 
-// プラグインの設定を削除
+// プラグインの設定と、保存形式のバージョン・公開チェックの結果を削除
 delete_option( TNBU_Core::OPTION_KEY );
+delete_option( TNBU_Storage::OPTION_VERSION );
+delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
 
 // 注: バックアップファイルは削除しません
-// ユーザーが作成したバックアップは貴重なデータとして wp-content/tiny-backup に保持されます
-// 必要に応じて手動で削除してください
+// ユーザーが作成したバックアップは貴重なデータとしてwp-content/uploads/tiny-backup-datasに保持されます
+// （wp-config.phpのTNBU_BACKUP_DIRで保存先を変えている場合はそのディレクトリ）
+// それを守る.htaccessとindex.phpも残します。必要に応じて手動で削除してください

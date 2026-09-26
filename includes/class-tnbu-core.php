@@ -22,8 +22,9 @@ class TNBU_Core {
 	 * 設定の初期値（編集しやすいよう上部に集約）
 	 * 必要に応じてここだけ変更すれば全体に反映されます。
 	 */
-	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db';
-	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files';
+	// {token}は推測できない16桁の16進数。保存先がWebから読める環境でもファイル名を当てられないようにする
+	const DEFAULT_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-{token}';
+	const DEFAULT_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-{token}';
 	const DEFAULT_DIR_SUFFIX              = 'tiny-backup-datas'; // uploadsにこのサブフォルダを作成
 
 	// 圧縮・I/O のチューニング値（フィルタで上書き可能）
@@ -40,15 +41,70 @@ class TNBU_Core {
 	}
 
 	/**
+	 * 既定のバックアップディレクトリのパスを取得する
+	 * wp_upload_dir()のuploads配下にDEFAULT_DIR_SUFFIXを付けたもの
+	 *
+	 * @return string 既定のバックアップディレクトリの絶対パス
+	 */
+	public static function get_default_backup_dir() {
+		$upload_dir = wp_upload_dir();
+		return trailingslashit( $upload_dir['basedir'] ) . self::DEFAULT_DIR_SUFFIX;
+	}
+
+	/**
+	 * wp-config.phpのTNBU_BACKUP_DIRで指定された保存先を取得する
+	 * 絶対パスのときだけ採用する。リクエストの種類ごとにカレントディレクトリが変わり、
+	 * 相対パスでは保存先が定まらないため
+	 *
+	 * @return string 保存先の絶対パス（末尾のスラッシュなし）。指定がない・使えないときは空文字列
+	 */
+	public static function get_custom_backup_dir() {
+		if ( ! defined( 'TNBU_BACKUP_DIR' ) ) {
+			return '';
+		}
+		$dir = trim( (string) TNBU_BACKUP_DIR );
+		if ( '' === $dir || ! path_is_absolute( $dir ) ) {
+			return '';
+		}
+		// 画面に表示される既定の保存先をそのまま定義しても、保護ファイルと公開チェックを止めない
+		if ( wp_normalize_path( untrailingslashit( $dir ) ) === wp_normalize_path( untrailingslashit( self::get_default_backup_dir() ) ) ) {
+			return '';
+		}
+		return untrailingslashit( $dir );
+	}
+
+	/**
+	 * 独自の保存先（TNBU_BACKUP_DIR）を使っているか
+	 *
+	 * @return bool
+	 */
+	public static function is_custom_backup_dir() {
+		return '' !== self::get_custom_backup_dir();
+	}
+
+	/**
+	 * TNBU_BACKUP_DIRが定義されているのに使えない値（相対パス）か
+	 * 管理画面で注意を出すために使う
+	 *
+	 * @return bool
+	 */
+	public static function has_invalid_backup_dir_constant() {
+		if ( ! defined( 'TNBU_BACKUP_DIR' ) ) {
+			return false;
+		}
+		$dir = trim( (string) TNBU_BACKUP_DIR );
+		return '' !== $dir && ! path_is_absolute( $dir );
+	}
+
+	/**
 	 * バックアップディレクトリのパスを取得する
-	 * wp_upload_dir()を使用してアップロードディレクトリに保存する
+	 * TNBU_BACKUP_DIRが絶対パスで定義されていればそれを、なければ既定の保存先を返す
 	 *
 	 * @return string バックアップディレクトリの絶対パス
 	 */
 	public static function get_backup_dir() {
-		$upload_dir = wp_upload_dir();
-		$backup_dir = trailingslashit( $upload_dir['basedir'] ) . self::DEFAULT_DIR_SUFFIX;
-		return $backup_dir;
+		$custom = self::get_custom_backup_dir();
+		return '' !== $custom ? $custom : self::get_default_backup_dir();
 	}
 
 	/**
@@ -71,9 +127,9 @@ class TNBU_Core {
 		add_filter( 'plugin_action_links_tiny-backup/tiny-backup.php', array( 'TNBU_Admin_Interface', 'add_plugin_action_links' ) );
 	}
 
-	// 自動バックアップのファイル名テンプレート（手動名と揃えて末尾に -auto を付ける）
-	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto';
-	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto';
+	// 自動バックアップのファイル名テンプレート（手動名の種別の後ろに-autoを付ける。末尾はトークン）
+	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto-{token}';
+	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto-{token}';
 
 	// 自動バックアップの最大保存数デフォルト（古いものから順に自動削除）
 	const DEFAULT_AUTO_DB_MAX_FILES    = 10;
@@ -130,9 +186,12 @@ class TNBU_Core {
 		}
 		$opts = wp_parse_args( $opts, $defaults );
 		update_option( self::OPTION_KEY, $opts );
-		// Ensure directory exists
-		$abs_dir = self::get_backup_dir();
-		wp_mkdir_p( $abs_dir );
+		// 保存先を作り、保護ファイル（.htaccess / index.php）を置く
+		$ensure = TNBU_Storage::ensure_backup_dir();
+		if ( is_wp_error( $ensure ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 有効化時は画面に出せないため
+			error_log( 'Tiny Backup: ' . $ensure->get_error_message() );
+		}
 	}
 
 	/**

@@ -29,7 +29,7 @@ class TNBU_File_Backup {
 	 */
 	public static function perform_files_backup_selected( array $items, $filename_template = null ) {
 		$backup_dir = TNBU_Core::get_backup_dir();
-		$ensure     = TNBU_Utilities::ensure_directory( $backup_dir );
+		$ensure     = TNBU_Storage::ensure_backup_dir();
 		if ( is_wp_error( $ensure ) ) {
 			return $ensure;
 		}

@@ -1,0 +1,95 @@
+#!/bin/bash
+# Tiny Backupの動作検証（wpdocker上で実測する）
+#
+# 使い方:
+#   tests/verify.sh
+#
+# 前提:
+#   - wpdockerのコンテナ（wpdocker-wordpress-1）が起動していて、http://localhost:8080で開ける
+#   - このプラグインがコンテナ内で有効化されている
+#   - ホストにwp（WP-CLI）とcurlがある
+#
+# 既定の保存先（uploads/tiny-backup-datas）にダミーファイルを作って消す。
+# 検証用のファイルはDB名の位置にtnbutestを使い、本物のバックアップと区別する。
+
+set -u
+
+CONTAINER=wpdocker-wordpress-1
+WP_PATH=/var/www/html
+TESTS_DIR=$WP_PATH/wp-content/plugins/tiny-backup/tests
+BACKUP_DIR=$WP_PATH/wp-content/uploads/tiny-backup-datas
+SITE_URL=http://localhost:8080
+BACKUP_URL=$SITE_URL/wp-content/uploads/tiny-backup-datas
+
+FAIL=0
+
+WP() {
+  docker exec "$CONTAINER" php /tmp/wp.phar --allow-root --path="$WP_PATH" "$@"
+}
+
+# wp-cliのpharをコンテナへ配置する（なければ）
+ensure_wp() {
+  if ! docker exec "$CONTAINER" test -f /tmp/wp.phar; then
+    local wp_bin
+    wp_bin=$(command -v wp) || { echo "wp-cliがホストにない"; exit 1; }
+    docker cp "$(realpath "$wp_bin")" "$CONTAINER":/tmp/wp.phar
+  fi
+}
+
+# 検証ケース（PHP）をwp eval-fileで実行する。
+# 引数: ケースファイル名 [--requireで先に読むファイル名...]
+# --requireのファイルはWordPressより前に読まれるので、定数の定義に使える
+run_case() {
+  local case=$1; shift
+  local args=()
+  local r
+  for r in "$@"; do args+=("--require=$TESTS_DIR/$r"); done
+  echo "== $case${*:+ (require: $*)}"
+  if ! WP ${args[@]+"${args[@]}"} eval-file "$TESTS_DIR/$case"; then
+    FAIL=$((FAIL+1))
+  fi
+}
+
+# 引数: ラベル、期待するHTTPステータス、URL
+check_http() {
+  local label=$1 expect=$2 url=$3 actual mark
+  actual=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+  if [ "$expect" = "$actual" ]; then mark="OK "; else mark="NG "; FAIL=$((FAIL+1)); fi
+  printf '%s %-50s expect=%s got=%s\n' "$mark" "$label" "$expect" "$actual"
+}
+
+ensure_wp
+
+echo "=== 保存先の解決 ==="
+run_case backup-dir-default.php
+run_case backup-dir-custom.php require-custom-dir.php
+run_case backup-dir-relative.php require-relative-dir.php
+run_case backup-dir-same-as-default.php require-default-dir.php
+
+echo
+echo "=== ファイル名のトークン ==="
+run_case filename-token.php
+run_case manual-backup.php
+run_case cron-generations.php
+
+echo
+echo "=== 保護ファイル ==="
+run_case storage-protect.php
+docker exec "$CONTAINER" sh -c "echo dummy > $BACKUP_DIR/tnbutest-http-check.zip"
+check_http "ZIPへの直接アクセスは403" 403 "$BACKUP_URL/tnbutest-http-check.zip"
+check_http "公開チェック用ファイルへの直接アクセスは403" 403 "$BACKUP_URL/tnbu-access-check.txt"
+check_http "ディレクトリへの直接アクセスは403" 403 "$BACKUP_URL/"
+docker exec "$CONTAINER" rm -f "$BACKUP_DIR/tnbutest-http-check.zip"
+
+echo
+echo "=== 既存ファイルの移行 ==="
+run_case storage-migrate.php
+
+echo
+echo "=== 公開チェックと警告 ==="
+run_case storage-access-check.php
+run_case storage-custom-dir.php require-custom-dir.php
+run_case storage-relative-dir.php require-relative-dir.php
+
+echo
+if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

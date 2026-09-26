@@ -32,7 +32,7 @@ class TNBU_Database_Backup {
 	public static function perform_backup( $filename_template = null ) {
 		global $wpdb;
 		$abs_dir   = TNBU_Core::get_backup_dir();
-		$dir_check = TNBU_Utilities::ensure_directory( $abs_dir );
+		$dir_check = TNBU_Storage::ensure_backup_dir();
 		if ( is_wp_error( $dir_check ) ) {
 			return $dir_check;
 		}
@@ -50,6 +50,8 @@ class TNBU_Database_Backup {
 		TNBU_Progress_Manager::set_progress( __( 'Starting database dump', 'tiny-backup' ), false, null );
 		$php_dump = self::dump_database_with_php( $sql_path );
 		if ( is_wp_error( $php_dump ) ) {
+			// 途中まで書いた平文のSQLを保存先に残さない
+			wp_delete_file( $sql_path );
 			return $php_dump;
 		}
 		TNBU_Progress_Manager::set_progress( __( 'Database dump completed', 'tiny-backup' ), false, null );

@@ -40,17 +40,20 @@ class TNBU_Utilities {
 		}
 
 		// バックアップディレクトリ除外（自己再帰防止強化）
-		$backup_dir      = TNBU_Core::get_backup_dir();
-		$real_backup_dir = realpath( $backup_dir );
-		$real_file_path  = realpath( $file_path );
-
-		if ( $real_backup_dir && $real_file_path ) {
-			// 正規化されたパスで比較（より安全）
-			$normalized_backup = wp_normalize_path( $real_backup_dir );
-			$normalized_file   = wp_normalize_path( $real_file_path );
-
-			if ( strpos( $normalized_file, $normalized_backup ) === 0 ) {
-				return true;
+		// TNBU_BACKUP_DIRを使っていても、既定の保存先に残った古いバックアップをZIPに入れないよう両方を除外する
+		$real_file_path = realpath( $file_path );
+		if ( $real_file_path ) {
+			$normalized_file = wp_normalize_path( $real_file_path );
+			$backup_dirs     = array_unique( array( TNBU_Core::get_backup_dir(), TNBU_Core::get_default_backup_dir() ) );
+			foreach ( $backup_dirs as $backup_dir ) {
+				$real_backup_dir = realpath( $backup_dir );
+				if ( ! $real_backup_dir ) {
+					continue;
+				}
+				// 正規化されたパスで比較（より安全）
+				if ( strpos( $normalized_file, wp_normalize_path( $real_backup_dir ) ) === 0 ) {
+					return true;
+				}
 			}
 		}
 
@@ -130,6 +133,23 @@ class TNBU_Utilities {
 	}
 
 	/**
+	 * ファイル名に付けるランダムなトークンを生成する
+	 *
+	 * 16桁の16進数（64ビット）。wp_rand()はrandom_int()を使うため推測できない。
+	 * 英数字ではなく16進数にするのは、トークンの中にautoという並びが現れないようにするため。
+	 * 現れると、手動バックアップが世代管理の「-db-auto-」やDropbox側の「db-auto」の部分一致に誤って掛かる。
+	 *
+	 * @return string 16桁の16進数（小文字）
+	 */
+	public static function generate_filename_token() {
+		$token = '';
+		for ( $i = 0; $i < 16; $i++ ) {
+			$token .= dechex( wp_rand( 0, 15 ) );
+		}
+		return $token;
+	}
+
+	/**
 	 * ファイル名テンプレート内の変数を実際の値に置換する
 	 *
 	 * @param string $template テンプレート文字列
@@ -141,8 +161,9 @@ class TNBU_Utilities {
 		$replaced = strtr(
 			$template,
 			array(
-				'{date}' => $date,
-				'{db}'   => $db,
+				'{date}'  => $date,
+				'{db}'    => $db,
+				'{token}' => self::generate_filename_token(),
 			)
 		);
 		return $replaced;

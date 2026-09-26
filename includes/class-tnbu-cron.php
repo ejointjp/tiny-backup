@@ -334,7 +334,9 @@ class TNBU_Cron {
 			return;
 		}
 
-		$files = glob( $backup_dir . '/*-' . $type . '.*.zip' );
+		// 名前は「{db}-{date}-db-auto-{token}.sql.zip」「{db}-{date}-files-auto-{token}.zip」。
+		// 手動バックアップには「-db-auto-」「-files-auto-」が現れないので誤って消さない
+		$files = glob( $backup_dir . '/*-' . $type . '-*.zip' );
 		if ( empty( $files ) || count( $files ) <= $max ) {
 			return;
 		}

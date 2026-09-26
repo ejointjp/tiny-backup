@@ -20,7 +20,7 @@ msgstr "Tiny Backup"
 #. Plugin URI of the plugin
 #: tiny-backup.php
 msgid "https://wordpress.org/plugins/tiny-backup/"
-msgstr ""
+msgstr "https://wordpress.org/plugins/tiny-backup/"
 
 #. Description of the plugin
 #: tiny-backup.php
@@ -30,12 +30,12 @@ msgstr "最小限の設定でデータベースとファイルのバックアッ
 #. Author of the plugin
 #: tiny-backup.php
 msgid "Takashi Fujisaki"
-msgstr ""
+msgstr "Takashi Fujisaki"
 
 #. Author URI of the plugin
 #: tiny-backup.php
 msgid "https://yuiami.jp"
-msgstr ""
+msgstr "https://yuiami.jp"
 
 #: includes/class-tnbu-admin-interface.php:138
 msgid "Settings"

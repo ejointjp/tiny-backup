@@ -92,7 +92,7 @@ DBと実際のHTTPリクエストを必要とするためCIでは回さない。
 /**
  * 検証スクリプト共通の判定ヘルパー
  *
- * wp eval-file から読み込む。OK / NG を1行ずつ出力し、tnbu_finish() で NG があれば終了コード 1 を返す。
+ * wp eval-fileから読み込む。OK / NGを1行ずつ出力し、tnbu_finish()でNGがあれば終了コード1を返す。
  */
 
 $GLOBALS['tnbu_test_fail'] = 0;
@@ -112,7 +112,7 @@ function tnbu_check( $label, $ok, $detail = '' ) {
 }
 
 /**
- * NG があれば終了コード 1 で終える
+ * NGがあれば終了コード1で終える
  */
 function tnbu_finish() {
 	if ( $GLOBALS['tnbu_test_fail'] > 0 ) {
@@ -122,7 +122,7 @@ function tnbu_finish() {
 
 /**
  * 前回の検証が途中で止まって残した検証用ファイル（tnbutest- / other-tool-dump）を消す
- * 本物のバックアップ（DB 名で始まる）には触らない
+ * 本物のバックアップ（DB名で始まる）には触らない
  *
  * @param string $dir 保存先
  */
@@ -142,7 +142,7 @@ function tnbu_test_clean_dir( $dir ) {
 
 ```php
 <?php
-// WordPress を読み込む前に TNBU_BACKUP_DIR を定義する（wp --require で使う）
+// WordPressを読み込む前にTNBU_BACKUP_DIRを定義する（wp --requireで使う）
 define( 'TNBU_BACKUP_DIR', '/tmp/tnbu-custom-backup/' );
 ```
 
@@ -150,7 +150,7 @@ define( 'TNBU_BACKUP_DIR', '/tmp/tnbu-custom-backup/' );
 
 ```php
 <?php
-// 相対パスは受け付けないことの確認用（wp --require で使う）
+// 相対パスは受け付けないことの確認用（wp --requireで使う）
 define( 'TNBU_BACKUP_DIR', 'relative/tiny-backup' );
 ```
 
@@ -158,18 +158,18 @@ define( 'TNBU_BACKUP_DIR', 'relative/tiny-backup' );
 
 ```bash
 #!/bin/bash
-# Tiny Backup の動作検証（wpdocker 上で実測する）
+# Tiny Backupの動作検証（wpdocker上で実測する）
 #
 # 使い方:
 #   tests/verify.sh
 #
 # 前提:
-#   - wpdocker のコンテナ（wpdocker-wordpress-1）が起動していて、http://localhost:8080 で開ける
+#   - wpdockerのコンテナ（wpdocker-wordpress-1）が起動していて、http://localhost:8080で開ける
 #   - このプラグインがコンテナ内で有効化されている
-#   - ホストに wp（WP-CLI）と curl がある
+#   - ホストにwp（WP-CLI）とcurlがある
 #
 # 既定の保存先（uploads/tiny-backup-datas）にダミーファイルを作って消す。
-# 検証用のファイルは DB 名の位置に tnbutest を使い、本物のバックアップと区別する。
+# 検証用のファイルはDB名の位置にtnbutestを使い、本物のバックアップと区別する。
 
 set -u
 
@@ -186,18 +186,18 @@ WP() {
   docker exec "$CONTAINER" php /tmp/wp.phar --allow-root --path="$WP_PATH" "$@"
 }
 
-# wp-cli の phar をコンテナへ配置する（無ければ）
+# wp-cliのpharをコンテナへ配置する（なければ）
 ensure_wp() {
   if ! docker exec "$CONTAINER" test -f /tmp/wp.phar; then
     local wp_bin
-    wp_bin=$(command -v wp) || { echo "wp-cli がホストに無い"; exit 1; }
+    wp_bin=$(command -v wp) || { echo "wp-cliがホストにない"; exit 1; }
     docker cp "$(realpath "$wp_bin")" "$CONTAINER":/tmp/wp.phar
   fi
 }
 
-# 検証ケース（PHP）を wp eval-file で実行する。
-# 引数: ケースファイル名 [--require で先に読むファイル名...]
-# --require のファイルは WordPress より前に読まれるので、定数の定義に使える
+# 検証ケース（PHP）をwp eval-fileで実行する。
+# 引数: ケースファイル名 [--requireで先に読むファイル名...]
+# --requireのファイルはWordPressより前に読まれるので、定数の定義に使える
 run_case() {
   local case=$1; shift
   local args=()
@@ -209,7 +209,7 @@ run_case() {
   fi
 }
 
-# 引数: ラベル 期待する HTTP ステータス URL
+# 引数: ラベル、期待するHTTPステータス、URL
 check_http() {
   local label=$1 expect=$2 url=$3 actual mark
   actual=$(curl -s -o /dev/null -w '%{http_code}' "$url")
@@ -237,7 +237,7 @@ chmod +x tests/verify.sh
 `.phpcs.xml.dist`の`<exclude-pattern>*/vendor/*</exclude-pattern>`の直後に次を足す。
 
 ```xml
-	<!-- tests/ は wpdocker 上で動かす検証スクリプト。配布物に含めないため対象外 -->
+	<!-- tests/はwpdocker上で動かす検証スクリプト。配布物に含めないため対象外 -->
 	<exclude-pattern>*/tests/*</exclude-pattern>
 ```
 
@@ -255,11 +255,11 @@ require_once __DIR__ . '/lib.php';
 $upload_dir = wp_upload_dir();
 $default    = trailingslashit( $upload_dir['basedir'] ) . 'tiny-backup-datas';
 
-tnbu_check( '定数なし: get_default_backup_dir() は uploads/tiny-backup-datas', TNBU_Core::get_default_backup_dir() === $default, TNBU_Core::get_default_backup_dir() );
-tnbu_check( '定数なし: get_backup_dir() は既定の保存先', TNBU_Core::get_backup_dir() === $default, TNBU_Core::get_backup_dir() );
-tnbu_check( '定数なし: get_custom_backup_dir() は空', '' === TNBU_Core::get_custom_backup_dir() );
-tnbu_check( '定数なし: is_custom_backup_dir() は false', ! TNBU_Core::is_custom_backup_dir() );
-tnbu_check( '定数なし: has_invalid_backup_dir_constant() は false', ! TNBU_Core::has_invalid_backup_dir_constant() );
+tnbu_check( '定数なし: get_default_backup_dir()はuploads/tiny-backup-datas', TNBU_Core::get_default_backup_dir() === $default, TNBU_Core::get_default_backup_dir() );
+tnbu_check( '定数なし: get_backup_dir()は既定の保存先', TNBU_Core::get_backup_dir() === $default, TNBU_Core::get_backup_dir() );
+tnbu_check( '定数なし: get_custom_backup_dir()は空', '' === TNBU_Core::get_custom_backup_dir() );
+tnbu_check( '定数なし: is_custom_backup_dir()はfalse', ! TNBU_Core::is_custom_backup_dir() );
+tnbu_check( '定数なし: has_invalid_backup_dir_constant()はfalse', ! TNBU_Core::has_invalid_backup_dir_constant() );
 tnbu_finish();
 ```
 
@@ -268,23 +268,23 @@ tnbu_finish();
 ```php
 <?php
 /**
- * TNBU_BACKUP_DIR に絶対パスを定義したときの保存先の解決
+ * TNBU_BACKUP_DIRに絶対パスを定義したときの保存先の解決
  */
 require_once __DIR__ . '/lib.php';
 
 $default = TNBU_Core::get_default_backup_dir();
 
-tnbu_check( '絶対パスの定数: get_backup_dir() は定数の値（末尾スラッシュなし）', '/tmp/tnbu-custom-backup' === TNBU_Core::get_backup_dir(), TNBU_Core::get_backup_dir() );
-tnbu_check( '絶対パスの定数: get_custom_backup_dir() も同じ', '/tmp/tnbu-custom-backup' === TNBU_Core::get_custom_backup_dir() );
-tnbu_check( '絶対パスの定数: is_custom_backup_dir() は true', TNBU_Core::is_custom_backup_dir() );
-tnbu_check( '絶対パスの定数: has_invalid_backup_dir_constant() は false', ! TNBU_Core::has_invalid_backup_dir_constant() );
-tnbu_check( '絶対パスの定数: get_default_backup_dir() は変わらない', $default === trailingslashit( wp_upload_dir()['basedir'] ) . 'tiny-backup-datas' );
+tnbu_check( '絶対パスの定数: get_backup_dir()は定数の値（末尾スラッシュなし）', '/tmp/tnbu-custom-backup' === TNBU_Core::get_backup_dir(), TNBU_Core::get_backup_dir() );
+tnbu_check( '絶対パスの定数: get_custom_backup_dir()も同じ', '/tmp/tnbu-custom-backup' === TNBU_Core::get_custom_backup_dir() );
+tnbu_check( '絶対パスの定数: is_custom_backup_dir()はtrue', TNBU_Core::is_custom_backup_dir() );
+tnbu_check( '絶対パスの定数: has_invalid_backup_dir_constant()はfalse', ! TNBU_Core::has_invalid_backup_dir_constant() );
+tnbu_check( '絶対パスの定数: get_default_backup_dir()は変わらない', $default === trailingslashit( wp_upload_dir()['basedir'] ) . 'tiny-backup-datas' );
 
 // 既定の保存先に残った古いバックアップはファイルバックアップの対象外
 wp_mkdir_p( $default );
 $legacy = $default . '/tnbutest-20200101-000000-db.sql.zip';
 file_put_contents( $legacy, 'dummy' );
-tnbu_check( '絶対パスの定数: 既定の保存先のファイルは should_exclude_file() で除外', TNBU_Utilities::should_exclude_file( $legacy, trailingslashit( WP_CONTENT_DIR ) ) );
+tnbu_check( '絶対パスの定数: 既定の保存先のファイルはshould_exclude_file()で除外', TNBU_Utilities::should_exclude_file( $legacy, trailingslashit( WP_CONTENT_DIR ) ) );
 unlink( $legacy );
 
 tnbu_finish();
@@ -295,14 +295,14 @@ tnbu_finish();
 ```php
 <?php
 /**
- * TNBU_BACKUP_DIR に相対パスを定義したときは既定の保存先を使う
+ * TNBU_BACKUP_DIRに相対パスを定義したときは既定の保存先を使う
  */
 require_once __DIR__ . '/lib.php';
 
-tnbu_check( '相対パスの定数: get_backup_dir() は既定の保存先', TNBU_Core::get_default_backup_dir() === TNBU_Core::get_backup_dir(), TNBU_Core::get_backup_dir() );
-tnbu_check( '相対パスの定数: get_custom_backup_dir() は空', '' === TNBU_Core::get_custom_backup_dir() );
-tnbu_check( '相対パスの定数: is_custom_backup_dir() は false', ! TNBU_Core::is_custom_backup_dir() );
-tnbu_check( '相対パスの定数: has_invalid_backup_dir_constant() は true', TNBU_Core::has_invalid_backup_dir_constant() );
+tnbu_check( '相対パスの定数: get_backup_dir()は既定の保存先', TNBU_Core::get_default_backup_dir() === TNBU_Core::get_backup_dir(), TNBU_Core::get_backup_dir() );
+tnbu_check( '相対パスの定数: get_custom_backup_dir()は空', '' === TNBU_Core::get_custom_backup_dir() );
+tnbu_check( '相対パスの定数: is_custom_backup_dir()はfalse', ! TNBU_Core::is_custom_backup_dir() );
+tnbu_check( '相対パスの定数: has_invalid_backup_dir_constant()はtrue', TNBU_Core::has_invalid_backup_dir_constant() );
 tnbu_finish();
 ```
 
@@ -514,8 +514,8 @@ if ( ! is_wp_error( $result ) ) {
 	$created[] = $result;
 	tnbu_check( 'DBバックアップは保存先に置かれる', 0 === strpos( $result, trailingslashit( $backup_dir ) ), $result );
 	tnbu_check( 'DBバックアップの名前はトークン付き', 1 === preg_match( "/^{$db}-\d{8}-\d{6}-db-[0-9a-f]{16}\.sql\.zip$/", basename( $result ) ), basename( $result ) );
-	tnbu_check( 'DBバックアップの平文の .sql は残らない', ! file_exists( preg_replace( '/\.zip$/', '', $result ) ) );
-	tnbu_check( 'DBバックアップの .part は残らない', ! file_exists( $result . '.part' ) );
+	tnbu_check( 'DBバックアップの平文の.sqlは残らない', ! file_exists( preg_replace( '/\.zip$/', '', $result ) ) );
+	tnbu_check( 'DBバックアップの.partは残らない', ! file_exists( $result . '.part' ) );
 }
 
 $result = TNBU_File_Backup::perform_files_backup_selected( array( 'uploads/tnbutest-files' ) );
@@ -523,7 +523,7 @@ tnbu_check( 'ファイルバックアップが成功する', ! is_wp_error( $res
 if ( ! is_wp_error( $result ) ) {
 	$created[] = $result;
 	tnbu_check( 'ファイルバックアップの名前はトークン付き', 1 === preg_match( "/^{$db}-\d{8}-\d{6}-files-[0-9a-f]{16}\.zip$/", basename( $result ) ), basename( $result ) );
-	tnbu_check( 'ファイルバックアップの .part は残らない', ! file_exists( $result . '.part' ) );
+	tnbu_check( 'ファイルバックアップの.partは残らない', ! file_exists( $result . '.part' ) );
 }
 
 // 後始末
@@ -809,23 +809,23 @@ touch( $final_zip, time() - 2 * DAY_IN_SECONDS );
 touch( $other, time() - 2 * DAY_IN_SECONDS );
 
 $result = TNBU_Storage::ensure_backup_dir();
-tnbu_check( 'ensure_backup_dir() は true', true === $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
-tnbu_check( '.htaccess ができる', file_exists( "$dir/.htaccess" ) );
-tnbu_check( '.htaccess は Require all denied と Deny from all を含む', false !== strpos( (string) file_get_contents( "$dir/.htaccess" ), 'Require all denied' ) && false !== strpos( (string) file_get_contents( "$dir/.htaccess" ), 'Deny from all' ) );
-tnbu_check( 'index.php ができる', file_exists( "$dir/index.php" ) );
+tnbu_check( 'ensure_backup_dir()はtrue', true === $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+tnbu_check( '.htaccessができる', file_exists( "$dir/.htaccess" ) );
+tnbu_check( '.htaccessはRequire all deniedとDeny from allを含む', false !== strpos( (string) file_get_contents( "$dir/.htaccess" ), 'Require all denied' ) && false !== strpos( (string) file_get_contents( "$dir/.htaccess" ), 'Deny from all' ) );
+tnbu_check( 'index.phpができる', file_exists( "$dir/index.php" ) );
 tnbu_check( '公開チェック用ファイルができ、目印を含む', 'tiny-backup-access-check' === trim( (string) file_get_contents( "$dir/tnbu-access-check.txt" ) ) );
-tnbu_check( '2日前の .sql は消える', ! file_exists( $old_sql ) );
-tnbu_check( '2日前の libzip の一時ファイルは消える', ! file_exists( $old_part ) );
-tnbu_check( '1時間前の .sql は残る', file_exists( $new_sql ) );
+tnbu_check( '2日前の.sqlは消える', ! file_exists( $old_sql ) );
+tnbu_check( '2日前のlibzipの一時ファイルは消える', ! file_exists( $old_part ) );
+tnbu_check( '1時間前の.sqlは残る', file_exists( $new_sql ) );
 tnbu_check( '最終ZIPは残る', file_exists( $final_zip ) );
 tnbu_check( 'パターンに合わない古いファイルは残る', file_exists( $other ) );
 
-// 既存の .htaccess は上書きしない
+// 既存の.htaccessは上書きしない
 file_put_contents( "$dir/.htaccess", "# custom\n" );
 TNBU_Storage::ensure_backup_dir();
-tnbu_check( '既存の .htaccess は上書きしない', "# custom\n" === file_get_contents( "$dir/.htaccess" ) );
+tnbu_check( '既存の.htaccessは上書きしない', "# custom\n" === file_get_contents( "$dir/.htaccess" ) );
 
-// 後始末（.htaccess は作り直す）
+// 後始末（.htaccessは作り直す）
 unlink( "$dir/.htaccess" );
 TNBU_Storage::ensure_backup_dir();
 foreach ( array( $new_sql, $final_zip, $other ) as $f ) {
@@ -1111,7 +1111,7 @@ tnbu_test_clean_dir( $dir );
 $past = strtotime( '2020-01-01 00:00:00' );
 
 /**
- * 保存先にある tnbutest- のファイル名のうち、正規表現に一致するものを返す
+ * 保存先にあるtnbutest-のファイル名のうち、正規表現に一致するものを返す
  *
  * @param string $dir     保存先
  * @param string $pattern 正規表現
@@ -1154,7 +1154,7 @@ delete_option( TNBU_Storage::OPTION_VERSION );
 TNBU_Storage::maybe_migrate();
 
 tnbu_check( 'バージョンが記録される', TNBU_Storage::STORAGE_VERSION === (int) get_option( TNBU_Storage::OPTION_VERSION ), (string) get_option( TNBU_Storage::OPTION_VERSION ) );
-tnbu_check( '.htaccess ができる', file_exists( "$dir/.htaccess" ) );
+tnbu_check( '.htaccessができる', file_exists( "$dir/.htaccess" ) );
 foreach ( $stale as $name ) {
 	tnbu_check( "古い作業ファイルが消える: $name", ! file_exists( "$dir/$name" ) );
 }
@@ -1171,7 +1171,7 @@ $db_zip = tnbu_test_find( $dir, '/^tnbutest-20200101-000000-db-[0-9a-f]{16}\.sql
 tnbu_check( 'DBのZIPは1つだけリネームされる', 1 === count( $db_zip ), implode( ',', $db_zip ) );
 tnbu_check( 'リネーム後も更新日時が変わらない', 1 === count( $db_zip ) && filemtime( "$dir/{$db_zip[0]}" ) === $past );
 $auto_zip = tnbu_test_find( $dir, '/^tnbutest-20200101-000000-db-auto-[0-9a-f]{16}\.sql\.zip$/' );
-tnbu_check( '自動バックアップは -db-auto- を保ってリネームされる', 1 === count( $auto_zip ), implode( ',', $auto_zip ) );
+tnbu_check( '自動バックアップは-db-auto-を保ってリネームされる', 1 === count( $auto_zip ), implode( ',', $auto_zip ) );
 
 // 2回目は何もしない（バージョンが記録済み）
 $before = scandir( $dir );
@@ -1369,7 +1369,7 @@ add_action(
 /**
  * 通知の中に文字列を含むものがあるか
  *
- * @param array  $notices get_admin_notices() の戻り値
+ * @param array  $notices get_admin_notices()の戻り値
  * @param string $type    通知の種類
  * @param string $needle  探す文字列
  * @return bool
@@ -1390,22 +1390,22 @@ $original = file_get_contents( $htaccess );
 
 // 保護が効いている
 delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
-tnbu_check( '.htaccess あり: protected', 'protected' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
-tnbu_check( 'protected は transient に残る', 'protected' === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
+tnbu_check( '.htaccessあり: protected', 'protected' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
+tnbu_check( 'protectedはtransientに残る', 'protected' === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
 tnbu_check( '保護されていれば通知なし', array() === TNBU_Storage::get_admin_notices() );
 
-// 公開状態を再現（.htaccess の中身を空にする。ファイルは残るので ensure_backup_dir() は作り直さない）
+// 公開状態を再現（.htaccessの中身を空にする。ファイルは残るのでensure_backup_dir()は作り直さない）
 file_put_contents( $htaccess, '' );
-tnbu_check( 'transient が残っている間は再検査しない', 'protected' === TNBU_Storage::get_public_access_status() );
+tnbu_check( 'transientが残っている間は再検査しない', 'protected' === TNBU_Storage::get_public_access_status() );
 delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
-tnbu_check( '.htaccess が効かない: exposed', 'exposed' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
-tnbu_check( 'exposed は transient に残らない', false === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
+tnbu_check( '.htaccessが効かない: exposed', 'exposed' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
+tnbu_check( 'exposedはtransientに残らない', false === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
 $notices = TNBU_Storage::get_admin_notices();
-tnbu_check( '公開状態の警告が error で出る', tnbu_test_has_notice( $notices, 'error', 'downloaded directly' ) );
-tnbu_check( '警告に nginx の設定例が入る', tnbu_test_has_notice( $notices, 'error', 'deny all' ) );
-tnbu_check( '警告の nginx の例に保存先のパスが入る', tnbu_test_has_notice( $notices, 'error', 'location ^~ /wp-content/uploads/tiny-backup-datas/' ) );
-// esc_html() がクォートを &#039; に変えるので、クォートを含まない部分で探す
-tnbu_check( '警告に TNBU_BACKUP_DIR の例が入る', tnbu_test_has_notice( $notices, 'error', '/path/outside/public/folder/tiny-backup' ) );
+tnbu_check( '公開状態の警告がerrorで出る', tnbu_test_has_notice( $notices, 'error', 'downloaded directly' ) );
+tnbu_check( '警告にnginxの設定例が入る', tnbu_test_has_notice( $notices, 'error', 'deny all' ) );
+tnbu_check( '警告のnginxの例に保存先のパスが入る', tnbu_test_has_notice( $notices, 'error', 'location ^~ /wp-content/uploads/tiny-backup-datas/' ) );
+// esc_html()がクォートを&#039;に変えるので、クォートを含まない部分で探す
+tnbu_check( '警告にTNBU_BACKUP_DIRの例が入る', tnbu_test_has_notice( $notices, 'error', '/path/outside/public/folder/tiny-backup' ) );
 
 // 自サイトへのリクエストが通らない: unknown。警告は出さない
 $block = function () {
@@ -1414,8 +1414,8 @@ $block = function () {
 add_filter( 'pre_http_request', $block );
 delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
 tnbu_check( 'リクエストに失敗: unknown', 'unknown' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
-tnbu_check( 'unknown は transient に残る', 'unknown' === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
-tnbu_check( 'unknown のときは通知なし', array() === TNBU_Storage::get_admin_notices() );
+tnbu_check( 'unknownはtransientに残る', 'unknown' === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
+tnbu_check( 'unknownのときは通知なし', array() === TNBU_Storage::get_admin_notices() );
 remove_filter( 'pre_http_request', $block );
 
 // 復旧
@@ -1433,19 +1433,19 @@ tnbu_finish();
 ```php
 <?php
 /**
- * TNBU_BACKUP_DIR を使うときの保存・保護・公開チェック
+ * TNBU_BACKUP_DIRを使うときの保存・保護・公開チェック
  */
 require_once __DIR__ . '/lib.php';
 
 $custom = TNBU_Core::get_backup_dir();
 $db     = preg_quote( DB_NAME, '/' );
 
-tnbu_check( '独自の保存先: ensure_backup_dir() は true', true === TNBU_Storage::ensure_backup_dir() );
+tnbu_check( '独自の保存先: ensure_backup_dir()はtrue', true === TNBU_Storage::ensure_backup_dir() );
 tnbu_check( '独自の保存先: ディレクトリができる', is_dir( $custom ) );
-tnbu_check( '独自の保存先: .htaccess を置かない', ! file_exists( "$custom/.htaccess" ) );
-tnbu_check( '独自の保存先: index.php を置かない', ! file_exists( "$custom/index.php" ) );
+tnbu_check( '独自の保存先: .htaccessを置かない', ! file_exists( "$custom/.htaccess" ) );
+tnbu_check( '独自の保存先: index.phpを置かない', ! file_exists( "$custom/index.php" ) );
 tnbu_check( '独自の保存先: 公開チェック用ファイルを置かない', ! file_exists( "$custom/tnbu-access-check.txt" ) );
-tnbu_check( '独自の保存先: 公開チェックは skipped', 'skipped' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
+tnbu_check( '独自の保存先: 公開チェックはskipped', 'skipped' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
 tnbu_check( '独自の保存先: 通知なし', array() === TNBU_Storage::get_admin_notices() );
 
 $result = TNBU_Database_Backup::perform_backup();
@@ -1473,7 +1473,7 @@ tnbu_finish();
 ```php
 <?php
 /**
- * TNBU_BACKUP_DIR が相対パスのときの注意
+ * TNBU_BACKUP_DIRが相対パスのときの注意
  */
 require_once __DIR__ . '/lib.php';
 
@@ -1486,7 +1486,7 @@ foreach ( TNBU_Storage::get_admin_notices() as $n ) {
 		$found = true;
 	}
 }
-tnbu_check( '相対パスの定数: 既定の保存先を使う旨の warning が出る', $found );
+tnbu_check( '相対パスの定数: 既定の保存先を使う旨のwarningが出る', $found );
 tnbu_check( '相対パスの定数: 既定の保存先に保護ファイルができる', file_exists( TNBU_Core::get_default_backup_dir() . '/.htaccess' ) );
 
 tnbu_finish();
@@ -1772,9 +1772,9 @@ delete_option( TNBU_Storage::OPTION_VERSION );
 delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
 
 // 注: バックアップファイルは削除しません
-// ユーザーが作成したバックアップは貴重なデータとして wp-content/uploads/tiny-backup-datas に保持されます
-// （wp-config.php の TNBU_BACKUP_DIR で保存先を変えている場合はそのディレクトリ）
-// それを守る .htaccess と index.php も残します。必要に応じて手動で削除してください
+// ユーザーが作成したバックアップは貴重なデータとしてwp-content/uploads/tiny-backup-datasに保持されます
+// （wp-config.phpのTNBU_BACKUP_DIRで保存先を変えている場合はそのディレクトリ）
+// それを守る.htaccessとindex.phpも残します。必要に応じて手動で削除してください
 ```
 
 - [ ] **Step 2: readme.txtを直す**

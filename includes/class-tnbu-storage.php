@@ -142,6 +142,8 @@ class TNBU_Storage {
 			)
 		);
 		if ( is_wp_error( $response ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 自サイトへのリクエストが通らない環境では公開チェックが働かないため、理由を残す
+			error_log( 'Tiny Backup: access check request failed: ' . $response->get_error_message() );
 			$status = 'unknown';
 		} elseif (
 			200 === (int) wp_remote_retrieve_response_code( $response )

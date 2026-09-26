@@ -66,7 +66,14 @@ $block = function () {
 };
 add_filter( 'pre_http_request', $block );
 delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
+// 失敗の理由がログに残ることを確かめるため、一時的にエラーログの出力先を差し替える
+$log      = wp_tempnam( 'tnbu-log' );
+$prev_log = ini_get( 'error_log' );
+ini_set( 'error_log', $log );
 tnbu_check( 'リクエストに失敗: unknown', 'unknown' === TNBU_Storage::get_public_access_status(), TNBU_Storage::get_public_access_status() );
+ini_set( 'error_log', $prev_log );
+tnbu_check( 'unknownのとき失敗をログに残す', false !== strpos( (string) file_get_contents( $log ), 'access check request failed' ) );
+unlink( $log );
 tnbu_check( 'unknownはtransientに残る', 'unknown' === get_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK ) );
 tnbu_check( 'unknownのときは通知なし', array() === TNBU_Storage::get_admin_notices() );
 remove_filter( 'pre_http_request', $block );

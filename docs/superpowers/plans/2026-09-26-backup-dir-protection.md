@@ -14,13 +14,13 @@
 
 - 識別子の接頭辞は`TNBU_`（クラス・定数）、`tnbu_`（オプション・transient・フック）。PHP名前空間は使わない
 - 表示文字列はすべて`__()`系、テキストドメインは`tiny-backup`。**msgidは英語**
-- 表示文字列を足したら、同じブランチで`languages/tiny-backup.pot`・`tiny-backup-ja.po`・`tiny-backup-ja.mo`を追従させる（Task 6が担う）。未訳を残したままコミットしない
+- 表示文字列を足したら、同じコミットで`languages/tiny-backup.pot`・`tiny-backup-ja.po`・`tiny-backup-ja.mo`を追従させる。表示文字列を足すのはTask 5だけで、Task 5の中でこれを行う。未訳を残したままコミットしない
 - 翻訳カタログ（`.po`）の日本語だけは、WordPress日本語翻訳スタイルガイドに従って和欧のあいだに半角スペースを入れる。コード・コメント・ドキュメント・コミットメッセージには入れない
 - PHPコメントとドキュメントは日本語。「無い」は「ない」と開く
-- コミットメッセージは日本語。末尾に`Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`
+- コミットメッセージは日本語。末尾に`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - lintは変更後に必ず実行する。PHPは`php -l`と`phpcs`（リポジトリのルートで引数なし。`.phpcs.xml.dist`が読まれる）。JS/CSSは変更しない
 - ファイルの読み書きは`file_put_contents()`・`rename()`・`scandir()`をそのまま使い、`phpcs:ignore`に理由を書く。`WP_Filesystem`はFTP方式の環境で認証情報を求めるためWP-Cronから使えない
-- `wp_delete_file()`は結果を返さないので、削除後に`file_exists()`で確かめて失敗を`error_log()`に残す
+- `TNBU_Storage`で`wp_delete_file()`を使うときは、結果を返さないので削除後に`file_exists()`で確かめて失敗を`error_log()`に残す。`TNBU_Database_Backup`の中の後始末は、既存のコードと同じく確かめない
 - 独自の保存先（`TNBU_BACKUP_DIR`）には保護ファイルを書かない。公開チェックもしない
 - ファイル名のトークンは16進数（`[0-9a-f]{16}`）。英数字にしない（トークンの中に`auto`が現れると、手動バックアップが世代管理の`-db-auto-`やDropbox側の`db-auto`の部分一致に誤って掛かる）
 - readmeの日本語訳（`languages/readme/tiny-backup-ja.po`）は、公開後にGlotPressが新しいreadmeを取り込んでから`/wp-translate-ja`のreadmeの手順で追従させる。この計画では扱わない
@@ -433,7 +433,7 @@ wp-config.phpで絶対パスを定義すれば公開ディレクトリの外に�
 ファイルバックアップの対象から外す。
 wpdocker上で実測する検証スクリプトをtests/に置く。
 
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -745,7 +745,7 @@ git commit -m "$(cat <<'EOF'
 あわせて、自動ファイルバックアップの世代管理のglobが実際のファイル名に
 一致しておらず、古いファイルが一度も削除されていなかったのを直す。
 
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -1071,7 +1071,7 @@ git commit -m "$(cat <<'EOF'
 TNBU_BACKUP_DIRで指定した独自の保存先には、既存のディレクトリを
 壊さないよう保護ファイルを書かない。
 
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -1316,7 +1316,7 @@ git commit -m "$(cat <<'EOF'
 旧形式の名前のファイルにトークンを付ける。自動更新では有効化フックが走らないため
 initで保存形式のバージョンを見て1回だけ行う。更新日時はそのまま保つ。
 
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -1330,6 +1330,7 @@ EOF
 - Modify: `includes/class-tnbu-admin-interface.php:917-925`（`show_admin_notices()`）
 - Create: `tests/storage-access-check.php`、`tests/storage-custom-dir.php`、`tests/storage-relative-dir.php`
 - Modify: `tests/verify.sh`
+- Modify: `languages/tiny-backup.pot`、`languages/tiny-backup-ja.po`、`languages/tiny-backup-ja.mo`
 
 **Interfaces:**
 - Consumes: Task 3の`ensure_backup_dir()`・`ACCESS_CHECK_FILE`・`ACCESS_CHECK_MARKER`、Task 1の`is_custom_backup_dir()`・`has_invalid_backup_dir_constant()`・`get_default_backup_dir()`
@@ -1337,7 +1338,7 @@ EOF
   - `TNBU_Storage::TRANSIENT_ACCESS_CHECK = 'tnbu_access_check'`（Task 6のuninstallが使う）
   - `TNBU_Storage::get_public_access_status(): string` — `'exposed'|'protected'|'unknown'|'skipped'`
   - `TNBU_Storage::get_admin_notices(): array` — 各要素は`array( 'type' => 'error'|'warning', 'html' => string )`。`html`はエスケープ済みで`p`・`strong`・`code`・`pre`だけを含む
-  - 新しい表示文字列5件（Task 6の翻訳が使う）
+  - 新しい表示文字列5件（このTaskの中で翻訳する）
 
 - [ ] **Step 1: 失敗するテストを書く**
 
@@ -1352,6 +1353,9 @@ EOF
  * Hostヘッダーはそのままなので、Apacheは通常どおりのバーチャルホストで応答する。
  */
 require_once __DIR__ . '/lib.php';
+
+// テスト環境のサイトは日本語。通知の文言を英語の原文で照合するため英語に切り替える
+switch_to_locale( 'en_US' );
 
 $host = wp_parse_url( home_url(), PHP_URL_HOST );
 $port = wp_parse_url( home_url(), PHP_URL_PORT );
@@ -1472,6 +1476,9 @@ tnbu_finish();
  * TNBU_BACKUP_DIR が相対パスのときの注意
  */
 require_once __DIR__ . '/lib.php';
+
+// テスト環境のサイトは日本語。通知の文言を英語の原文で照合するため英語に切り替える
+switch_to_locale( 'en_US' );
 
 $found = false;
 foreach ( TNBU_Storage::get_admin_notices() as $n ) {
@@ -1669,7 +1676,46 @@ php -l includes/class-tnbu-storage.php && php -l includes/class-tnbu-admin-inter
 
 期待: `No syntax errors detected`が2回、phpcsは指摘なし。
 
-- [ ] **Step 6: 管理画面で目視する（任意）**
+- [ ] **Step 6: 翻訳の原文を追従させる**
+
+リポジトリのルートで実行する。`build`は除外し、`src`は含める（`build/admin.js`に対応するJSの翻訳JSONは`src/admin.js`の参照から作られているため。既存の`.pot`と同じ条件）。
+
+```bash
+wp i18n make-pot . languages/tiny-backup.pot --slug=tiny-backup --exclude=node_modules,build,docs,tests
+msgmerge --update --backup=none languages/tiny-backup-ja.po languages/tiny-backup.pot
+msgattrib --untranslated --fuzzy languages/tiny-backup-ja.po | grep -c '^msgid "'
+```
+
+期待: 最後の数が`5`（このTaskで足した文字列。`msgid ""`のヘッダーも数えられて`6`と出ることがある）。`fuzzy`が付いた既存の訳があれば内容を見て、正しければ`#, fuzzy`の行を消し、違えば訳し直す。
+
+- [ ] **Step 7: 訳す**
+
+`languages/tiny-backup-ja.po`の未訳5件に次の訳を入れる。翻訳カタログだけは和欧のあいだに半角スペースを入れる。
+
+| msgid | msgstr |
+|---|---|
+| `%s must be an absolute path. The default backup folder is being used instead.` | `%s は絶対パスで指定してください。代わりに既定のバックアップフォルダーを使用しています。` |
+| `Your backup files can be downloaded directly from the web.` | `バックアップファイルが Web から直接ダウンロードできる状態です。` |
+| `The .htaccess protection is not effective on this server (for example, nginx). File names are randomized, but you should still block access to the backup folder in one of the following ways.` | `このサーバーでは .htaccess による保護が効いていません (nginx など)。ファイル名はランダムにしてありますが、次のいずれかの方法でバックアップフォルダーへのアクセスを遮断してください。` |
+| `Add this to your nginx configuration:` | `nginx の設定に次を追加してください:` |
+| `Or define %s in wp-config.php to store backups outside the public folder:` | `または wp-config.php で %s を定義し、公開フォルダーの外にバックアップを保存してください:` |
+
+- [ ] **Step 8: 翻訳の検査と再生成**
+
+```bash
+python3 ~/.claude/skills/wp-translate-ja/scripts/fix_style.py languages/tiny-backup-ja.po languages/readme/tiny-backup-ja.po
+```
+
+期待: 「合計 0件」。違反が出たら差分を見て、納得できれば`--apply`で直す。
+
+```bash
+msgfmt --check --check-format --statistics -o languages/tiny-backup-ja.mo languages/tiny-backup-ja.po
+msgcmp languages/tiny-backup-ja.po languages/tiny-backup.pot
+```
+
+期待: `msgfmt`が未訳0件で`.mo`を生成し、`msgcmp`が何も出さない。JSの文字列は変えていないので`languages/*.json`は触らない。
+
+- [ ] **Step 9: 管理画面で目視する（任意）**
 
 `.htaccess`の中身を空にし、transientを消してから、ブラウザで`http://localhost:8080/wp-admin/tools.php?page=tnbu`を開く。赤い通知にnginxの設定例と`TNBU_BACKUP_DIR`の例が表示される。確認後は`.htaccess`を削除して画面を再読み込みすると作り直される。
 
@@ -1678,10 +1724,10 @@ docker exec wpdocker-wordpress-1 sh -c ': > /var/www/html/wp-content/uploads/tin
 docker exec wpdocker-wordpress-1 php /tmp/wp.phar --allow-root --path=/var/www/html transient delete tnbu_access_check
 ```
 
-- [ ] **Step 7: コミット**
+- [ ] **Step 10: コミット**
 
 ```bash
-git add includes/class-tnbu-storage.php includes/class-tnbu-admin-interface.php tests/
+git add includes/class-tnbu-storage.php includes/class-tnbu-admin-interface.php tests/ languages/tiny-backup.pot languages/tiny-backup-ja.po languages/tiny-backup-ja.mo
 git commit -m "$(cat <<'EOF'
 保存先がWebから読める場合に管理画面で警告する
 
@@ -1689,23 +1735,23 @@ Tiny Backupの画面を開いたとき、保存先の公開チェック用ファ
 取得してみる。取得できればnginxの設定例とTNBU_BACKUP_DIRの案内を出す。
 保護済みと判定不能は1日キャッシュし、公開状態はキャッシュしない。
 TNBU_BACKUP_DIRが相対パスのときは既定の保存先を使う旨の注意を出す。
+追加した文言の翻訳カタログも追従させる。
 
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )"
 ```
 
 ---
 
-### Task 6: アンインストール・readme・翻訳の追従
+### Task 6: アンインストールとreadme
 
 **Files:**
 - Modify: `uninstall.php`
 - Modify: `readme.txt`
-- Modify: `languages/tiny-backup.pot`、`languages/tiny-backup-ja.po`、`languages/tiny-backup-ja.mo`
 
 **Interfaces:**
-- Consumes: `TNBU_Storage::OPTION_VERSION`（Task 4）、`TNBU_Storage::TRANSIENT_ACCESS_CHECK`（Task 5）、Task 5の表示文字列5件
+- Consumes: `TNBU_Storage::OPTION_VERSION`（Task 4）、`TNBU_Storage::TRANSIENT_ACCESS_CHECK`（Task 5）
 
 - [ ] **Step 1: uninstall.phpを直す**
 
@@ -1772,46 +1818,7 @@ Notes:
 
 ```
 
-- [ ] **Step 3: 原文を追従させる**
-
-リポジトリのルートで実行する。`build`は除外し、`src`は含める（`build/admin.js`に対応するJSの翻訳JSONは`src/admin.js`の参照から作られているため。既存の`.pot`と同じ条件）。
-
-```bash
-wp i18n make-pot . languages/tiny-backup.pot --slug=tiny-backup --exclude=node_modules,build,docs,tests
-msgmerge --update --backup=none languages/tiny-backup-ja.po languages/tiny-backup.pot
-msgattrib --untranslated --fuzzy languages/tiny-backup-ja.po | grep -c '^msgid "'
-```
-
-期待: 最後の数が`5`（Task 5で足した文字列。`msgid ""`のヘッダーも数えられて`6`と出ることがある）。`fuzzy`が付いた既存の訳があれば内容を見て、正しければ`#, fuzzy`の行を消し、違えば訳し直す。
-
-- [ ] **Step 4: 訳す**
-
-`languages/tiny-backup-ja.po`の未訳5件に次の訳を入れる。翻訳カタログだけは和欧のあいだに半角スペースを入れる。
-
-| msgid | msgstr |
-|---|---|
-| `%s must be an absolute path. The default backup folder is being used instead.` | `%s は絶対パスで指定してください。代わりに既定のバックアップフォルダーを使用しています。` |
-| `Your backup files can be downloaded directly from the web.` | `バックアップファイルが Web から直接ダウンロードできる状態です。` |
-| `The .htaccess protection is not effective on this server (for example, nginx). File names are randomized, but you should still block access to the backup folder in one of the following ways.` | `このサーバーでは .htaccess による保護が効いていません (nginx など)。ファイル名はランダムにしてありますが、次のいずれかの方法でバックアップフォルダーへのアクセスを遮断してください。` |
-| `Add this to your nginx configuration:` | `nginx の設定に次を追加してください:` |
-| `Or define %s in wp-config.php to store backups outside the public folder:` | `または wp-config.php で %s を定義し、公開フォルダーの外にバックアップを保存してください:` |
-
-- [ ] **Step 5: 検査と再生成**
-
-```bash
-python3 ~/.claude/skills/wp-translate-ja/scripts/fix_style.py languages/tiny-backup-ja.po languages/readme/tiny-backup-ja.po
-```
-
-期待: 「合計 0件」。違反が出たら差分を見て、納得できれば`--apply`で直す。
-
-```bash
-msgfmt --check --check-format --statistics -o languages/tiny-backup-ja.mo languages/tiny-backup-ja.po
-msgcmp languages/tiny-backup-ja.po languages/tiny-backup.pot
-```
-
-期待: `msgfmt`が未訳0件で`.mo`を生成し、`msgcmp`が何も出さない。JSの文字列は変えていないので`languages/*.json`は触らない。
-
-- [ ] **Step 6: 全体の確認**
+- [ ] **Step 3: 全体の確認**
 
 ```bash
 php -l uninstall.php && phpcs && tests/verify.sh
@@ -1819,18 +1826,19 @@ php -l uninstall.php && phpcs && tests/verify.sh
 
 期待: `No syntax errors detected`、phpcsは指摘なし、`ALL OK`。
 
-- [ ] **Step 7: コミット**
+- [ ] **Step 4: コミット**
 
 ```bash
-git add uninstall.php readme.txt languages/tiny-backup.pot languages/tiny-backup-ja.po languages/tiny-backup-ja.mo
+git add uninstall.php readme.txt
 git commit -m "$(cat <<'EOF'
-アンインストール処理とreadmeを保存先の保護に合わせ、翻訳を追従させる
+アンインストール処理とreadmeを保存先の保護に合わせる
 
 アンインストール時に保存形式のバージョンと公開チェックの結果も削除する。
 readmeの保存先の誤記を直し、保護の仕組み・nginxの設定例・
-TNBU_BACKUP_DIRの使い方をFAQに載せる。
+TNBU_BACKUP_DIRの使い方をFAQに載せる。readmeの日本語訳は、公開後に
+GlotPressが新しいreadmeを取り込んでから追従させる。
 
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -1841,13 +1849,15 @@ EOF
 
 **Files:** なし
 
+このTaskは実装担当に渡さない。最終レビューが済んだ後、コントローラーがブランチの仕上げとして行う。
+
 - [ ] **Step 1: 全体を最後にもう一度確かめる**
 
 ```bash
 git status && git log --oneline main..HEAD && phpcs && tests/verify.sh
 ```
 
-期待: 作業ツリーがきれいで、コミットが計画書を含めて8つ、phpcsは指摘なし、`ALL OK`。
+期待: 作業ツリーがきれいで、設計書・計画書とTask 1〜6（とレビュー対応）のコミットが並ぶ。phpcsは指摘なし、`ALL OK`。
 
 - [ ] **Step 2: pushしてPRを作る**
 

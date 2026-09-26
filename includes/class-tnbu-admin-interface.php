@@ -920,6 +920,17 @@ JS;
 			return;
 		}
 
+		// 保存先の状態（書き込めない / 定数の誤り / Webから読める）
+		$allowed_html = array(
+			'p'      => array(),
+			'strong' => array(),
+			'code'   => array(),
+			'pre'    => array(),
+		);
+		foreach ( TNBU_Storage::get_admin_notices() as $notice ) {
+			echo '<div class="notice notice-' . esc_attr( $notice['type'] ) . '">' . wp_kses( $notice['html'], $allowed_html ) . '</div>';
+		}
+
 		// Settings API のメッセージ出力
 		settings_errors( 'tnbu_settings_messages' );
 

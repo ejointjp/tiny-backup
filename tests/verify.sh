@@ -85,4 +85,10 @@ echo "=== 既存ファイルの移行 ==="
 run_case storage-migrate.php
 
 echo
+echo "=== 公開チェックと警告 ==="
+run_case storage-access-check.php
+run_case storage-custom-dir.php require-custom-dir.php
+run_case storage-relative-dir.php require-relative-dir.php
+
+echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

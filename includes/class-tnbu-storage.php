@@ -44,6 +44,9 @@ class TNBU_Storage {
 	 */
 	const LEGACY_NAME_PATTERN = '/^(.+-\d{8}-\d{6}-(?:db|files)(?:-auto)?)(\.sql\.zip|\.zip|\.sql|(?:\.sql)?\.zip\.part(?:\.[A-Za-z0-9]{6}(?:\.part)?)?)$/';
 
+	/** 公開チェックの結果（protected / unknown）を1日キャッシュするtransient */
+	const TRANSIENT_ACCESS_CHECK = 'tnbu_access_check';
+
 	/**
 	 * フックを登録する
 	 * 管理画面を開かずWP-Cronだけで動いているサイトでも移行が走るよう、initで判定する
@@ -107,6 +110,125 @@ class TNBU_Storage {
 				error_log( 'Tiny Backup: could not rename backup file: ' . $path );
 			}
 		}
+	}
+
+	/**
+	 * 既定の保存先がWebから読めるかを、実際のリクエストで調べる
+	 *
+	 * @return string 'exposed'（読める）| 'protected'（読めない）| 'unknown'（自サイトへのリクエストに失敗）| 'skipped'（調べない）
+	 */
+	public static function get_public_access_status() {
+		// 独自の保存先は公開URLと対応づけられないため調べない
+		if ( TNBU_Core::is_custom_backup_dir() ) {
+			return 'skipped';
+		}
+		$dir = TNBU_Core::get_default_backup_dir();
+		if ( ! is_file( trailingslashit( $dir ) . self::ACCESS_CHECK_FILE ) ) {
+			return 'skipped';
+		}
+		$cached = get_transient( self::TRANSIENT_ACCESS_CHECK );
+		if ( in_array( $cached, array( 'protected', 'unknown' ), true ) ) {
+			return $cached;
+		}
+
+		$url      = add_query_arg( 'nocache', time(), self::get_access_check_url() );
+		$response = wp_remote_get(
+			$url,
+			array(
+				'timeout'     => 5,
+				'redirection' => 0,
+				// WordPress本体のループバック検査と同じ扱い
+				'sslverify'   => apply_filters( 'https_local_ssl_verify', false ),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			$status = 'unknown';
+		} elseif (
+			200 === (int) wp_remote_retrieve_response_code( $response )
+			&& false !== strpos( (string) wp_remote_retrieve_body( $response ), self::ACCESS_CHECK_MARKER )
+		) {
+			// 本文の目印まで確かめる。WAFやCDNが独自のエラーページを200で返しても誤検知しない
+			$status = 'exposed';
+		} else {
+			$status = 'protected';
+		}
+
+		// 公開状態はキャッシュしない。対策すれば次に画面を開いたときに警告が消える
+		if ( 'exposed' !== $status ) {
+			set_transient( self::TRANSIENT_ACCESS_CHECK, $status, DAY_IN_SECONDS );
+		}
+		return $status;
+	}
+
+	/**
+	 * 公開チェック用ファイルのURL
+	 *
+	 * @return string
+	 */
+	private static function get_access_check_url() {
+		$upload_dir = wp_upload_dir();
+		return trailingslashit( $upload_dir['baseurl'] ) . TNBU_Core::DEFAULT_DIR_SUFFIX . '/' . self::ACCESS_CHECK_FILE;
+	}
+
+	/**
+	 * 既定の保存先のURLパス（nginxの設定例に使う）
+	 *
+	 * @return string 例: /wp-content/uploads/tiny-backup-datas/
+	 */
+	private static function get_default_backup_url_path() {
+		$upload_dir = wp_upload_dir();
+		$path       = (string) wp_parse_url( $upload_dir['baseurl'], PHP_URL_PATH );
+		return trailingslashit( $path ) . TNBU_Core::DEFAULT_DIR_SUFFIX . '/';
+	}
+
+	/**
+	 * 管理画面（Tiny Backupのページ）に出す通知を組み立てる
+	 * 保存先の準備も兼ねる（保護ファイルを手で消されても、画面を開けば戻る）
+	 *
+	 * @return array 各要素はarray( 'type' => 'error'|'warning', 'html' => string )。htmlはエスケープ済みでp・strong・code・preだけを含む
+	 */
+	public static function get_admin_notices() {
+		$notices = array();
+
+		$ensure = self::ensure_backup_dir();
+		if ( is_wp_error( $ensure ) ) {
+			$notices[] = array(
+				'type' => 'error',
+				'html' => '<p>' . esc_html( $ensure->get_error_message() ) . '</p>',
+			);
+		}
+
+		if ( TNBU_Core::has_invalid_backup_dir_constant() ) {
+			$notices[] = array(
+				'type' => 'warning',
+				'html' => '<p>' . sprintf(
+					/* translators: %s: constant name */
+					esc_html__( '%s must be an absolute path. The default backup folder is being used instead.', 'tiny-backup' ),
+					'<code>TNBU_BACKUP_DIR</code>'
+				) . '</p>',
+			);
+		}
+
+		if ( 'exposed' === self::get_public_access_status() ) {
+			// ^~を付けるのは、\.php$や静的ファイル用の正規表現のlocationに横取りされないようにするため
+			$nginx = 'location ^~ ' . self::get_default_backup_url_path() . " {\n    deny all;\n}";
+			$html  = '<p><strong>' . esc_html__( 'Your backup files can be downloaded directly from the web.', 'tiny-backup' ) . '</strong></p>';
+			$html .= '<p>' . esc_html__( 'The .htaccess protection is not effective on this server (for example, nginx). File names are randomized, but you should still block access to the backup folder in one of the following ways.', 'tiny-backup' ) . '</p>';
+			$html .= '<p>' . esc_html__( 'Add this to your nginx configuration:', 'tiny-backup' ) . '</p>';
+			$html .= '<pre><code>' . esc_html( $nginx ) . '</code></pre>';
+			$html .= '<p>' . sprintf(
+				/* translators: %s: constant name */
+				esc_html__( 'Or define %s in wp-config.php to store backups outside the public folder:', 'tiny-backup' ),
+				'<code>TNBU_BACKUP_DIR</code>'
+			) . '</p>';
+			$html     .= '<pre><code>' . esc_html( "define( 'TNBU_BACKUP_DIR', '/path/outside/public/folder/tiny-backup' );" ) . '</code></pre>';
+			$notices[] = array(
+				'type' => 'error',
+				'html' => $html,
+			);
+		}
+
+		return $notices;
 	}
 
 	/**

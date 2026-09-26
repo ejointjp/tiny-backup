@@ -66,6 +66,10 @@ class TNBU_Core {
 		if ( '' === $dir || ! path_is_absolute( $dir ) ) {
 			return '';
 		}
+		// 画面に表示される既定の保存先をそのまま定義しても、保護ファイルと公開チェックを止めない
+		if ( wp_normalize_path( untrailingslashit( $dir ) ) === wp_normalize_path( untrailingslashit( self::get_default_backup_dir() ) ) ) {
+			return '';
+		}
 		return untrailingslashit( $dir );
 	}
 

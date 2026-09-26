@@ -64,6 +64,7 @@ echo "=== 保存先の解決 ==="
 run_case backup-dir-default.php
 run_case backup-dir-custom.php require-custom-dir.php
 run_case backup-dir-relative.php require-relative-dir.php
+run_case backup-dir-same-as-default.php require-default-dir.php
 
 echo
 echo "=== ファイル名のトークン ==="

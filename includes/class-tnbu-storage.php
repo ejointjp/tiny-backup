@@ -105,7 +105,8 @@ class TNBU_Storage {
 				}
 			}
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file()は存在しない。失敗しても警告は出さず戻り値で判定する
-			if ( '' === $new_path || ! @rename( $path, $new_path ) ) {
+			if ( ( '' === $new_path || ! @rename( $path, $new_path ) ) && file_exists( $path ) ) {
+				// ! file_exists( $path )なら、同時に走った別のリクエストがすでにリネーム済みなのでログに残さない
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- initで走るため画面に出せない
 				error_log( 'Tiny Backup: could not rename backup file: ' . $path );
 			}

@@ -127,7 +127,7 @@ class TNBU_Core {
 		add_filter( 'plugin_action_links_tiny-backup/tiny-backup.php', array( 'TNBU_Admin_Interface', 'add_plugin_action_links' ) );
 	}
 
-	// 自動バックアップのファイル名テンプレート（手動名と揃えて末尾に -auto を付ける）
+	// 自動バックアップのファイル名テンプレート（手動名の種別の後ろに-autoを付ける。末尾はトークン）
 	const DEFAULT_AUTO_DB_FILENAME_TEMPLATE    = '{db}-{date}-db-auto-{token}';
 	const DEFAULT_AUTO_FILES_FILENAME_TEMPLATE = '{db}-{date}-files-auto-{token}';
 

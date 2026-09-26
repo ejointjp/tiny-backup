@@ -52,6 +52,8 @@ If your server does not read `.htaccess` files (for example nginx), Tiny Backup 
 
 `location ^~ /wp-content/uploads/tiny-backup-datas/ { deny all; }`
 
+Temporary .sql and .part files left behind by an interrupted backup are deleted after one day. When you update from version 1.4.2 or earlier, existing backup files are renamed once to include a random string; their contents and dates do not change.
+
 = Can I change the destination directory? =
 
 Yes. Add the following to `wp-config.php` with an absolute path, preferably outside the public web folder:

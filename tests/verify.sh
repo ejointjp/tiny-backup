@@ -1,16 +1,16 @@
 #!/bin/bash
-# Tiny Backup の動作検証（wpdocker 上で実測する）
+# Tiny Backupの動作検証（wpdocker上で実測する）
 #
 # 使い方:
 #   tests/verify.sh
 #
 # 前提:
-#   - wpdocker のコンテナ（wpdocker-wordpress-1）が起動していて、http://localhost:8080 で開ける
+#   - wpdockerのコンテナ（wpdocker-wordpress-1）が起動していて、http://localhost:8080で開ける
 #   - このプラグインがコンテナ内で有効化されている
-#   - ホストに wp（WP-CLI）と curl がある
+#   - ホストにwp（WP-CLI）とcurlがある
 #
 # 既定の保存先（uploads/tiny-backup-datas）にダミーファイルを作って消す。
-# 検証用のファイルは DB 名の位置に tnbutest を使い、本物のバックアップと区別する。
+# 検証用のファイルはDB名の位置にtnbutestを使い、本物のバックアップと区別する。
 
 set -u
 
@@ -27,18 +27,18 @@ WP() {
   docker exec "$CONTAINER" php /tmp/wp.phar --allow-root --path="$WP_PATH" "$@"
 }
 
-# wp-cli の phar をコンテナへ配置する（無ければ）
+# wp-cliのpharをコンテナへ配置する（なければ）
 ensure_wp() {
   if ! docker exec "$CONTAINER" test -f /tmp/wp.phar; then
     local wp_bin
-    wp_bin=$(command -v wp) || { echo "wp-cli がホストに無い"; exit 1; }
+    wp_bin=$(command -v wp) || { echo "wp-cliがホストにない"; exit 1; }
     docker cp "$(realpath "$wp_bin")" "$CONTAINER":/tmp/wp.phar
   fi
 }
 
-# 検証ケース（PHP）を wp eval-file で実行する。
-# 引数: ケースファイル名 [--require で先に読むファイル名...]
-# --require のファイルは WordPress より前に読まれるので、定数の定義に使える
+# 検証ケース（PHP）をwp eval-fileで実行する。
+# 引数: ケースファイル名 [--requireで先に読むファイル名...]
+# --requireのファイルはWordPressより前に読まれるので、定数の定義に使える
 run_case() {
   local case=$1; shift
   local args=()
@@ -50,7 +50,7 @@ run_case() {
   fi
 }
 
-# 引数: ラベル 期待する HTTP ステータス URL
+# 引数: ラベル、期待するHTTPステータス、URL
 check_http() {
   local label=$1 expect=$2 url=$3 actual mark
   actual=$(curl -s -o /dev/null -w '%{http_code}' "$url")

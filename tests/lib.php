@@ -2,7 +2,7 @@
 /**
  * 検証スクリプト共通の判定ヘルパー
  *
- * wp eval-file から読み込む。OK / NG を1行ずつ出力し、tnbu_finish() で NG があれば終了コード 1 を返す。
+ * wp eval-fileから読み込む。OK / NGを1行ずつ出力し、tnbu_finish()でNGがあれば終了コード1を返す。
  */
 
 $GLOBALS['tnbu_test_fail'] = 0;
@@ -22,7 +22,7 @@ function tnbu_check( $label, $ok, $detail = '' ) {
 }
 
 /**
- * NG があれば終了コード 1 で終える
+ * NGがあれば終了コード1で終える
  */
 function tnbu_finish() {
 	if ( $GLOBALS['tnbu_test_fail'] > 0 ) {
@@ -32,7 +32,7 @@ function tnbu_finish() {
 
 /**
  * 前回の検証が途中で止まって残した検証用ファイル（tnbutest- / other-tool-dump）を消す
- * 本物のバックアップ（DB 名で始まる）には触らない
+ * 本物のバックアップ（DB名で始まる）には触らない
  *
  * @param string $dir 保存先
  */

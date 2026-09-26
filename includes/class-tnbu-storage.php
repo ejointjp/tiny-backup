@@ -136,7 +136,9 @@ class TNBU_Storage {
 			$url,
 			array(
 				'timeout'     => 5,
-				'redirection' => 0,
+				// http→httpsやwwwへの正規化のようなリダイレクトも追い、実際のファイルを確かめる。
+				// 判定は本文の目印で行うため、ログイン画面など別ページへの転送で誤って公開扱いにはしない
+				'redirection' => 3,
 				// WordPress本体のループバック検査と同じ扱い
 				'sslverify'   => apply_filters( 'https_local_ssl_verify', false ),
 			)

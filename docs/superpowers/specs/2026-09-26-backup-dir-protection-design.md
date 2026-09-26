@@ -192,7 +192,9 @@ Dropbox上のコピーは旧形式の名前のまま残る。Dropboxは非公開
 3. transient`tnbu_access_check`に`protected`か`unknown`が残っていれば、それを返す
 4. `wp_upload_dir()['baseurl']`から`…/tiny-backup-datas/tnbu-access-check.txt`のURLを作り、
    キャッシュ回避のクエリ（`nocache=時刻`）を付けて`wp_remote_get()`で取得する。
-   タイムアウトは5秒、リダイレクトは追わない（`redirection => 0`）。
+   タイムアウトは5秒、リダイレクトは3回まで追う（`redirection => 3`）。
+   http→httpsやwwwへの転送があっても実際のファイルを確かめるため。判定は本文の目印で行うので、
+   ログイン画面などへの転送は誤検知しない。
    `sslverify`はWordPress本体のループバック検査と同じく`apply_filters( 'https_local_ssl_verify', false )`にする
 5. 応答コードが200で、本文に目印の文字列が含まれていれば`exposed`。`WP_Error`なら`unknown`。それ以外は`protected`
 6. `protected`と`unknown`はtransientに1日保存する。`exposed`は保存しない。
@@ -285,6 +287,8 @@ readmeを変えた分は`languages/readme/tiny-backup-ja.po`も更新する。�
   元のサーバーが公開していても`protected`と判定することがある
 - nginxで対策するまでの間、ファイル名が漏れればファイルは取得できる。ダウンロードのURL（admin-postのクエリ）はアクセスログやブラウザの履歴に残る
 - `TNBU_BACKUP_DIR`を公開ディレクトリの中に向けた場合は保護ファイルがないため、守りはランダムなファイル名だけになる
+- WAFやボット対策、CDNの独自の応答が403・503・チャレンジ画面を返す環境では、実際には公開されていても`protected`と判定することがある。
+  また公開チェック用ファイルは`.txt`なので、拡張子ごとに扱いを変えるサーバー設定では、バックアップのZIPと判定が食い違うことがある
 
 ## 範囲外
 

@@ -26,11 +26,11 @@ You can create and download the bare minimum backup with just one click, stress-
 - Set separate schedules for database and files backups (daily / weekly / monthly)
 - Configure time, day of week, or day of month for each schedule
 - Manage retention: set max generations for database and files independently
-- Email notifications on success and/or failure (sent to the admin email address)
+- Email notifications on failure (sent to the admin email address)
 
 **General**
 
-- No external services; everything runs on your server
+- No external services required; everything runs on your server unless you enable the optional Dropbox integration
 - Backup files are stored in `wp-content/uploads/tiny-backup-datas`, protected by an `.htaccess` file and randomized file names
 
 This plugin is ideal for small to medium sites that need simple, low-overhead backups.

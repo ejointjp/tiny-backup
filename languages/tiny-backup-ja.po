@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiny Backup 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
-"POT-Creation-Date: 2026-09-26T13:33:04+00:00\n"
+"POT-Creation-Date: 2026-09-27T16:33:04+00:00\n"
 "PO-Revision-Date: 2026-03-20 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
@@ -359,14 +359,6 @@ msgstr "Dropbox にバックアップファイルがありません"
 msgid "Delete the selected files from Dropbox. Are you sure?"
 msgstr "選択したファイルを Dropbox から削除します。よろしいですか ?"
 
-#: includes/class-tnbu-admin-interface.php:949
-msgid "Settings saved."
-msgstr "設定を保存しました。"
-
-#: includes/class-tnbu-admin-interface.php:951
-msgid "Dismiss this notice"
-msgstr "この通知を非表示"
-
 #: includes/class-tnbu-ajax-handler.php:38
 msgid "Backup started"
 msgstr "バックアップを開始しました"
@@ -685,25 +677,25 @@ msgid "Idle"
 msgstr "待機中"
 
 #. translators: %s: constant name
-#: includes/class-tnbu-storage.php:206
+#: includes/class-tnbu-storage.php:211
 #, php-format
 msgid "%s must be an absolute path. The default backup folder is being used instead."
 msgstr "%s は絶対パスで指定してください。代わりに既定のバックアップフォルダーを使用しています。"
 
-#: includes/class-tnbu-storage.php:215
+#: includes/class-tnbu-storage.php:220
 msgid "Your backup files can be downloaded directly from the web."
 msgstr "バックアップファイルが Web から直接ダウンロードできる状態です。"
 
-#: includes/class-tnbu-storage.php:216
+#: includes/class-tnbu-storage.php:221
 msgid "The .htaccess protection is not effective on this server (for example, nginx). File names are randomized, but you should still block access to the backup folder in one of the following ways."
 msgstr "このサーバーでは .htaccess による保護が効いていません (nginx など)。ファイル名はランダムにしてありますが、次のいずれかの方法でバックアップフォルダーへのアクセスを遮断してください。"
 
-#: includes/class-tnbu-storage.php:217
+#: includes/class-tnbu-storage.php:222
 msgid "Add this to your nginx configuration:"
 msgstr "nginx の設定に次を追加してください:"
 
 #. translators: %s: constant name
-#: includes/class-tnbu-storage.php:221
+#: includes/class-tnbu-storage.php:226
 #, php-format
 msgid "Or define %s in wp-config.php to store backups outside the public folder:"
 msgstr "または wp-config.php で %s を定義し、公開フォルダーの外にバックアップを保存してください:"

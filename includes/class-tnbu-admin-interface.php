@@ -931,8 +931,9 @@ JS;
 			echo '<div class="notice notice-' . esc_attr( $notice['type'] ) . '">' . wp_kses( $notice['html'], $allowed_html ) . '</div>';
 		}
 
-		// Settings API のメッセージ出力
-		settings_errors( 'tnbu_settings_messages' );
+		// Settings API のメッセージ出力。「ツール」配下のページはコアが settings_errors() を呼ばないので、ここで呼ぶ。
+		// 引数を付けると、options.php が general で登録する「設定を保存しました。」が絞り込みで落ちる。
+		settings_errors();
 
 		// フラッシュメッセージ（ユーザー別）
 		$flash = get_transient( 'tnbu_flash_' . get_current_user_id() );
@@ -941,17 +942,5 @@ JS;
 			echo '<div class="notice ' . esc_attr( $cls ) . ' is-dismissible"><p>' . esc_html( $flash['text'] ) . '</p></div>';
 			delete_transient( 'tnbu_flash_' . get_current_user_id() );
 		}
-
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Settings API auto-generated parameter, display only
-		if ( ! empty( $_GET['settings-updated'] ) && 'true' === $_GET['settings-updated'] ) :
-			?>
-			<div class="notice notice-success is-dismissible" id="tnbu-settings-saved">
-				<p><?php echo esc_html( __( 'Settings saved.', 'tiny-backup' ) ); ?></p>
-				<button type="button" class="notice-dismiss" onclick="document.getElementById('tnbu-settings-saved').style.display='none';">
-					<span class="screen-reader-text"><?php echo esc_html( __( 'Dismiss this notice', 'tiny-backup' ) ); ?></span>
-				</button>
-			</div>
-			<?php
-		endif;
 	}
 }

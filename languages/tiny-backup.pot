@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tiny Backup 1.4.2\n"
+"Project-Id-Version: Tiny Backup 1.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-26T13:33:04+00:00\n"
+"POT-Creation-Date: 2026-09-27T16:33:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tiny-backup\n"
@@ -365,14 +365,6 @@ msgstr ""
 msgid "Delete the selected files from Dropbox. Are you sure?"
 msgstr ""
 
-#: includes/class-tnbu-admin-interface.php:949
-msgid "Settings saved."
-msgstr ""
-
-#: includes/class-tnbu-admin-interface.php:951
-msgid "Dismiss this notice"
-msgstr ""
-
 #: includes/class-tnbu-ajax-handler.php:38
 msgid "Backup started"
 msgstr ""
@@ -700,25 +692,25 @@ msgid "Idle"
 msgstr ""
 
 #. translators: %s: constant name
-#: includes/class-tnbu-storage.php:206
+#: includes/class-tnbu-storage.php:211
 #, php-format
 msgid "%s must be an absolute path. The default backup folder is being used instead."
 msgstr ""
 
-#: includes/class-tnbu-storage.php:215
+#: includes/class-tnbu-storage.php:220
 msgid "Your backup files can be downloaded directly from the web."
 msgstr ""
 
-#: includes/class-tnbu-storage.php:216
+#: includes/class-tnbu-storage.php:221
 msgid "The .htaccess protection is not effective on this server (for example, nginx). File names are randomized, but you should still block access to the backup folder in one of the following ways."
 msgstr ""
 
-#: includes/class-tnbu-storage.php:217
+#: includes/class-tnbu-storage.php:222
 msgid "Add this to your nginx configuration:"
 msgstr ""
 
 #. translators: %s: constant name
-#: includes/class-tnbu-storage.php:221
+#: includes/class-tnbu-storage.php:226
 #, php-format
 msgid "Or define %s in wp-config.php to store backups outside the public folder:"
 msgstr ""

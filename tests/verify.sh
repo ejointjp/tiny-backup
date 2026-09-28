@@ -55,6 +55,16 @@ run_case() {
   fi
 }
 
+# 検証ケースをwww-data（Webサーバーと同じユーザー）で実行する。
+# rootは読み取り権限のないフォルダーも読めてしまうので、権限を扱う検証はこちらで行う
+run_case_www() {
+  local case=$1
+  echo "== $case (www-data)"
+  if ! docker exec -u www-data "$CONTAINER" php /tmp/wp.phar --path="$WP_PATH" eval-file "$TESTS_DIR/$case"; then
+    FAIL=$((FAIL+1))
+  fi
+}
+
 # 引数: ラベル、期待するHTTPステータス、URL
 check_http() {
   local label=$1 expect=$2 url=$3 actual mark
@@ -112,11 +122,20 @@ run_case zip-names.php require-symlinked-content-dir.php
 docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
 
 echo
+echo "=== フォルダーの中のディレクトリへのリンク ==="
+run_case dir-links.php
+docker exec "$CONTAINER" ln -sfn "$WP_PATH" "$LINKED_ROOT"
+run_case dir-links.php require-symlinked-content-dir.php
+docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
+run_case_www dir-links-unreadable.php
+
+echo
 echo "=== アップロード先を変えたサイト ==="
 # UPLOADS定数で移したアップロード先を、wp-contentの外へのシンボリックリンクにする
 docker exec "$CONTAINER" sh -c "rm -rf '$UPLOADS_LINK' '$UPLOADS_TARGET' && mkdir -p '$UPLOADS_TARGET' && ln -s '$UPLOADS_TARGET' '$UPLOADS_LINK'"
 run_case list-uploads.php require-uploads-const.php
 run_case zip-names.php require-uploads-const.php
+run_case dir-links.php require-uploads-const.php
 run_case uploads-dir.php require-uploads-const.php
 docker exec "$CONTAINER" rm -rf "$UPLOADS_LINK" "$UPLOADS_TARGET"
 

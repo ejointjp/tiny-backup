@@ -96,6 +96,7 @@ class TNBU_File_Backup {
 		$count           = 0;
 		$real_base       = realpath( $base_root );
 		$real_backup_dir = realpath( TNBU_Core::get_backup_dir() );
+		$walk            = self::walk_state( $targets, $base_root );
 
 		foreach ( $targets as $rel ) {
 			$abs      = self::resolve_target( $rel, $base_root );
@@ -114,7 +115,7 @@ class TNBU_File_Backup {
 			} elseif ( is_dir( $real_abs ) ) {
 				if ( ! is_readable( $real_abs ) ) {
 					continue; }
-				$count += self::count_files_in_directory( $real_abs, $real_base );
+				$count += self::count_files_in_directory( $real_abs, $real_base, $walk );
 			}
 		}
 		return $count;
@@ -123,12 +124,9 @@ class TNBU_File_Backup {
 	/**
 	 * ディレクトリ内のファイル数をカウントする
 	 */
-	private static function count_files_in_directory( $dir, $base_root ) {
+	private static function count_files_in_directory( $dir, $base_root, array &$walk ) {
 		$count    = 0;
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
-			RecursiveIteratorIterator::LEAVES_ONLY
-		);
+		$iterator = self::directory_files( $dir, $walk );
 
 		$visited_paths = array();
 		foreach ( $iterator as $path => $info ) {
@@ -163,6 +161,7 @@ class TNBU_File_Backup {
 
 		// 親優先ロジックに基づく最適化：重複する子パスを除去
 		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent( $targets );
+		$walk              = self::walk_state( $optimized_targets, $base_root );
 
 		foreach ( $optimized_targets as $rel ) {
 			$abs      = self::resolve_target( $rel, $base_root );
@@ -184,11 +183,13 @@ class TNBU_File_Backup {
 			} elseif ( is_dir( $real_abs ) ) {
 				// ディレクトリアクセス権限チェック
 				if ( ! is_readable( $real_abs ) ) {
+					$walk['unreadable'][] = $real_abs;
 					continue;
 				}
-				self::iterate_directory_optimized( $real_abs, $zip_name, $real_base, $on_file, $batch_size );
+				self::iterate_directory_optimized( $real_abs, $zip_name, $real_base, $on_file, $walk, $batch_size );
 			}
 		}
+		self::log_unreadable( $walk['unreadable'] );
 	}
 
 	/**
@@ -204,15 +205,129 @@ class TNBU_File_Backup {
 	}
 
 	/**
+	 * ディレクトリの走査で、選択された項目をまたいで共有する状態を作る
+	 *
+	 * @param array  $targets   選択された項目（rel）
+	 * @param string $base_root wp-contentの絶対パス（末尾にスラッシュ付き）
+	 * @return array 走査の状態
+	 */
+	private static function walk_state( array $targets, $base_root ) {
+		$roots = array();
+		foreach ( $targets as $rel ) {
+			$real = realpath( self::resolve_target( $rel, $base_root ) );
+			if ( false !== $real && is_dir( $real ) ) {
+				$roots[] = $real;
+			}
+		}
+		return array(
+			'roots'      => $roots, // 選択された項目のうち、ディレクトリの実パス
+			'visited'    => array(), // リンクを通って走査したディレクトリの実パス（キー）
+			'via_link'   => array(), // リンクを通って入ったディレクトリの、リンクを解決する前のパス（キー）
+			'unreadable' => array(), // 読めずに飛ばしたディレクトリ
+		);
+	}
+
+	/**
+	 * ディレクトリの中のファイルを、リンクを解決する前のパスで返すイテレーターを作る
+	 * ディレクトリへのシンボリックリンクも辿る。どのディレクトリへ入るかはenter_directory()が決める
+	 *
+	 * @param string $dir  走査するディレクトリ（実パス）
+	 * @param array  $walk 走査の状態（walk_state()）
+	 * @return RecursiveIteratorIterator
+	 */
+	private static function directory_files( $dir, array &$walk ) {
+		return new RecursiveIteratorIterator(
+			new RecursiveCallbackFilterIterator(
+				new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS ),
+				function ( $current, $path, $iterator ) use ( &$walk ) {
+					// ファイル（ファイルへのリンク・壊れたリンクを含む）は今までどおり通し、呼び出し側で判定する
+					return ! $iterator->hasChildren() || self::enter_directory( $path, $walk );
+				}
+			),
+			RecursiveIteratorIterator::LEAVES_ONLY // ファイルのみ（ディレクトリエントリは不要）
+		);
+	}
+
+	/**
+	 * 走査中に見つけたディレクトリの中へ入るかを決める
+	 * リンクを通っていない普通のディレクトリには今までどおり入る。リンクを通って着いたディレクトリ
+	 * （リンクそのものか、リンクの先の中）は、is_covered_or_cycle()に当たれば入らない
+	 *
+	 * @param string $path ディレクトリのパス（リンクを解決する前）
+	 * @param array  $walk 走査の状態（walk_state()）
+	 * @return bool 中へ入るならtrue
+	 */
+	private static function enter_directory( $path, array &$walk ) {
+		$via_link = is_link( $path ) || isset( $walk['via_link'][ dirname( $path ) ] );
+		// 走査は実パスから始めるので、リンクを通っていないディレクトリはパスがそのまま実パス
+		$real = $via_link ? realpath( $path ) : $path;
+		if ( $via_link && false !== $real && self::is_covered_or_cycle( $path, $real, $walk ) ) {
+			return false;
+		}
+		// 読めないディレクトリへ入るとRecursiveDirectoryIteratorが例外を投げ、バックアップ全体が止まる。飛ばして記録する
+		if ( false === $real || ! is_readable( $path ) ) {
+			$walk['unreadable'][] = $path;
+			return false;
+		}
+		if ( $via_link ) {
+			$walk['visited'][ $real ]  = true;
+			$walk['via_link'][ $path ] = true;
+		}
+		return true;
+	}
+
+	/**
+	 * リンクを通って着いたディレクトリが、辿らなくてよいものか
+	 * - 選択された項目の中を指す: 中身は実体の位置で入る
+	 * - 自分の祖先（..や/など）を指す: 辿ると循環する
+	 * - 同じ実体をすでに走査した: 同じ先を指すリンクが複数ある、またはリンクの先で輪になっている
+	 *
+	 * @param string $path ディレクトリのパス（リンクを解決する前）
+	 * @param string $real ディレクトリの実パス
+	 * @param array  $walk 走査の状態（walk_state()）
+	 * @return bool 辿らなくてよいならtrue
+	 */
+	private static function is_covered_or_cycle( $path, $real, array $walk ) {
+		foreach ( $walk['roots'] as $root ) {
+			if ( self::is_within( $real, $root ) ) {
+				return true;
+			}
+		}
+		return self::is_within( (string) realpath( dirname( $path ) ), $real ) || isset( $walk['visited'][ $real ] );
+	}
+
+	/**
+	 * $pathが$dirそのものか、その中にあるか
+	 * 末尾にスラッシュを付けて比べ、uploads-fooのような隣のフォルダーを取り違えないようにする
+	 *
+	 * @param string $path 調べるパス
+	 * @param string $dir  ディレクトリ
+	 * @return bool
+	 */
+	private static function is_within( $path, $dir ) {
+		return 0 === strpos( trailingslashit( wp_normalize_path( $path ) ), trailingslashit( wp_normalize_path( $dir ) ) );
+	}
+
+	/**
+	 * 読めずに飛ばしたディレクトリをエラーログに残す
+	 *
+	 * @param array $paths 飛ばしたディレクトリのパス
+	 */
+	private static function log_unreadable( array $paths ) {
+		if ( empty( $paths ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 読めずに飛ばしたフォルダーを黙って落とさず、サーバーのログに残す
+		error_log( 'Tiny Backup files backup skipped folders that could not be read: ' . implode( ', ', array_unique( $paths ) ) );
+	}
+
+	/**
 	 * ディレクトリを最適化して走査（大規模対応）
 	 * $zip_dirはZIP内でこのディレクトリに当たる名前。中のファイルには、リンクを解決する前の位置で名前を付ける
 	 */
-	private static function iterate_directory_optimized( $dir, $zip_dir, $base_root, callable $on_file, $batch_size = 1000 ) {
+	private static function iterate_directory_optimized( $dir, $zip_dir, $base_root, callable $on_file, array &$walk, $batch_size = 1000 ) {
 		$files    = array();
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
-			RecursiveIteratorIterator::LEAVES_ONLY // ファイルのみ（ディレクトリエントリは不要）
-		);
+		$iterator = self::directory_files( $dir, $walk );
 
 		// シンボリックリンクの循環参照チェック用
 		$visited_paths = array();

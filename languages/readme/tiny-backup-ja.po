@@ -120,8 +120,8 @@ msgid "<strong>Manual Backup</strong>"
 msgstr "<strong>手動バックアップ</strong>"
 
 #. Found in description list item.
-msgid "Email notifications on success and/or failure (sent to the admin email address)"
-msgstr "成功時・失敗時のメール通知 (管理者のメールアドレス宛に送信)"
+msgid "Email notifications on failure (sent to the admin email address)"
+msgstr "失敗時のメール通知 (管理者のメールアドレス宛に送信)"
 
 #. Found in description list item.
 msgid "Manage retention: set max generations for database and files independently"
@@ -196,8 +196,8 @@ msgstr ""
 "必要最小限のバックアップを、ワンクリックでストレスなく作成してダウンロードできます。"
 
 #. Found in description list item.
-msgid "No external services; everything runs on your server"
-msgstr "外部サービスを使わず、すべてサーバー内で完結"
+msgid "No external services required; everything runs on your server unless you enable the optional Dropbox integration"
+msgstr "外部サービスは不要。オプションの Dropbox 連携を有効にしない限り、すべてサーバー内で完結"
 
 #. Found in changelog list item.
 msgid "Security: On multisite, site administrators could download a database backup of the whole network, including the email addresses and password hashes of all users. Only super admins can now use Tiny Backup, and database backups run only on the main site"

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-28T05:43:39+00:00\n"
+"POT-Creation-Date: 2026-09-28T05:46:17+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tiny-backup\n"
@@ -570,7 +570,8 @@ msgid "Could not create the ZIP file. Make sure the backup folder is writable an
 msgstr ""
 
 #: includes/class-tnbu-database-backup.php:89
-#: includes/class-tnbu-file-backup.php:86
+#: includes/class-tnbu-file-backup.php:90
+#: includes/class-tnbu-file-backup.php:513
 msgid "Could not finish writing the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again."
 msgstr ""
 
@@ -711,12 +712,16 @@ msgstr ""
 msgid "Compressing files: %1$d/%2$d"
 msgstr ""
 
-#: includes/class-tnbu-file-backup.php:82
+#: includes/class-tnbu-file-backup.php:86
 msgid "No files were found in the selected items. Select other items from the uploads folder and try again."
 msgstr ""
 
-#: includes/class-tnbu-file-backup.php:88
+#: includes/class-tnbu-file-backup.php:92
 msgid "Files compression completed"
+msgstr ""
+
+#: includes/class-tnbu-file-backup.php:511
+msgid "Some files were deleted or became unreadable while the backup was running, so the ZIP file could not be written. Run the backup again."
 msgstr ""
 
 #: includes/class-tnbu-progress-manager.php:39

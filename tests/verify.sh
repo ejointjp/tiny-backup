@@ -142,6 +142,10 @@ echo "=== バックアップ中に開けなくなったフォルダー ==="
 run_case dir-open-fails.php
 
 echo
+echo "=== バックアップ中に消えたファイル ==="
+run_case zip-vanished-files.php
+
+echo
 echo "=== アップロード先を変えたサイト ==="
 # UPLOADS定数で移したアップロード先を、wp-contentの外へのシンボリックリンクにする
 docker exec "$CONTAINER" sh -c "rm -rf '$UPLOADS_LINK' '$UPLOADS_TARGET' && mkdir -p '$UPLOADS_TARGET' && ln -s '$UPLOADS_TARGET' '$UPLOADS_LINK'"

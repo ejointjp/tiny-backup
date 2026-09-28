@@ -52,7 +52,7 @@ class TNBU_File_Backup {
 		if ( true !== $zip->open( $tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
 			return new WP_Error( 'tnbu_zip_open', __( 'Could not create the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
-		$added_any  = false;
+		$added      = array(); // ZIP内の名前 => 読むファイルの実パス。書き出す前に消えたファイルを外すのに使う
 		$items      = array_values( array_unique( $items ) );
 		$compressed = TNBU_Utilities::optimize_targets_by_parent( $items );
 		// ファイルをZIPに追加
@@ -66,8 +66,8 @@ class TNBU_File_Backup {
 			$compressed,
 			$base,
 			$backup_dir,
-			function ( $abs_file, $zip_name ) use ( $zip, $base, &$added_any, &$file_count, $total_files ) {
-				self::zip_add_single_file( $zip, $abs_file, $zip_name, $base, $added_any );
+			function ( $abs_file, $zip_name ) use ( $zip, $base, &$added, &$file_count, $total_files ) {
+				self::zip_add_single_file( $zip, $abs_file, $zip_name, $base, $added );
 				$file_count++;
 				if ( 0 === $file_count % 100 || $total_files === $file_count ) {
 					/* translators: 1: processed file count, 2: total files */
@@ -76,8 +76,12 @@ class TNBU_File_Backup {
 			}
 		);
 
-		$zip->close();
-		if ( ! $added_any ) {
+		$closed = self::close_zip( $zip, $tmp, $added );
+		if ( is_wp_error( $closed ) ) {
+			wp_delete_file( $tmp );
+			return $closed;
+		}
+		if ( empty( $added ) ) {
 			wp_delete_file( $tmp );
 			return new WP_Error( 'tnbu_files_empty', __( 'No files were found in the selected items. Select other items from the uploads folder and try again.', 'tiny-backup' ) ); }
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file() は存在しない。失敗しても警告は出さず戻り値で判定する
@@ -415,8 +419,8 @@ class TNBU_File_Backup {
 		}
 	}
 
-	/** 1ファイルをZipに追加（$abs_fileを読み、$zip_nameの名前で入れる） */
-	private static function zip_add_single_file( ZipArchive $zip, $abs_file, $zip_name, $base_root, &$added_any ) {
+	/** 1ファイルをZipに追加（$abs_fileを読み、$zip_nameの名前で入れる。入れたら$addedに記録する） */
+	private static function zip_add_single_file( ZipArchive $zip, $abs_file, $zip_name, $base_root, array &$added ) {
 		$real_base = realpath( $base_root );
 		$real_file = realpath( $abs_file );
 		if ( ! $real_base || ! $real_file ) {
@@ -434,9 +438,131 @@ class TNBU_File_Backup {
 		}
 
 		// ZIPに追加
-		if ( $zip->addFile( $real_file, $zip_name ) ) {
-			$zip->setCompressionName( $zip_name, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
-			$added_any = true;
+		if ( self::add_to_zip( $zip, $real_file, $zip_name ) ) {
+			$added[ $zip_name ] = $real_file;
 		}
+	}
+
+	/**
+	 * ファイルを圧縮の設定を付けてZIPに追加する。ファイルを読むのはZIPを閉じるとき
+	 *
+	 * @param ZipArchive $zip  追加先のZIP
+	 * @param string     $file 読むファイルの実パス
+	 * @param string     $name ZIP内の名前
+	 * @return bool 追加できたらtrue
+	 */
+	private static function add_to_zip( ZipArchive $zip, $file, $name ) {
+		if ( ! $zip->addFile( $file, $name ) ) {
+			return false;
+		}
+		$zip->setCompressionName( $name, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
+		return true;
+	}
+
+	/**
+	 * ZIPを閉じて書き出す。バックアップ中に消えたファイルがあっても、残りのファイルでZIPを仕上げる
+	 *
+	 * ZipArchiveは閉じるときに初めてファイルを読むので、追加した後で消えたファイルが1つでもあると、
+	 * 閉じるのに失敗してZIPは何も書き出されない。閉じる前に消えたファイルを外し、それでも閉じている最中に
+	 * 消えて失敗したら、開けないファイルを除いて1回だけ作り直す。外したファイルはログに残す
+	 *
+	 * @param ZipArchive $zip   ファイルを追加し終えたZIP
+	 * @param string     $path  書き出し先（.part）
+	 * @param array      $added ZIP内の名前 => 読むファイルの実パス。外したファイルはここからも除く
+	 * @return true|WP_Error
+	 */
+	private static function close_zip( ZipArchive $zip, $path, array &$added ) {
+		// 追加した後で消えた・読めなくなったファイルを外してから閉じる
+		$gone = self::take_gone_files( $added, 'is_readable' );
+		foreach ( array_keys( $gone ) as $name ) {
+			$zip->deleteName( $name );
+		}
+		$written = self::write_zip( $zip );
+
+		// 閉じるのに失敗したら、開けないファイルを除いて1回だけ作り直す。ZipArchiveはどのファイルで失敗したかを
+		// 返さないので、実際に開けるかで1つずつ確かめる（is_readable()は実ユーザーIDで判定するため、開けるかと
+		// 食い違うことがある）。消えてすぐ作り直されたファイルは開けるので、そのまま入れ直す
+		if ( ! $written ) {
+			$gone += self::take_gone_files( $added, array( __CLASS__, 'can_open' ) );
+			$zip   = new ZipArchive();
+			if ( true === $zip->open( $path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
+				foreach ( $added as $name => $file ) {
+					self::add_to_zip( $zip, $file, $name );
+				}
+				$written = self::write_zip( $zip );
+			}
+			if ( ! $written ) {
+				$gone += self::take_gone_files( $added, array( __CLASS__, 'can_open' ) );
+			}
+		}
+
+		if ( $gone ) {
+			$paths = array_values( $gone );
+			$more  = count( $paths ) > 20 ? sprintf( ' (and %d more)', count( $paths ) - 20 ) : '';
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- バックアップから外したファイルを黙って落とさず、サーバーのログに残す
+			error_log( 'Tiny Backup files backup left out files that were deleted or could not be read during the backup: ' . implode( ', ', array_slice( $paths, 0, 20 ) ) . $more );
+		}
+		if ( $written ) {
+			return true;
+		}
+		// 作り直しても、ファイルを開く・読むところで失敗した（バックアップ中にファイルが消え続けている）。
+		// 閉じた後のstatusはPHP 8.0から残る。7.4では0になり、下の書き出し先の案内になる
+		if ( in_array( $zip->status, array( ZipArchive::ER_OPEN, ZipArchive::ER_READ ), true ) ) {
+			return new WP_Error( 'tnbu_zip_changed', __( 'Some files were deleted or became unreadable while the backup was running, so the ZIP file could not be written. Run the backup again.', 'tiny-backup' ) );
+		}
+		return new WP_Error( 'tnbu_zip_finalize', __( 'Could not finish writing the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
+	}
+
+	/**
+	 * 読めなくなったファイルを$addedから取り除いて返す
+	 *
+	 * @param array    $added    ZIP内の名前 => 読むファイルの実パス
+	 * @param callable $readable ファイルの実パスを受け取り、読めるならtrueを返す
+	 * @return array 取り除いたファイル（ZIP内の名前 => 実パス）
+	 */
+	private static function take_gone_files( array &$added, callable $readable ) {
+		$gone = array();
+		foreach ( $added as $name => $file ) {
+			if ( ! $readable( $file ) ) {
+				$gone[ $name ] = $file;
+				unset( $added[ $name ] );
+			}
+		}
+		return $gone;
+	}
+
+	/**
+	 * ZipArchiveと同じく、ファイルを実際に開けるか
+	 *
+	 * @param string $file ファイルの実パス
+	 * @return bool
+	 */
+	private static function can_open( $file ) {
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- 開けるかだけを確かめる。開けないときの警告は出さない
+		$handle = @fopen( $file, 'rb' );
+		if ( false === $handle ) {
+			return false;
+		}
+		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		return true;
+	}
+
+	/**
+	 * ZIPを閉じて書き出す。失敗したらPHPの警告の代わりに理由をログに残す
+	 * （警告のまま出すと、表示する設定のサイトではAJAXの応答に混ざってJSONが壊れる）
+	 *
+	 * @param ZipArchive $zip 閉じるZIP
+	 * @return bool 書き出せたらtrue
+	 */
+	private static function write_zip( ZipArchive $zip ) {
+		error_clear_last();
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 失敗は戻り値で判定し、理由は下でログに残す
+		if ( @$zip->close() ) {
+			return true;
+		}
+		$last = error_get_last();
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- ZIPを書き出せなかった理由をサーバーのログに残す
+		error_log( 'Tiny Backup could not write the ZIP file: ' . ( $last ? $last['message'] : 'unknown error' ) );
+		return false;
 	}
 }

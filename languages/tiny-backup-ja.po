@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiny Backup 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
-"POT-Creation-Date: 2026-09-28T05:43:39+00:00\n"
+"POT-Creation-Date: 2026-09-28T05:46:17+00:00\n"
 "PO-Revision-Date: 2026-03-20 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
@@ -558,7 +558,8 @@ msgid "Could not create the ZIP file. Make sure the backup folder is writable an
 msgstr "ZIP ファイルを作成できませんでした。バックアップフォルダーが書き込み可能で、サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
 #: includes/class-tnbu-database-backup.php:89
-#: includes/class-tnbu-file-backup.php:86
+#: includes/class-tnbu-file-backup.php:90
+#: includes/class-tnbu-file-backup.php:513
 msgid "Could not finish writing the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again."
 msgstr "ZIP ファイルの書き込みを完了できませんでした。バックアップフォルダーが書き込み可能で、サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
@@ -696,13 +697,17 @@ msgstr "ファイルスキャンが完了: %d件"
 msgid "Compressing files: %1$d/%2$d"
 msgstr "ファイルを圧縮中: %1$d/%2$d"
 
-#: includes/class-tnbu-file-backup.php:82
+#: includes/class-tnbu-file-backup.php:86
 msgid "No files were found in the selected items. Select other items from the uploads folder and try again."
 msgstr "選択した対象にファイルが見つかりませんでした。uploads フォルダーから別の対象を選択して、もう一度お試しください。"
 
-#: includes/class-tnbu-file-backup.php:88
+#: includes/class-tnbu-file-backup.php:92
 msgid "Files compression completed"
 msgstr "ファイル圧縮が完了しました"
+
+#: includes/class-tnbu-file-backup.php:511
+msgid "Some files were deleted or became unreadable while the backup was running, so the ZIP file could not be written. Run the backup again."
+msgstr "バックアップの実行中に一部のファイルが削除されたか読めなくなったため、ZIP ファイルを書き込めませんでした。もう一度バックアップを実行してください。"
 
 #: includes/class-tnbu-progress-manager.php:39
 msgid "Idle"

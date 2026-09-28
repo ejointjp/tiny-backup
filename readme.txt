@@ -102,19 +102,15 @@ A database backup contains every site in the network, so database backups (manua
 
 = 1.5.1 =
 
-- Security: On multisite, site administrators could create and download a database backup of the whole network, including the email addresses and password hashes of all users. On multisite, only super admins can now use Tiny Backup, and database backups (manual and automatic) run only on the main site. Automatic database backups scheduled on subsites are removed
-- Change: On multisite, Dropbox is disconnected once on every site after this update, because site administrators could connect their own Dropbox before. Super admins can connect it again from Tools → Tiny Backup
-- Change: Database backups now include only the tables whose names start with your WordPress table prefix (`wp_` by default). Previously, tables of other sites or applications in the same database were also included, and restoring the backup overwrote them with old data
-- Bug fix: Symbolic links to folders inside the selected folders were skipped without any warning, so their files were missing from the backup. They are now followed, and each folder is included only once
-- Bug fix: When the uploads folder or a selected item was a symbolic link to a location outside `wp-content`, file names inside the ZIP file were broken, and files that ended up with the same name overwrote each other
-- Bug fix: Sites that keep uploads outside `wp-content/uploads` (the `UPLOADS` constant, the `upload_path` option, or the `upload_dir` filter) now list and back up their real uploads folder. Previously the unused `wp-content/uploads` folder was used, or the backup failed because no files were found
-- Change: On multisite, a subsite now backs up only its own uploads folder under `uploads/sites/` instead of the uploads of every site. The main site is unchanged
-- Bug fix: A folder that cannot be read, including one that is deleted or whose permissions change while the backup is running, no longer stops the whole files backup. It is skipped and recorded in the PHP error log
-- Bug fix: When a file was deleted or became unreadable while a files backup was running, no ZIP file was created, and the error message wrongly suggested checking the backup folder permissions and free disk space. Such files are now left out and recorded in the PHP error log, and the rest is backed up. If files keep changing and the backup still cannot finish, the message asks you to run the backup again
-- Bug fix: A named pipe or another special file in the selected folders made the files backup hang. Such items are now skipped and recorded in the PHP error log
-- Bug fix: The folder list for files backups stayed empty when the uploads folder or one of its parent folders was a symbolic link. If the list cannot be loaded, an error message now explains what to check
-- Bug fix: When a manual backup failed, the page could show a check mark and reload, so the error was never seen. The error now stays below the backup buttons as a standard WordPress notice and is announced to screen readers
-- Error messages now say what went wrong and what to do next, instead of internal codes such as `bad_nonce`. This includes the failure email for automatic backups. If only the Dropbox upload fails, a warning explains that the backup file is still saved on the server
+- Security: On multisite, site administrators could download a database backup of the whole network. Only super admins can now use Tiny Backup, and database backups run only on the main site
+- Change: On multisite, Dropbox is disconnected once after updating. Reconnect it from Tools → Tiny Backup
+- Change: Database backups now include only tables with your WordPress table prefix (`wp_` by default)
+- Change: On multisite, a subsite now backs up only its own uploads folder
+- Bug fix: Sites that keep uploads outside `wp-content/uploads` now back up their actual uploads folder
+- Bug fix: Folders reached through symbolic links are now backed up. A symbolically linked uploads folder no longer breaks file names in the ZIP file or leaves the folder list empty
+- Bug fix: Unreadable folders, files deleted during the backup, and special files such as named pipes are now skipped and recorded in the PHP error log instead of stopping the files backup
+- Bug fix: When a manual backup fails, the error now stays on screen instead of disappearing on reload
+- Error messages now say what went wrong and what to do next
 
 = 1.5.0 =
 

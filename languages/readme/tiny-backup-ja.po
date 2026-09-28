@@ -200,56 +200,40 @@ msgid "No external services; everything runs on your server"
 msgstr "外部サービスを使わず、すべてサーバー内で完結"
 
 #. Found in changelog list item.
-msgid "Security: On multisite, site administrators could create and download a database backup of the whole network, including the email addresses and password hashes of all users. On multisite, only super admins can now use Tiny Backup, and database backups (manual and automatic) run only on the main site. Automatic database backups scheduled on subsites are removed"
-msgstr "セキュリティ: マルチサイトで、サイト管理者がサイトネットワーク全体のデータベースのバックアップを作成してダウンロードできる状態でした。このバックアップには全ユーザーのメールアドレスとパスワードハッシュが含まれます。マルチサイトでは Tiny Backup を特権管理者だけが使えるようにし、データベースのバックアップ (手動・自動) はメインサイトでのみ実行するようにしました。サブサイトに登録されていた自動データベースバックアップの予定は削除します"
+msgid "Security: On multisite, site administrators could download a database backup of the whole network. Only super admins can now use Tiny Backup, and database backups run only on the main site"
+msgstr "セキュリティ: マルチサイトで、サイト管理者がサイトネットワーク全体のデータベースのバックアップをダウンロードできる状態でした。Tiny Backup を特権管理者だけが使えるようにし、データベースのバックアップはメインサイトでのみ実行するようにしました"
 
 #. Found in changelog list item.
-msgid "Change: On multisite, Dropbox is disconnected once on every site after this update, because site administrators could connect their own Dropbox before. Super admins can connect it again from Tools → Tiny Backup"
-msgstr "変更: マルチサイトでは、この更新の後に各サイトの Dropbox 接続を一度だけ解除します。これまではサイト管理者も自分の Dropbox に接続できたためです。特権管理者は「ツール → Tiny Backup」から接続し直せます"
+msgid "Change: On multisite, Dropbox is disconnected once after updating. Reconnect it from Tools → Tiny Backup"
+msgstr "変更: マルチサイトでは、更新後に Dropbox 接続を一度だけ解除します。「ツール → Tiny Backup」から接続し直してください"
 
 #. Found in changelog list item.
-msgid "Change: Database backups now include only the tables whose names start with your WordPress table prefix (<code>wp_</code> by default). Previously, tables of other sites or applications in the same database were also included, and restoring the backup overwrote them with old data"
-msgstr "変更: データベースのバックアップには、名前が WordPress のテーブル接頭辞 (既定は <code>wp_</code>) で始まるテーブルだけを含めるようにしました。これまでは同じデータベースにある別のサイトやアプリケーションのテーブルも含まれ、バックアップを復元するとそれらを古いデータで上書きしていました"
+msgid "Change: Database backups now include only tables with your WordPress table prefix (<code>wp_</code> by default)"
+msgstr "変更: データベースのバックアップには、WordPress のテーブル接頭辞 (既定は <code>wp_</code>) が付いたテーブルだけを含めるようにしました"
 
 #. Found in changelog list item.
-msgid "Bug fix: Symbolic links to folders inside the selected folders were skipped without any warning, so their files were missing from the backup. They are now followed, and each folder is included only once"
-msgstr "バグ修正: 選択したフォルダー内にあるフォルダーへのシンボリックリンクが警告なしに飛ばされ、リンク先のファイルがバックアップから抜けていました。リンク先までたどるようにし、各フォルダーは一度だけ含めます"
+msgid "Change: On multisite, a subsite now backs up only its own uploads folder"
+msgstr "変更: マルチサイトでは、サブサイトのバックアップの対象をそのサイトの uploads フォルダーだけにしました"
 
 #. Found in changelog list item.
-msgid "Bug fix: When the uploads folder or a selected item was a symbolic link to a location outside <code>wp-content</code>, file names inside the ZIP file were broken, and files that ended up with the same name overwrote each other"
-msgstr "バグ修正: uploads フォルダーや選択した項目が <code>wp-content</code> の外を指すシンボリックリンクのとき、ZIP ファイル内のファイル名が壊れ、同じ名前になったファイルどうしが上書きし合っていました"
+msgid "Bug fix: Sites that keep uploads outside <code>wp-content/uploads</code> now back up their actual uploads folder"
+msgstr "バグ修正: アップロード先を <code>wp-content/uploads</code> の外に置いているサイトで、実際の uploads フォルダーをバックアップするようにしました"
 
 #. Found in changelog list item.
-msgid "Bug fix: Sites that keep uploads outside <code>wp-content/uploads</code> (the <code>UPLOADS</code> constant, the <code>upload_path</code> option, or the <code>upload_dir</code> filter) now list and back up their real uploads folder. Previously the unused <code>wp-content/uploads</code> folder was used, or the backup failed because no files were found"
-msgstr "バグ修正: アップロード先を <code>wp-content/uploads</code> の外に置いているサイト (<code>UPLOADS</code> 定数、<code>upload_path</code> オプション、<code>upload_dir</code> フィルター) で、実際の uploads フォルダーを一覧に表示してバックアップするようにしました。これまでは使われていない <code>wp-content/uploads</code> フォルダーを使うか、ファイルが見つからずにバックアップが失敗していました"
+msgid "Bug fix: Folders reached through symbolic links are now backed up. A symbolically linked uploads folder no longer breaks file names in the ZIP file or leaves the folder list empty"
+msgstr "バグ修正: シンボリックリンクの先にあるフォルダーもバックアップするようにしました。uploads フォルダーがシンボリックリンクでも、ZIP ファイル内のファイル名が壊れたり、フォルダー一覧が空になったりしなくなりました"
 
 #. Found in changelog list item.
-msgid "Change: On multisite, a subsite now backs up only its own uploads folder under <code>uploads/sites/</code> instead of the uploads of every site. The main site is unchanged"
-msgstr "変更: マルチサイトでは、サブサイトのバックアップの対象を、全サイトのアップロードファイルではなく <code>uploads/sites/</code> の下にあるそのサイトの uploads フォルダーだけにしました。メインサイトは変わりません"
+msgid "Bug fix: Unreadable folders, files deleted during the backup, and special files such as named pipes are now skipped and recorded in the PHP error log instead of stopping the files backup"
+msgstr "バグ修正: 読み取れないフォルダー、バックアップ中に削除されたファイル、名前付きパイプなどの特殊なファイルは、ファイルバックアップを止めずに飛ばし、PHP のエラーログに記録するようになりました"
 
 #. Found in changelog list item.
-msgid "Bug fix: A folder that cannot be read, including one that is deleted or whose permissions change while the backup is running, no longer stops the whole files backup. It is skipped and recorded in the PHP error log"
-msgstr "バグ修正: 読み取れないフォルダー (バックアップ中に削除されたり権限が変わったりしたものを含む) があっても、ファイルバックアップ全体が止まらなくなりました。そのフォルダーは飛ばして PHP のエラーログに記録します"
+msgid "Bug fix: When a manual backup fails, the error now stays on screen instead of disappearing on reload"
+msgstr "バグ修正: 手動バックアップが失敗したとき、エラーがページの再読み込みで消えずに画面に残るようになりました"
 
 #. Found in changelog list item.
-msgid "Bug fix: When a file was deleted or became unreadable while a files backup was running, no ZIP file was created, and the error message wrongly suggested checking the backup folder permissions and free disk space. Such files are now left out and recorded in the PHP error log, and the rest is backed up. If files keep changing and the backup still cannot finish, the message asks you to run the backup again"
-msgstr "バグ修正: ファイルバックアップの実行中にファイルが削除されたり読み取れなくなったりすると、ZIP ファイルが作成されず、エラーメッセージもバックアップフォルダーの権限と空き容量を確認するよう誤って案内していました。そのようなファイルは除外して PHP のエラーログに記録し、残りをバックアップします。ファイルが変わり続けてバックアップを完了できない場合は、もう一度実行するよう案内します"
-
-#. Found in changelog list item.
-msgid "Bug fix: A named pipe or another special file in the selected folders made the files backup hang. Such items are now skipped and recorded in the PHP error log"
-msgstr "バグ修正: 選択したフォルダーに名前付きパイプなどの特殊なファイルがあると、ファイルバックアップが止まったままになっていました。そのようなものは飛ばして PHP のエラーログに記録します"
-
-#. Found in changelog list item.
-msgid "Bug fix: The folder list for files backups stayed empty when the uploads folder or one of its parent folders was a symbolic link. If the list cannot be loaded, an error message now explains what to check"
-msgstr "バグ修正: uploads フォルダーやその親フォルダーがシンボリックリンクのとき、ファイルバックアップのフォルダー一覧が空のままでした。一覧を読み込めない場合は、確認すべき点をエラーメッセージで案内します"
-
-#. Found in changelog list item.
-msgid "Bug fix: When a manual backup failed, the page could show a check mark and reload, so the error was never seen. The error now stays below the backup buttons as a standard WordPress notice and is announced to screen readers"
-msgstr "バグ修正: 手動バックアップが失敗しても、チェックマークを表示してページを再読み込みすることがあり、エラーを確認できませんでした。エラーは WordPress 標準の通知としてバックアップボタンの下に残り、スクリーンリーダーでも読み上げます"
-
-#. Found in changelog list item.
-msgid "Error messages now say what went wrong and what to do next, instead of internal codes such as <code>bad_nonce</code>. This includes the failure email for automatic backups. If only the Dropbox upload fails, a warning explains that the backup file is still saved on the server"
-msgstr "エラーメッセージは、<code>bad_nonce</code> のような内部コードではなく、何が起きたかと次に何をすればよいかを示すようになりました。自動バックアップの失敗を知らせるメールも同様です。Dropbox へのアップロードだけが失敗した場合は、バックアップファイルがサーバーに保存されていることを警告で案内します"
+msgid "Error messages now say what went wrong and what to do next"
+msgstr "エラーメッセージで、何が起きたかと次に何をすればよいかを示すようになりました"
 
 #. Found in changelog list item.
 msgid "Bug fix: Automatic files backups beyond \"Max files to keep\" were never deleted from the server. They are now removed as intended"

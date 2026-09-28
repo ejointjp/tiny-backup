@@ -92,6 +92,7 @@ import { speak } from '@wordpress/a11y';
 		return listItem;
 	}
 
+	// 応答をステータスと中身の組にして返す。失敗してもrejectしない
 	function apiList( path ) {
 		const requestData = new FormData();
 		requestData.append( 'action', 'tnbu_list_wpcontent' );
@@ -101,9 +102,40 @@ import { speak } from '@wordpress/a11y';
 			method: 'POST',
 			body: requestData,
 			credentials: 'same-origin',
-		} ).then( function ( r ) {
-			return r.json();
-		} );
+		} )
+			.then( function ( r ) {
+				// JSONでない応答（PHPの致命的エラーやゲートウェイのエラー画面）でもステータスは残す
+				return r.json().then(
+					function ( responseData ) {
+						return { status: r.status, responseData };
+					},
+					function () {
+						return { status: r.status, responseData: null };
+					}
+				);
+			} )
+			.catch( function () {
+				// 応答そのものが届かなかった（通信断など）
+				return { status: 0, responseData: null };
+			} );
+	}
+
+	// 一覧の取得で、サーバーが文言を返さなかったとき（通信断、PHPの致命的エラー、ゲートウェイのエラー画面など）の文言
+	function getListFallbackMessage( status ) {
+		if ( ! status ) {
+			return __(
+				'Could not connect to the server. Check your network connection, then reload the page and try again.',
+				'tiny-backup'
+			);
+		}
+		return sprintf(
+			/* translators: %d: HTTP status code */
+			__(
+				'Could not load the contents of the uploads folder (HTTP %d). Reload the page and try again.',
+				'tiny-backup'
+			),
+			status
+		);
 	}
 
 	function renderTwoLevel( rootItems ) {
@@ -205,7 +237,8 @@ import { speak } from '@wordpress/a11y';
 
 	// ファイルツリーの初期化
 	if ( fileTree ) {
-		apiList( '' ).then( function ( responseData ) {
+		apiList( '' ).then( function ( result ) {
+			const responseData = result.responseData;
 			if (
 				responseData &&
 				responseData.success &&
@@ -213,7 +246,18 @@ import { speak } from '@wordpress/a11y';
 				responseData.data.items
 			) {
 				renderTwoLevel( responseData.data.items );
+				return;
 			}
+			// 何も出さないと、ツリーが空のまま押しても何も起きない画面になる。サーバーが返した文言を優先する
+			const data =
+				responseData && responseData.data ? responseData.data : {};
+			// ツリーの枠（.tnbu-files-ui）の直後に出す
+			showNotice(
+				'tnbu-files-notice',
+				fileTree.parentElement,
+				data.message || getListFallbackMessage( result.status ),
+				'error'
+			);
 		} );
 	}
 

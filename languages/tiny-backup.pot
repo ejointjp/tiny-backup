@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-28T00:21:35+00:00\n"
+"POT-Creation-Date: 2026-09-28T00:47:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tiny-backup\n"
@@ -444,12 +444,12 @@ msgstr ""
 msgid "This folder cannot be listed. Reload the page and try again."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:187
+#: includes/class-tnbu-ajax-handler.php:192
 msgid "Could not read the uploads folder. Reload the page and try again."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:240
-#: includes/class-tnbu-ajax-handler.php:345
+#: includes/class-tnbu-ajax-handler.php:246
+#: includes/class-tnbu-ajax-handler.php:360
 #: includes/class-tnbu-dropbox.php:109
 #: includes/class-tnbu-dropbox.php:264
 #: includes/class-tnbu-dropbox.php:654
@@ -457,8 +457,8 @@ msgstr ""
 msgid "You do not have permission."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:245
-#: includes/class-tnbu-ajax-handler.php:348
+#: includes/class-tnbu-ajax-handler.php:251
+#: includes/class-tnbu-ajax-handler.php:363
 #: includes/class-tnbu-dropbox.php:112
 #: includes/class-tnbu-dropbox.php:267
 #: includes/class-tnbu-dropbox.php:657
@@ -466,32 +466,36 @@ msgstr ""
 msgid "Security check failed."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:250
+#: includes/class-tnbu-ajax-handler.php:256
 msgid "No file name specified."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:255
+#: includes/class-tnbu-ajax-handler.php:261
 #: includes/class-tnbu-dropbox.php:661
 msgid "Invalid file name."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:263
+#: includes/class-tnbu-ajax-handler.php:269
 msgid "File not found."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:270
+#: includes/class-tnbu-ajax-handler.php:276
 msgid "Invalid file path."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:327
+#: includes/class-tnbu-ajax-handler.php:333
 msgid "You do not have permission to manage backups. Log in as an administrator and try again."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:337
+#: includes/class-tnbu-ajax-handler.php:343
 msgid "This page has expired. Reload the page and try again."
 msgstr ""
 
-#: includes/class-tnbu-ajax-handler.php:366
+#: includes/class-tnbu-ajax-handler.php:352
+msgid "Could not read the uploads folder. Make sure the folder exists and the web server can read it, then reload the page."
+msgstr ""
+
+#: includes/class-tnbu-ajax-handler.php:381
 msgid "Selected files have been deleted."
 msgstr ""
 
@@ -741,26 +745,33 @@ msgstr ""
 msgid "Cannot write to the backup folder. Make sure %s exists and the web server can write to it."
 msgstr ""
 
-#: src/admin.js:278
+#: src/admin.js:126
+#: src/admin.js:324
 msgid "Could not connect to the server. Check your network connection, then reload the page and try again."
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: src/admin.js:287
+#: src/admin.js:133
+#, js-format
+msgid "Could not load the contents of the uploads folder (HTTP %d). Reload the page and try again."
+msgstr ""
+
+#. translators: %d: HTTP status code
+#: src/admin.js:333
 #, js-format
 msgid "The server did not respond in time (HTTP %d). The backup may still be running. Wait a few minutes, then reload the page and check the backup files."
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: src/admin.js:296
+#: src/admin.js:342
 #, js-format
 msgid "The server returned an unexpected response (HTTP %d). Reload the page, check the backup files, and try again if needed."
 msgstr ""
 
-#: src/admin.js:307
+#: src/admin.js:353
 msgid "Backing up"
 msgstr ""
 
-#: src/admin.js:317
+#: src/admin.js:363
 msgid "Starting backup"
 msgstr ""

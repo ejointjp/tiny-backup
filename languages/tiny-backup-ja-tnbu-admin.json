@@ -10,6 +10,9 @@
       "Could not connect to the server. Check your network connection, then reload the page and try again.": [
         "サーバーに接続できませんでした。ネットワーク接続を確認し、ページを再読み込みして、もう一度お試しください。"
       ],
+      "Could not load the contents of the uploads folder (HTTP %d). Reload the page and try again.": [
+        "uploads フォルダーの内容を読み込めませんでした (HTTP %d)。ページを再読み込みして、もう一度お試しください。"
+      ],
       "The server did not respond in time (HTTP %d). The backup may still be running. Wait a few minutes, then reload the page and check the backup files.": [
         "サーバーが時間内に応答しませんでした (HTTP %d)。バックアップはまだ実行中の可能性があります。数分待ってからページを再読み込みして、バックアップファイルを確認してください。"
       ],

@@ -182,40 +182,46 @@ class TNBU_Ajax_Handler {
 
 		$target      = $base;
 		$real_base   = realpath( $base );
-		$real_target = realpath( $target ) ? $target : $target;
-		if ( $real_base && $real_target && 0 !== strpos( wp_normalize_path( $real_target ), wp_normalize_path( $real_base ) ) ) {
+		$real_target = realpath( $target );
+		if ( ! $real_base || ! $real_target ) {
+			wp_send_json_error( array( 'message' => self::uploads_unreadable_message() ) );
+		}
+		// 両方とも実パス（シンボリックリンクを解決したパス）にそろえてから比べる。
+		// 末尾にスラッシュを付けて、uploads-fooのような隣のフォルダーを配下と取り違えないようにする
+		if ( 0 !== strpos( trailingslashit( wp_normalize_path( $real_target ) ), trailingslashit( wp_normalize_path( $real_base ) ) ) ) {
 			wp_send_json_error( array( 'message' => __( 'Could not read the uploads folder. Reload the page and try again.', 'tiny-backup' ) ), 400 );
 		}
 		$items = array();
 		$dh    = @opendir( $target ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 読み取り権限のないディレクトリでは警告が出るため抑制し、戻り値で成否を判定する
-		if ( $dh ) {
-			// continue が増分式を実行する for 形式にして、条件式での代入を避けている
-			for ( $entry = readdir( $dh ); false !== $entry; $entry = readdir( $dh ) ) {
-				if ( '.' === $entry || '..' === $entry ) {
-					continue;
-				}
-				// 除外チェック
-				$full_path = $target . DIRECTORY_SEPARATOR . $entry;
-				if ( TNBU_Utilities::should_exclude_file( $full_path, $base ) ) {
-					continue;
-				}
-				if ( basename( TNBU_Core::DEFAULT_DIR_SUFFIX ) === $entry ) {
-					continue; // 自プラグイン既定保存先はツリーから除外
-				}
-				if ( 'upgrade' === $entry ) {
-					continue; // upgradeフォルダは除外
-				}
-				$full    = $target . DIRECTORY_SEPARATOR . $entry;
-				$type    = is_dir( $full ) ? 'dir' : 'file';
-				$relp    = 'uploads/' . $entry;
-				$items[] = array(
-					'name' => $entry,
-					'rel'  => $relp,
-					'type' => $type,
-				);
-			}
-			closedir( $dh );
+		if ( ! $dh ) {
+			wp_send_json_error( array( 'message' => self::uploads_unreadable_message() ) );
 		}
+		// continue が増分式を実行する for 形式にして、条件式での代入を避けている
+		for ( $entry = readdir( $dh ); false !== $entry; $entry = readdir( $dh ) ) {
+			if ( '.' === $entry || '..' === $entry ) {
+				continue;
+			}
+			// 除外チェック
+			$full_path = $target . DIRECTORY_SEPARATOR . $entry;
+			if ( TNBU_Utilities::should_exclude_file( $full_path, $base ) ) {
+				continue;
+			}
+			if ( basename( TNBU_Core::DEFAULT_DIR_SUFFIX ) === $entry ) {
+				continue; // 自プラグイン既定保存先はツリーから除外
+			}
+			if ( 'upgrade' === $entry ) {
+				continue; // upgradeフォルダは除外
+			}
+			$full    = $target . DIRECTORY_SEPARATOR . $entry;
+			$type    = is_dir( $full ) ? 'dir' : 'file';
+			$relp    = 'uploads/' . $entry;
+			$items[] = array(
+				'name' => $entry,
+				'rel'  => $relp,
+				'type' => $type,
+			);
+		}
+		closedir( $dh );
 		// 自然順序ソート（安定ソート）
 		usort(
 			$items,
@@ -335,6 +341,15 @@ class TNBU_Ajax_Handler {
 	 */
 	private static function expired_message() {
 		return __( 'This page has expired. Reload the page and try again.', 'tiny-backup' );
+	}
+
+	/**
+	 * uploadsフォルダーがない、または読み取れないときに返す文言
+	 *
+	 * @return string 翻訳済みの文言
+	 */
+	private static function uploads_unreadable_message() {
+		return __( 'Could not read the uploads folder. Make sure the folder exists and the web server can read it, then reload the page.', 'tiny-backup' );
 	}
 
 	/**

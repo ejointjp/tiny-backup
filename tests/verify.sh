@@ -20,6 +20,8 @@ TESTS_DIR=$WP_PATH/wp-content/plugins/tiny-backup/tests
 BACKUP_DIR=$WP_PATH/wp-content/uploads/tiny-backup-datas
 SITE_URL=http://localhost:8080
 BACKUP_URL=$SITE_URL/wp-content/uploads/tiny-backup-datas
+# WordPressのルートへ張るリンク。require-symlinked-content-dir.phpと同じパスにすること
+LINKED_ROOT=/tmp/tnbutest-wproot
 
 FAIL=0
 
@@ -90,6 +92,14 @@ echo "=== 公開チェックと警告 ==="
 run_case storage-access-check.php
 run_case storage-custom-dir.php require-custom-dir.php
 run_case storage-relative-dir.php require-relative-dir.php
+
+echo
+echo "=== uploadsフォルダーの一覧 ==="
+run_case list-uploads.php
+# WP_CONTENT_DIRをシンボリックリンクを含むパスにして、同じ検証をする
+docker exec "$CONTAINER" ln -sfn "$WP_PATH" "$LINKED_ROOT"
+run_case list-uploads.php require-symlinked-content-dir.php
+docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

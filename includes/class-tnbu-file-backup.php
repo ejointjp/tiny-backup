@@ -171,6 +171,8 @@ class TNBU_File_Backup {
 			$abs      = self::resolve_target( $rel, $base_root );
 			$real_abs = realpath( $abs );
 			if ( false === $real_abs ) {
+				// 選択された項目がない（保存した後で消された）、または壊れたリンク
+				$walk['skipped'][] = $abs;
 				continue; }
 			if ( $real_backup_dir && 0 === strpos( wp_normalize_path( $real_abs ), wp_normalize_path( $real_backup_dir ) ) ) {
 				continue; }
@@ -182,6 +184,7 @@ class TNBU_File_Backup {
 				if ( TNBU_Utilities::should_exclude_file( $real_abs, $real_base ) ) {
 					continue; }
 				if ( ! TNBU_Utilities::can_access_file( $real_abs ) ) {
+					$walk['skipped'][] = $real_abs;
 					continue; }
 				$on_file( $real_abs, $zip_name );
 			} elseif ( is_dir( $real_abs ) ) {
@@ -193,7 +196,8 @@ class TNBU_File_Backup {
 				self::iterate_directory_optimized( $real_abs, $zip_name, $real_base, $on_file, $walk, $batch_size );
 			}
 		}
-		self::log_unreadable( $walk['unreadable'] );
+		self::log_skipped( 'folders that could not be read', $walk['unreadable'] );
+		self::log_skipped( 'files and links that were not found or could not be read', $walk['skipped'] );
 	}
 
 	/**
@@ -228,6 +232,7 @@ class TNBU_File_Backup {
 			'visited'    => array(), // リンクを通って走査したディレクトリの実パス（キー）
 			'via_link'   => array(), // リンクを通って入ったディレクトリの、リンクを解決する前のパス（キー）
 			'unreadable' => array(), // 読めずに飛ばしたディレクトリ
+			'skipped'    => array(), // 見つからない・読めずに飛ばしたファイル、リンク、選択された項目
 		);
 	}
 
@@ -352,16 +357,19 @@ class TNBU_File_Backup {
 	}
 
 	/**
-	 * 読めずに飛ばしたディレクトリをエラーログに残す
+	 * バックアップに入らなかったものをエラーログに1行で残す。多いときは20件まで書き、残りは件数だけ書く
 	 *
-	 * @param array $paths 飛ばしたディレクトリのパス
+	 * @param string $what  何を飛ばしたか（ログの文言）
+	 * @param array  $paths 飛ばしたパス
 	 */
-	private static function log_unreadable( array $paths ) {
+	private static function log_skipped( $what, array $paths ) {
+		$paths = array_values( array_unique( $paths ) );
 		if ( empty( $paths ) ) {
 			return;
 		}
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 読めずに飛ばしたフォルダーを黙って落とさず、サーバーのログに残す
-		error_log( 'Tiny Backup files backup skipped folders that could not be read: ' . implode( ', ', array_unique( $paths ) ) );
+		$more = count( $paths ) > 20 ? sprintf( ' (and %d more)', count( $paths ) - 20 ) : '';
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- ZIPに入らなかったものを黙って落とさず、サーバーのログに残す
+		error_log( 'Tiny Backup files backup skipped ' . $what . ': ' . implode( ', ', array_slice( $paths, 0, 20 ) ) . $more );
 	}
 
 	/**
@@ -376,11 +384,12 @@ class TNBU_File_Backup {
 		$visited_paths = array();
 
 		// バッチ処理でメモリ節約
-		$count         = 0;
-		$skipped_count = 0;
+		$count = 0;
 		foreach ( $iterator as $path => $info ) {
 			$real_path = realpath( $path );
 			if ( false === $real_path || is_dir( $real_path ) ) {
+				// 壊れたリンク、途中を辿れないリンク先（通れないフォルダーの中を指す）、走査中に消えたものなど
+				$walk['skipped'][] = $path;
 				continue; }
 			if ( TNBU_Utilities::should_exclude_file( $real_path, $base_root ) ) {
 				continue; }
@@ -388,7 +397,6 @@ class TNBU_File_Backup {
 			// 同じファイルを指すリンクは1回だけ入れる（ディレクトリの循環はenter_directory()が止める）
 			if ( is_link( $path ) ) {
 				if ( in_array( $real_path, $visited_paths, true ) ) {
-					++$skipped_count;
 					continue;
 				}
 				$visited_paths[] = $real_path;
@@ -396,7 +404,7 @@ class TNBU_File_Backup {
 
 			// ファイルアクセス権限チェック
 			if ( ! TNBU_Utilities::can_access_file( $real_path ) ) {
-				++$skipped_count;
+				$walk['skipped'][] = $path;
 				continue;
 			}
 

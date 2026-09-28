@@ -102,6 +102,8 @@ A database backup contains every site in the network, so database backups (manua
 
 = 1.5.1 =
 
+- Security: On multisite, site administrators could create and download a database backup of the whole network, including the email addresses and password hashes of all users. On multisite, only super admins can now use Tiny Backup, and database backups (manual and automatic) run only on the main site. Automatic database backups scheduled on subsites are removed
+- Change: On multisite, Dropbox is disconnected once on every site after this update, because site administrators could connect their own Dropbox before. Super admins can connect it again from Tools → Tiny Backup
 - Change: Database backups now include only the tables whose names start with your WordPress table prefix (`wp_` by default). Previously, tables of other sites or applications in the same database were also included, and restoring the backup overwrote them with old data
 - Bug fix: Symbolic links to folders inside the selected folders were skipped without any warning, so their files were missing from the backup. They are now followed, and each folder is included only once
 - Bug fix: When the uploads folder or a selected item was a symbolic link to a location outside `wp-content`, file names inside the ZIP file were broken, and files that ended up with the same name overwrote each other

@@ -200,6 +200,14 @@ msgid "No external services; everything runs on your server"
 msgstr "外部サービスを使わず、すべてサーバー内で完結"
 
 #. Found in changelog list item.
+msgid "Security: On multisite, site administrators could create and download a database backup of the whole network, including the email addresses and password hashes of all users. On multisite, only super admins can now use Tiny Backup, and database backups (manual and automatic) run only on the main site. Automatic database backups scheduled on subsites are removed"
+msgstr "セキュリティ: マルチサイトで、サイト管理者がサイトネットワーク全体のデータベースのバックアップを作成してダウンロードできる状態でした。このバックアップには全ユーザーのメールアドレスとパスワードハッシュが含まれます。マルチサイトでは Tiny Backup を特権管理者だけが使えるようにし、データベースのバックアップ (手動・自動) はメインサイトでのみ実行するようにしました。サブサイトに登録されていた自動データベースバックアップの予定は削除します"
+
+#. Found in changelog list item.
+msgid "Change: On multisite, Dropbox is disconnected once on every site after this update, because site administrators could connect their own Dropbox before. Super admins can connect it again from Tools → Tiny Backup"
+msgstr "変更: マルチサイトでは、この更新の後に各サイトの Dropbox 接続を一度だけ解除します。これまではサイト管理者も自分の Dropbox に接続できたためです。特権管理者は「ツール → Tiny Backup」から接続し直せます"
+
+#. Found in changelog list item.
 msgid "Bug fix: Automatic files backups beyond \"Max files to keep\" were never deleted from the server. They are now removed as intended"
 msgstr "バグ修正: 「保存ファイル数」を超えた自動ファイルバックアップが、サーバーから削除されていなかった問題を修正しました。設定どおりに削除されるようになります"
 

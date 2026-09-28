@@ -14,6 +14,40 @@ import { speak } from '@wordpress/a11y';
 	const fileTree = document.getElementById( 'tnbu-files-tree' );
 	const settingsForm = document.getElementById( 'tnbu-settings-form' );
 
+	function removeNotice( id ) {
+		const previous = document.getElementById( id );
+		if ( previous ) {
+			previous.remove();
+		}
+	}
+
+	/**
+	 * 管理画面標準の通知を、指定した要素のすぐ下に出す
+	 *
+	 * @param {string}  id     通知の要素ID。同じIDの通知は置き換える。
+	 * @param {Element} anchor この要素の直後に出す。
+	 * @param {string}  text   文言。textContentで入れる（HTMLとして解釈させない）。
+	 * @param {string}  type   'error' | 'warning'
+	 */
+	function showNotice( id, anchor, text, type ) {
+		removeNotice( id );
+
+		const notice = document.createElement( 'div' );
+		notice.id = id;
+		notice.className = 'notice notice-' + type + ' inline is-dismissible';
+		const paragraph = document.createElement( 'p' );
+		paragraph.textContent = text;
+		notice.append( paragraph );
+		anchor.after( notice );
+
+		// common.jsが閉じるボタンを付ける
+		if ( window.jQuery ) {
+			window.jQuery( document ).trigger( 'wp-notice-added' );
+		}
+		// 目で追っていなくても気づけるよう、スクリーンリーダーにも読み上げさせる
+		speak( text, 'error' === type ? 'assertive' : 'polite' );
+	}
+
 	function compressSelected( list ) {
 		// 親が含まれていれば子は保存しない（親配下すべて対象）
 		const selectedItems = Array.from( list );
@@ -195,6 +229,7 @@ import { speak } from '@wordpress/a11y';
 		const message = document.getElementById( 'tnbu-progress-message' );
 		const messageText = message ? message.querySelector( 'span' ) : null;
 		const spinner = document.getElementById( 'tnbu-progress-spinner' );
+		const noticeId = 'tnbu-backup-notice';
 		let timer = null;
 
 		function setAllButtonsDisabled( disabled ) {
@@ -239,39 +274,6 @@ import { speak } from '@wordpress/a11y';
 				} );
 		}
 
-		function removeNotice() {
-			const previous = document.getElementById( 'tnbu-backup-notice' );
-			if ( previous ) {
-				previous.remove();
-			}
-		}
-
-		/**
-		 * バックアップの結果を管理画面標準の通知で、ボタンのすぐ下に出す
-		 *
-		 * @param {string} text 文言。textContentで入れる（HTMLとして解釈させない）。
-		 * @param {string} type 'error' | 'warning'
-		 */
-		function showNotice( text, type ) {
-			removeNotice();
-
-			const notice = document.createElement( 'div' );
-			notice.id = 'tnbu-backup-notice';
-			notice.className =
-				'notice notice-' + type + ' inline is-dismissible';
-			const paragraph = document.createElement( 'p' );
-			paragraph.textContent = text;
-			notice.append( paragraph );
-			buttonRow.after( notice );
-
-			// common.jsが閉じるボタンを付ける
-			if ( window.jQuery ) {
-				window.jQuery( document ).trigger( 'wp-notice-added' );
-			}
-			// 目で追っていなくても気づけるよう、スクリーンリーダーにも読み上げさせる
-			speak( text, 'error' === type ? 'assertive' : 'polite' );
-		}
-
 		// サーバーが文言を返さなかったとき（通信断、PHPの致命的エラー、ゲートウェイのタイムアウトなど）の文言
 		function getFallbackMessage( status ) {
 			if ( ! status ) {
@@ -306,7 +308,7 @@ import { speak } from '@wordpress/a11y';
 			setAllButtonsDisabled( true );
 			const backing = __( 'Backing up', 'tiny-backup' ) + '...';
 			clickedBtn.textContent = backing;
-			removeNotice();
+			removeNotice( noticeId );
 
 			if ( wrap ) {
 				wrap.classList.add( 'tnbu-visible' );
@@ -379,6 +381,8 @@ import { speak } from '@wordpress/a11y';
 					}
 					// サーバーが返した文言を優先する
 					showNotice(
+						noticeId,
+						buttonRow,
 						data.message || getFallbackMessage( result.status ),
 						data.type === 'warning' ? 'warning' : 'error'
 					);

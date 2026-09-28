@@ -56,11 +56,12 @@ run_case() {
 }
 
 # 検証ケースをwww-data（Webサーバーと同じユーザー）で実行する。
-# rootは読み取り権限のないフォルダーも読めてしまうので、権限を扱う検証はこちらで行う
+# rootは読み取り権限のないフォルダーも読めてしまうので、権限を扱う検証はこちらで行う。
+# 名前付きパイプを読みに行って止まる不具合が戻っても検証全体が止まらないよう、300秒で打ち切る（NGに数える）
 run_case_www() {
   local case=$1
   echo "== $case (www-data)"
-  if ! docker exec -u www-data "$CONTAINER" php /tmp/wp.phar --path="$WP_PATH" eval-file "$TESTS_DIR/$case"; then
+  if ! docker exec -u www-data "$CONTAINER" timeout 300 php /tmp/wp.phar --path="$WP_PATH" eval-file "$TESTS_DIR/$case"; then
     FAIL=$((FAIL+1))
   fi
 }

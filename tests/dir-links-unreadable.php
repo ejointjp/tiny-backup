@@ -6,6 +6,7 @@
  * 例外で止まらずに残りをバックアップし、飛ばしたフォルダーをエラーログに残すことを確かめる。
  * ログもなくZIPから抜けていたもの（壊れたリンク、途中を辿れないリンク先、読めないファイル、選んだ項目そのものが
  * ない・壊れたリンク）も、エラーログに残すことを確かめる。
+ * 名前付きパイプなど通常のファイルでないものは、読まずに飛ばしてエラーログに残す（読みに行くとバックアップが止まる）。
  * rootは読み取り権限のないフォルダーも読めてしまうので、verify.shはこのケースをwww-dataで実行する。
  * アップロード先はホストのフォルダーをマウントしていて権限が効かないため、実体はコンテナ内の/tmpに作り、
  * アップロード先からのリンクで選ぶ
@@ -25,6 +26,8 @@ $pick_gone  = "$uploads/tnbutest-dlu-missing"; // 選んだが存在しない項
 $pick_break = "$uploads/tnbutest-dlu-broken"; // 選んだが壊れたリンク
 $secret     = '/tmp/tnbutest-dlu-secret.txt'; // 読めないファイルそのものを選ぶ
 $pick_file  = "$uploads/tnbutest-dlu-secret.txt"; // $secretへのリンク
+$pipe       = '/tmp/tnbutest-dlu-pipe'; // 名前付きパイプそのものを選ぶ
+$pick_pipe  = "$uploads/tnbutest-dlu-pipe"; // $pipeへのリンク
 $log        = '/tmp/tnbutest-dlu-error.log';
 
 /**
@@ -34,7 +37,8 @@ $log        = '/tmp/tnbutest-dlu-error.log';
  */
 function tnbu_test_dir_links_unreadable_clean( array $paths ) {
 	foreach ( $paths as $path ) {
-		if ( is_link( $path ) || is_file( $path ) ) {
+		// 名前付きパイプはis_file()もis_dir()もfalseなので、ディレクトリでなければ消す
+		if ( is_link( $path ) || ( file_exists( $path ) && ! is_dir( $path ) ) ) {
 			unlink( $path );
 			continue;
 		}
@@ -51,7 +55,7 @@ function tnbu_test_dir_links_unreadable_clean( array $paths ) {
 	}
 }
 
-$cleanup = array( $pick, $pick_close, $pick_break, $pick_file, $root, $locked_ext, $closed, $noexec, $secret, $log );
+$cleanup = array( $pick, $pick_close, $pick_break, $pick_file, $pick_pipe, $root, $locked_ext, $closed, $noexec, $secret, $pipe, $log );
 tnbu_test_dir_links_unreadable_clean( $cleanup );
 
 wp_mkdir_p( $locked );
@@ -65,6 +69,8 @@ wp_mkdir_p( "$noexec/inner" );
 file_put_contents( "$noexec/inner/n.txt", 'n' );
 file_put_contents( "$root/secret.txt", 's' );
 file_put_contents( $secret, 's' );
+posix_mkfifo( "$root/pipe", 0644 );
+posix_mkfifo( $pipe, 0644 );
 symlink( $locked_ext, "$root/locked-link" );
 symlink( $nowhere, "$root/broken" );
 symlink( "$noexec/inner", "$root/noexec-link" );
@@ -72,6 +78,7 @@ symlink( $root, $pick );
 symlink( $closed, $pick_close );
 symlink( $nowhere, $pick_break );
 symlink( $secret, $pick_file );
+symlink( $pipe, $pick_pipe );
 chmod( $locked, 0 );
 chmod( $locked_ext, 0 );
 chmod( $closed, 0 );
@@ -82,8 +89,9 @@ chmod( $secret, 0 );
 clearstatcache( true );
 
 $ready = ! is_readable( $locked ) && ! is_readable( $locked_ext ) && ! is_readable( $closed )
-	&& ! is_readable( "$root/secret.txt" ) && ! is_readable( $secret ) && false === realpath( "$root/noexec-link" );
-tnbu_check( '前提: 読めないフォルダー・ファイルと辿れないリンクを作れた（rootで実行すると権限が効かない）', $ready );
+	&& ! is_readable( "$root/secret.txt" ) && ! is_readable( $secret ) && false === realpath( "$root/noexec-link" )
+	&& 'fifo' === filetype( "$root/pipe" ) && 'fifo' === filetype( $pipe );
+tnbu_check( '前提: 読めないフォルダー・ファイル、辿れないリンク、名前付きパイプを作れた（rootで実行すると権限が効かない）', $ready );
 if ( ! $ready ) {
 	tnbu_test_dir_links_unreadable_clean( $cleanup );
 	tnbu_finish();
@@ -95,7 +103,7 @@ ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
 $error = '';
 try {
 	$result = TNBU_File_Backup::perform_files_backup_selected(
-		array( 'uploads/tnbutest-dlu', 'uploads/tnbutest-dlu-closed', 'uploads/tnbutest-dlu-missing', 'uploads/tnbutest-dlu-broken', 'uploads/tnbutest-dlu-secret.txt' )
+		array( 'uploads/tnbutest-dlu', 'uploads/tnbutest-dlu-closed', 'uploads/tnbutest-dlu-missing', 'uploads/tnbutest-dlu-broken', 'uploads/tnbutest-dlu-secret.txt', 'uploads/tnbutest-dlu-pipe' )
 	);
 	if ( is_wp_error( $result ) ) {
 		$error = $result->get_error_message();
@@ -145,6 +153,12 @@ tnbu_check( '選んだ項目が壊れたリンクのときもログに残す', t
 tnbu_check(
 	'選んだ項目そのものが読めないファイルのときもログに残す',
 	tnbu_test_logged( $logged, $secret ) || tnbu_test_logged( $logged, $pick_file ),
+	$logged
+);
+tnbu_check( '選んだフォルダーの中の名前付きパイプは、読まずに飛ばしてログに残す', tnbu_test_logged( $logged, "$root/pipe" ), $logged );
+tnbu_check(
+	'選んだ項目そのものが名前付きパイプのときも、読まずに飛ばしてログに残す',
+	tnbu_test_logged( $logged, $pipe ) || tnbu_test_logged( $logged, $pick_pipe ),
 	$logged
 );
 

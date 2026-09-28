@@ -136,7 +136,8 @@ class TNBU_File_Backup {
 		$visited_paths = array();
 		foreach ( $iterator as $path => $info ) {
 			$real_path = realpath( $path );
-			if ( false === $real_path || is_dir( $real_path ) ) {
+			// 通常のファイルでないもの（名前付きパイプなど）は数えない。ZIPに入れる走査と同じく飛ばす
+			if ( false === $real_path || ! is_file( $real_path ) ) {
 				continue; }
 			if ( TNBU_Utilities::should_exclude_file( $real_path, $base_root ) ) {
 				continue; }
@@ -195,6 +196,9 @@ class TNBU_File_Backup {
 					continue;
 				}
 				self::iterate_directory_optimized( $real_abs, $zip_name, $real_base, $on_file, $walk, $batch_size );
+			} else {
+				// 通常のファイルでもディレクトリでもない（名前付きパイプなど）。読むと止まるので飛ばす
+				$walk['skipped'][] = $real_abs;
 			}
 		}
 		self::log_skipped( 'folders that could not be read', $walk['unreadable'] );
@@ -388,8 +392,9 @@ class TNBU_File_Backup {
 		$count = 0;
 		foreach ( $iterator as $path => $info ) {
 			$real_path = realpath( $path );
-			if ( false === $real_path || is_dir( $real_path ) ) {
-				// 壊れたリンク、途中を辿れないリンク先（通れないフォルダーの中を指す）、走査中に消えたものなど
+			if ( false === $real_path || ! is_file( $real_path ) ) {
+				// 壊れたリンク、途中を辿れないリンク先（通れないフォルダーの中を指す）、走査中に消えたもの、
+				// 通常のファイルでないもの（名前付きパイプなど。ZIPを書き出すときに読みに行くと止まる）
 				$walk['skipped'][] = $path;
 				continue; }
 			if ( TNBU_Utilities::should_exclude_file( $real_path, $base_root ) ) {
@@ -435,7 +440,8 @@ class TNBU_File_Backup {
 	private static function zip_add_single_file( ZipArchive $zip, $abs_file, $zip_name, $base_root, array &$added, array &$gone ) {
 		$real_base = realpath( $base_root );
 		$real_file = realpath( $abs_file );
-		if ( ! $real_base || ! $real_file ) {
+		// 見つけた後で通常のファイルでなくなったもの（名前付きパイプに置き換わったなど）も、読むと止まるので入れない
+		if ( ! $real_base || ! $real_file || ! is_file( $real_file ) ) {
 			$gone[ $zip_name ] = $abs_file;
 			return;
 		}
@@ -552,6 +558,10 @@ class TNBU_File_Backup {
 	 * @return bool
 	 */
 	private static function can_open( $file ) {
+		// 通常のファイルでないもの（名前付きパイプなど）は、開くと書き手が現れるまで止まるので開かない
+		if ( ! is_file( $file ) ) {
+			return false;
+		}
 		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- 開けるかだけを確かめる。開けないときの警告は出さない
 		$handle = @fopen( $file, 'rb' );
 		if ( false === $handle ) {

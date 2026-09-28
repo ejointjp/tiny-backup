@@ -229,23 +229,62 @@ class TNBU_File_Backup {
 
 	/**
 	 * ディレクトリの中のファイルを、リンクを解決する前のパスで返すイテレーターを作る
-	 * ディレクトリへのシンボリックリンクも辿る。どのディレクトリへ入るかはenter_directory()が決める
+	 * ディレクトリへのシンボリックリンクも辿る。どのディレクトリへ入るかはenter_directory()が決める。
+	 * 読めると確かめた後で開けなくなったディレクトリ（バックアップ中に消された、権限が変わったなど）は、
+	 * RecursiveDirectoryIteratorの例外でバックアップ全体を止めず、飛ばして$walk['unreadable']へ記録する
 	 *
 	 * @param string $dir  走査するディレクトリ（実パス）
 	 * @param array  $walk 走査の状態（walk_state()）
-	 * @return RecursiveIteratorIterator
+	 * @return Iterator
 	 */
 	private static function directory_files( $dir, array &$walk ) {
-		return new RecursiveIteratorIterator(
-			new RecursiveCallbackFilterIterator(
-				new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS ),
-				function ( $current, $path, $iterator ) use ( &$walk ) {
-					// ファイル（ファイルへのリンク・壊れたリンクを含む）は今までどおり通し、呼び出し側で判定する
-					return ! $iterator->hasChildren() || self::enter_directory( $path, $walk );
-				}
-			),
-			RecursiveIteratorIterator::LEAVES_ONLY // ファイルのみ（ディレクトリエントリは不要）
+		try {
+			$directory = new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS );
+		} catch ( UnexpectedValueException $e ) {
+			$walk['unreadable'][] = $dir;
+			return new ArrayIterator( array() );
+		}
+		$filter = new RecursiveCallbackFilterIterator(
+			$directory,
+			function ( $current, $path, $iterator ) use ( &$walk ) {
+				// ファイル（ファイルへのリンク・壊れたリンクを含む）は今までどおり通し、呼び出し側で判定する
+				return ! $iterator->hasChildren() || self::enter_directory( $path, $walk );
+			}
 		);
+		// ファイルのみ返す（ディレクトリエントリは不要）。中のディレクトリを開けなかったときも飛ばして記録する
+		return new class( $filter, $walk ) extends RecursiveIteratorIterator {
+			/**
+			 * 走査の状態（walk_state()）
+			 *
+			 * @var array
+			 */
+			private $walk;
+
+			/**
+			 * 走査の状態を受け取る
+			 *
+			 * @param RecursiveIterator $iterator 走査するイテレーター
+			 * @param array             $walk     走査の状態（walk_state()）
+			 */
+			public function __construct( RecursiveIterator $iterator, array &$walk ) {
+				parent::__construct( $iterator, RecursiveIteratorIterator::LEAVES_ONLY );
+				$this->walk = &$walk;
+			}
+
+			/**
+			 * 中のディレクトリを開く。開けなければ中身のないディレクトリとして扱い、記録する
+			 *
+			 * @return RecursiveIterator
+			 */
+			public function callGetChildren(): RecursiveIterator {
+				try {
+					return parent::callGetChildren();
+				} catch ( UnexpectedValueException $e ) {
+					$this->walk['unreadable'][] = $this->key();
+					return new RecursiveArrayIterator( array() );
+				}
+			}
+		};
 	}
 
 	/**

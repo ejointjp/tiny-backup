@@ -52,6 +52,17 @@ class TNBU_Core {
 	}
 
 	/**
+	 * アップロード先（wp_upload_dir()のbasedir）の絶対パスを取得する
+	 * UPLOADS定数・upload_pathオプション・マルチサイトのサブサイト・upload_dirフィルターで
+	 * WP_CONTENT_DIR/uploadsから移したサイトでも、実際のアップロード先を返す
+	 *
+	 * @return string アップロード先の絶対パス（末尾のスラッシュなし）
+	 */
+	public static function get_uploads_dir() {
+		return untrailingslashit( wp_get_upload_dir()['basedir'] );
+	}
+
+	/**
 	 * wp-config.phpのTNBU_BACKUP_DIRで指定された保存先を取得する
 	 * 絶対パスのときだけ採用する。リクエストの種類ごとにカレントディレクトリが変わり、
 	 * 相対パスでは保存先が定まらないため

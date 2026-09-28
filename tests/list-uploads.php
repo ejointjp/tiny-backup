@@ -3,7 +3,9 @@
  * uploadsフォルダーの一覧（AJAX: tnbu_list_wpcontent）
  *
  * require-symlinked-content-dir.phpを先に読むと、WP_CONTENT_DIRがシンボリックリンクを含むパスになる。
- * uploadsやその親がシンボリックリンクのサーバーでも一覧を返せることを確かめる
+ * uploadsやその親がシンボリックリンクのサーバーでも一覧を返せることを確かめる。
+ * require-uploads-const.phpを先に読むと、アップロード先がWP_CONTENT_DIR/uploadsの外になる。
+ * 実際のアップロード先（wp_upload_dir()のbasedir）の中身を返すことを確かめる
  */
 require_once __DIR__ . '/lib.php';
 
@@ -48,13 +50,19 @@ $admins = get_users(
 );
 wp_set_current_user( (int) $admins[0] );
 
-$linked = wp_normalize_path( (string) realpath( WP_CONTENT_DIR ) ) !== wp_normalize_path( WP_CONTENT_DIR );
-$label  = $linked ? 'シンボリックリンク経由: ' : '通常: ';
+$uploads = untrailingslashit( wp_get_upload_dir()['basedir'] );
+if ( wp_normalize_path( $uploads ) !== wp_normalize_path( WP_CONTENT_DIR . '/uploads' ) ) {
+	$label = 'アップロード先を変えた構成: ';
+} elseif ( wp_normalize_path( (string) realpath( WP_CONTENT_DIR ) ) !== wp_normalize_path( WP_CONTENT_DIR ) ) {
+	$label = 'シンボリックリンク経由: ';
+} else {
+	$label = '通常: ';
+}
 
-// 検証用の項目（フォルダーとファイル）
-$uploads = trailingslashit( WP_CONTENT_DIR ) . 'uploads';
+// 検証用の項目（フォルダーとファイル）。既定の保存先がまだないアップロード先でも、一覧から外すことを確かめられるよう作っておく
 wp_mkdir_p( $uploads . '/tnbutest-list-dir' );
 file_put_contents( $uploads . '/tnbutest-list-file.txt', 'hello' );
+wp_mkdir_p( TNBU_Core::get_default_backup_dir() );
 
 $res   = tnbu_test_list( '' );
 $ok    = is_array( $res ) && true === $res['success'];

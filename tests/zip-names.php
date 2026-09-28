@@ -4,15 +4,21 @@
  *
  * wp-contentの外を指すリンクを対象にしても、ZIP内の名前はwp-contentから見たリンクの位置になることを確かめる。
  * 解決後のパスから名前を作ると、長さだけで切られて名前が壊れ、同じ名前になったファイルはZIPの中で上書きされる。
- * require-symlinked-content-dir.phpを先に読むと、WP_CONTENT_DIRもシンボリックリンクを含むパスになる
+ * require-symlinked-content-dir.phpを先に読むと、WP_CONTENT_DIRもシンボリックリンクを含むパスになる。
+ * require-uploads-const.phpを先に読むと、アップロード先そのものがwp-contentの外へのシンボリックリンクになる
  */
 require_once __DIR__ . '/lib.php';
 
-$linked = wp_normalize_path( (string) realpath( WP_CONTENT_DIR ) ) !== wp_normalize_path( WP_CONTENT_DIR );
-$label  = $linked ? 'シンボリックリンク経由: ' : '通常: ';
+$uploads = untrailingslashit( wp_get_upload_dir()['basedir'] );
+if ( wp_normalize_path( $uploads ) !== wp_normalize_path( WP_CONTENT_DIR . '/uploads' ) ) {
+	$label = 'アップロード先を変えた構成: ';
+} elseif ( wp_normalize_path( (string) realpath( WP_CONTENT_DIR ) ) !== wp_normalize_path( WP_CONTENT_DIR ) ) {
+	$label = 'シンボリックリンク経由: ';
+} else {
+	$label = '通常: ';
+}
 
 $ext     = '/tmp/tnbutest-ext'; // wp-contentの外に置くリンク先
-$uploads = trailingslashit( WP_CONTENT_DIR ) . 'uploads';
 $link    = $uploads . '/tnbutest-link'; // $extへのリンク
 $real    = $uploads . '/tnbutest-real'; // 中に$extのファイルへのリンクを置く
 $file    = $uploads . '/tnbutest-file-link.txt'; // $extのファイルへのリンク（ファイルそのものを選ぶ）

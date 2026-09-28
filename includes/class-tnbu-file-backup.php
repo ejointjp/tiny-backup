@@ -98,7 +98,7 @@ class TNBU_File_Backup {
 		$real_backup_dir = realpath( TNBU_Core::get_backup_dir() );
 
 		foreach ( $targets as $rel ) {
-			$abs      = $base_root . $rel;
+			$abs      = self::resolve_target( $rel, $base_root );
 			$real_abs = realpath( $abs );
 			if ( false === $real_abs ) {
 				continue; }
@@ -165,14 +165,14 @@ class TNBU_File_Backup {
 		$optimized_targets = TNBU_Utilities::optimize_targets_by_parent( $targets );
 
 		foreach ( $optimized_targets as $rel ) {
-			$abs      = $base_root . $rel;
+			$abs      = self::resolve_target( $rel, $base_root );
 			$real_abs = realpath( $abs );
 			if ( false === $real_abs ) {
 				continue; }
 			if ( $real_backup_dir && 0 === strpos( wp_normalize_path( $real_abs ), wp_normalize_path( $real_backup_dir ) ) ) {
 				continue; }
 
-			// ZIP内の名前は選択された項目（wp-contentからの相対パス）から付ける。
+			// ZIP内の名前は選択された項目（rel）から付ける。uploads/…はアップロード先がどこにあってもuploads/から始まる。
 			// 解決後のパスから作ると、wp-contentの外を指すシンボリックリンクで名前が壊れる
 			$zip_name = trim( $rel, '/' );
 			if ( is_file( $real_abs ) ) {
@@ -189,6 +189,18 @@ class TNBU_File_Backup {
 				self::iterate_directory_optimized( $real_abs, $zip_name, $real_base, $on_file, $batch_size );
 			}
 		}
+	}
+
+	/**
+	 * 選択された項目（rel）を、読むパスに変える
+	 * uploadsとuploads/…はアップロード先（wp_upload_dir()のbasedir）で解決する。
+	 * それ以外は1.2.0以前に保存された項目（pluginsなど）で、今までどおり$base_root（wp-content）からの位置で解決する
+	 */
+	private static function resolve_target( $rel, $base_root ) {
+		if ( 'uploads' === $rel || 0 === strpos( $rel, 'uploads/' ) ) {
+			return TNBU_Core::get_uploads_dir() . substr( $rel, strlen( 'uploads' ) );
+		}
+		return $base_root . $rel;
 	}
 
 	/**

@@ -22,6 +22,9 @@ SITE_URL=http://localhost:8080
 BACKUP_URL=$SITE_URL/wp-content/uploads/tiny-backup-datas
 # WordPressのルートへ張るリンク。require-symlinked-content-dir.phpと同じパスにすること
 LINKED_ROOT=/tmp/tnbutest-wproot
+# UPLOADS定数で移すアップロード先と、そのリンク先（wp-contentの外）。require-uploads-const.phpと同じパスにすること
+UPLOADS_LINK=$WP_PATH/tnbutest-uploads-link
+UPLOADS_TARGET=/tmp/tnbutest-uploads-ext
 
 FAIL=0
 
@@ -107,6 +110,15 @@ run_case zip-names.php
 docker exec "$CONTAINER" ln -sfn "$WP_PATH" "$LINKED_ROOT"
 run_case zip-names.php require-symlinked-content-dir.php
 docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
+
+echo
+echo "=== アップロード先を変えたサイト ==="
+# UPLOADS定数で移したアップロード先を、wp-contentの外へのシンボリックリンクにする
+docker exec "$CONTAINER" sh -c "rm -rf '$UPLOADS_LINK' '$UPLOADS_TARGET' && mkdir -p '$UPLOADS_TARGET' && ln -s '$UPLOADS_TARGET' '$UPLOADS_LINK'"
+run_case list-uploads.php require-uploads-const.php
+run_case zip-names.php require-uploads-const.php
+run_case uploads-dir.php require-uploads-const.php
+docker exec "$CONTAINER" rm -rf "$UPLOADS_LINK" "$UPLOADS_TARGET"
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

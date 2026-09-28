@@ -161,7 +161,7 @@ class TNBU_Ajax_Handler {
 	}
 
 	/**
-	 * wp-content 配下の項目を列挙する（AJAX）
+	 * アップロード先（wp_upload_dir()のbasedir）直下の項目を列挙する（AJAX）
 	 */
 	public static function ajax_list_wpcontent() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -173,7 +173,7 @@ class TNBU_Ajax_Handler {
 		}
 		$rel  = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
 		$rel  = ltrim( $rel, '/' );
-		$base = trailingslashit( WP_CONTENT_DIR . '/uploads' );
+		$base = trailingslashit( TNBU_Core::get_uploads_dir() );
 
 		// 1階層のみ表示。pathが空以外の場合は許可しない
 		if ( '' !== $rel ) {
@@ -212,6 +212,7 @@ class TNBU_Ajax_Handler {
 			if ( 'upgrade' === $entry ) {
 				continue; // upgradeフォルダは除外
 			}
+			// アップロード先がどこにあっても、relはuploads/から始める（バックアップ時にアップロード先で解決する）
 			$full    = $target . DIRECTORY_SEPARATOR . $entry;
 			$type    = is_dir( $full ) ? 'dir' : 'file';
 			$relp    = 'uploads/' . $entry;

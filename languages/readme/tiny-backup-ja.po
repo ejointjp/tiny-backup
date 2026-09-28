@@ -63,6 +63,30 @@ msgstr "uploads フォルダー全体か、その直下のサブフォルダー�
 msgid "Symbolic links inside the selected folders are followed, and the linked files are saved at the link's location in the ZIP file. Each folder is included only once, even if several links point to it or a link points back to a parent folder."
 msgstr "選択したフォルダー内のシンボリックリンクはリンク先までたどり、リンク先のファイルを ZIP ファイル内のリンクの位置に保存します。複数のリンクが同じフォルダーを指していても、リンクが親フォルダーを指していても、各フォルダーは一度だけ含めます。"
 
+#. Found in faq header.
+msgid "Which database tables are backed up?"
+msgstr "データベースのバックアップにはどのテーブルが含まれますか ?"
+
+#. Found in faq paragraph.
+msgid "Tiny Backup backs up the tables whose names start with your WordPress table prefix (<code>$table_prefix</code> in <code>wp-config.php</code>, <code>wp_</code> by default). Tables of other sites or applications in the same database are not included, so restoring a backup does not overwrite them."
+msgstr "Tiny Backup は、名前が WordPress のテーブル接頭辞 (<code>wp-config.php</code> の <code>$table_prefix</code>、既定は <code>wp_</code>) で始まるテーブルをバックアップします。同じデータベースにある別のサイトやアプリケーションのテーブルは含めないため、バックアップを復元してもそれらのテーブルを上書きしません。"
+
+#. Found in faq paragraph.
+msgid "If another site in the same database uses a table prefix that starts with yours (for example, <code>wp_</code> and <code>wp_shop_</code>), its tables are included as well."
+msgstr "同じデータベースにある別のサイトのテーブル接頭辞が、このサイトの接頭辞で始まる場合 (例: <code>wp_</code> と <code>wp_shop_</code>)、そのサイトのテーブルも含まれます。"
+
+#. Found in faq header.
+msgid "Does Tiny Backup work on WordPress Multisite?"
+msgstr "Tiny Backup は WordPress のマルチサイトで使えますか ?"
+
+#. Found in faq paragraph.
+msgid "Yes, but only super admins can use it. Site administrators do not see the Tiny Backup menu."
+msgstr "はい。ただし、使えるのは特権管理者だけです。サイト管理者には Tiny Backup のメニューを表示しません。"
+
+#. Found in faq paragraph.
+msgid "A database backup contains every site in the network, so database backups (manual and automatic) run only on the main site. A files backup includes the uploads folder of the site where you run it."
+msgstr "データベースのバックアップにはサイトネットワーク内のすべてのサイトが含まれるため、データベースのバックアップ (手動・自動) はメインサイトでのみ実行します。ファイルのバックアップには、実行したサイトの uploads フォルダーが含まれます。"
+
 #. Found in faq paragraph.
 msgid "WP-Cron is triggered by site visits, so the actual execution time may differ slightly from the configured time on low-traffic sites. The backup will run on the next page load after the scheduled time."
 msgstr "WP-Cron はサイトへのアクセスをきっかけに動くため、アクセスの少ないサイトでは実際の実行時刻が設定した時刻と多少ずれることがあります。バックアップは設定時刻を過ぎた最初のページ読み込み時に実行されます。"

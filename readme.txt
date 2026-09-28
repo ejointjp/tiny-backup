@@ -80,6 +80,18 @@ You can select the entire uploads folder or individual subfolders directly under
 
 Symbolic links inside the selected folders are followed, and the linked files are saved at the link's location in the ZIP file. Each folder is included only once, even if several links point to it or a link points back to a parent folder.
 
+= Which database tables are backed up? =
+
+Tiny Backup backs up the tables whose names start with your WordPress table prefix (`$table_prefix` in `wp-config.php`, `wp_` by default). Tables of other sites or applications in the same database are not included, so restoring a backup does not overwrite them.
+
+If another site in the same database uses a table prefix that starts with yours (for example, `wp_` and `wp_shop_`), its tables are included as well.
+
+= Does Tiny Backup work on WordPress Multisite? =
+
+Yes, but only super admins can use it. Site administrators do not see the Tiny Backup menu.
+
+A database backup contains every site in the network, so database backups (manual and automatic) run only on the main site. A files backup includes the uploads folder of the site where you run it.
+
 == Screenshots ==
 
 1. Settings screen — Select backup items from the uploads folder

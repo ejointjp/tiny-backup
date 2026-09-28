@@ -102,7 +102,7 @@ A database backup contains every site in the network, so database backups (manua
 
 = 1.5.1 =
 
-- Security: On multisite, site administrators could download a database backup of the whole network. Only super admins can now use Tiny Backup, and database backups run only on the main site
+- Security: On multisite, site administrators could download a database backup of the whole network, including the email addresses and password hashes of all users. Only super admins can now use Tiny Backup, and database backups run only on the main site
 - Change: On multisite, Dropbox is disconnected once after updating. Reconnect it from Tools → Tiny Backup
 - Change: Database backups now include only tables with your WordPress table prefix (`wp_` by default)
 - Change: On multisite, a subsite now backs up only its own uploads folder

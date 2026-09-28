@@ -200,8 +200,8 @@ msgid "No external services; everything runs on your server"
 msgstr "外部サービスを使わず、すべてサーバー内で完結"
 
 #. Found in changelog list item.
-msgid "Security: On multisite, site administrators could download a database backup of the whole network. Only super admins can now use Tiny Backup, and database backups run only on the main site"
-msgstr "セキュリティ: マルチサイトで、サイト管理者がサイトネットワーク全体のデータベースのバックアップをダウンロードできる状態でした。Tiny Backup を特権管理者だけが使えるようにし、データベースのバックアップはメインサイトでのみ実行するようにしました"
+msgid "Security: On multisite, site administrators could download a database backup of the whole network, including the email addresses and password hashes of all users. Only super admins can now use Tiny Backup, and database backups run only on the main site"
+msgstr "セキュリティ: マルチサイトで、サイト管理者がサイトネットワーク全体のデータベースのバックアップをダウンロードできる状態でした。このバックアップには全ユーザーのメールアドレスとパスワードハッシュが含まれていました。Tiny Backup を特権管理者だけが使えるようにし、データベースのバックアップはメインサイトでのみ実行するようにしました"
 
 #. Found in changelog list item.
 msgid "Change: On multisite, Dropbox is disconnected once after updating. Reconnect it from Tools → Tiny Backup"

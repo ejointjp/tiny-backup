@@ -165,6 +165,10 @@ A database backup contains every site in the network, so database backups (manua
 
 == Upgrade Notice ==
 
+= 1.5.1 =
+
+Security update for multisite: only super admins can now use Tiny Backup, because site administrators could download a database backup of the whole network. On multisite, connect Dropbox again after updating. Also fixes several files backup problems and makes error messages clearer.
+
 = 1.5.0 =
 
 Security update: protects backup files from being downloaded directly from the web. Please update right away. On nginx, follow the warning shown on the Tiny Backup screen.

@@ -168,6 +168,8 @@ if ms_setup; then
   run_case_ms ms-db-backup.php "$MS_SUB_URL"
   run_case_ms ms-cron.php "$MS_URL"
   run_case_ms ms-cron.php "$MS_SUB_URL"
+  run_case_ms ms-dropbox-reset.php "$MS_URL"
+  run_case_ms ms-dropbox-reset.php "$MS_SUB_URL"
 else
   echo "NG 検証用のマルチサイトを作れない"
   FAIL=$((FAIL+1))

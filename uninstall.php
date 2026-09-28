@@ -17,14 +17,16 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-core.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-cron.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-storage.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-dropbox.php';
 
 // cronスケジュールを解除
 TNBU_Cron::unschedule_all();
 
-// プラグインの設定と、保存形式のバージョン・公開チェックの結果を削除
+// プラグインの設定と、保存形式のバージョン・公開チェックの結果・マルチサイトでのDropbox接続の解除の記録を削除
 delete_option( TNBU_Core::OPTION_KEY );
 delete_option( TNBU_Storage::OPTION_VERSION );
 delete_transient( TNBU_Storage::TRANSIENT_ACCESS_CHECK );
+delete_option( TNBU_Dropbox::MS_RESET_OPTION_KEY );
 
 // 注: バックアップファイルは削除しません
 // ユーザーが作成したバックアップは貴重なデータとしてwp-content/uploads/tiny-backup-datasに保持されます

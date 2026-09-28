@@ -39,6 +39,8 @@ class TNBU_Dropbox {
 	const PKCE_TRANSIENT_KEY = 'tnbu_dropbox_pkce';
 	/** OAuth state 一時保存トランジェントキー */
 	const STATE_TRANSIENT_KEY = 'tnbu_dropbox_oauth_state';
+	/** マルチサイトで、以前の接続を1回解除したかを記録するオプションキー */
+	const MS_RESET_OPTION_KEY = 'tnbu_dropbox_ms_reset';
 
 	/**
 	 * フックを登録する
@@ -50,6 +52,8 @@ class TNBU_Dropbox {
 		add_action( 'admin_post_tnbu_dropbox_delete_selected', array( __CLASS__, 'handle_delete_selected' ) );
 		// 設定画面読み込み時にコールバックを処理する（GET ?tnbu_dropbox_callback=1）
 		add_action( 'admin_init', array( __CLASS__, 'maybe_handle_callback' ) );
+		// マルチサイトでは、以前の接続を更新後の最初のリクエストで1回解除する（WP-Cronのイベントより先に走る）
+		add_action( 'init', array( __CLASS__, 'maybe_reset_for_multisite' ) );
 	}
 
 	/**
@@ -271,6 +275,24 @@ class TNBU_Dropbox {
 		self::set_flash( 'success', __( 'Disconnected from Dropbox.', 'tiny-backup' ) );
 		wp_safe_redirect( self::settings_url() );
 		exit;
+	}
+
+	/**
+	 * マルチサイトでは、以前の接続を1回だけ解除する
+	 * 以前はサイトの管理者もDropboxへ接続できた。その接続には、ネットワーク全体のDBや他サイトのファイルを含む
+	 * バックアップが送られうる。今は接続できるのがスーパー管理者だけなので、1回解除してつなぎ直してもらう。
+	 * App keyなどの設定（tnbu_settings）は残す
+	 */
+	public static function maybe_reset_for_multisite() {
+		if ( ! is_multisite() || get_option( self::MS_RESET_OPTION_KEY ) ) {
+			return;
+		}
+		if ( false !== get_option( self::TOKEN_OPTION_KEY ) ) {
+			delete_option( self::TOKEN_OPTION_KEY );
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- initで走るため画面に出せない
+			error_log( 'Tiny Backup: disconnected Dropbox on this site, because site administrators could connect it before. Super admins can connect it again from Tools > Tiny Backup.' );
+		}
+		update_option( self::MS_RESET_OPTION_KEY, 1 );
 	}
 
 	// ------------------------------------------------------------------

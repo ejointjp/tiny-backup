@@ -12,6 +12,7 @@
     "lint:all": "pnpm lint:js && pnpm lint:css"
   },
   "devDependencies": {
+    "@wordpress/a11y": "^4.56.0",
     "@wordpress/i18n": "^6.24.0",
     "@wordpress/scripts": "^33.0.0"
   }

@@ -41,7 +41,7 @@ class TNBU_File_Backup {
 			// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged,WordPress.PHP.NoSilencedErrors.Discouraged -- Required for long-running backup operations
 			@set_time_limit( 0 ); }
 		if ( ! class_exists( 'ZipArchive' ) ) {
-			return new WP_Error( 'tnbu_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_zip', __( 'The PHP Zip extension is not available on this server. Ask your hosting provider to enable it.', 'tiny-backup' ) );
 		}
 		$base     = trailingslashit( WP_CONTENT_DIR );
 		$zip_tmpl = null !== $filename_template ? $filename_template : TNBU_Core::DEFAULT_FILES_FILENAME_TEMPLATE;
@@ -50,7 +50,7 @@ class TNBU_File_Backup {
 		$tmp      = $zip_path . '.part';
 		$zip      = new ZipArchive();
 		if ( true !== $zip->open( $tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
-			return new WP_Error( 'tnbu_zip_open', __( 'Failed to create ZIP file', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_zip_open', __( 'Could not create the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
 		$added_any  = false;
 		$items      = array_values( array_unique( $items ) );
@@ -79,11 +79,11 @@ class TNBU_File_Backup {
 		$zip->close();
 		if ( ! $added_any ) {
 			wp_delete_file( $tmp );
-			return new WP_Error( 'tnbu_files_empty', __( 'No files to add', 'tiny-backup' ) ); }
+			return new WP_Error( 'tnbu_files_empty', __( 'No files were found in the selected items. Select other items from the uploads folder and try again.', 'tiny-backup' ) ); }
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file() は存在しない。失敗しても警告は出さず戻り値で判定する
 		if ( ! @rename( $tmp, $zip_path ) ) {
 			wp_delete_file( $tmp );
-			return new WP_Error( 'tnbu_zip_finalize', __( 'Failed to finalize ZIP file', 'tiny-backup' ) ); }
+			return new WP_Error( 'tnbu_zip_finalize', __( 'Could not finish writing the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) ); }
 
 		TNBU_Progress_Manager::set_progress( __( 'Files compression completed', 'tiny-backup' ), true, null );
 		return $zip_path;

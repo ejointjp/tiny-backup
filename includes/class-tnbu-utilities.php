@@ -182,7 +182,7 @@ class TNBU_Utilities {
 		}
 		if ( ! is_dir( $dir ) || ! wp_is_writable( $dir ) ) {
 			/* translators: %s: directory path */
-			return new WP_Error( 'tnbu_dir', sprintf( __( 'Cannot write to backup directory: %s', 'tiny-backup' ), $dir ) );
+			return new WP_Error( 'tnbu_dir', sprintf( __( 'Cannot write to the backup folder. Make sure %s exists and the web server can write to it.', 'tiny-backup' ), $dir ) );
 		}
 		return true;
 	}

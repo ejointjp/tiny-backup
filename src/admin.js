@@ -3,7 +3,8 @@
  */
 
 import './admin.css';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
+import { speak } from '@wordpress/a11y';
 
 ( function () {
 	'use strict';
@@ -189,8 +190,10 @@ import { __ } from '@wordpress/i18n';
 			return;
 		}
 
+		const buttonRow = buttons[ 0 ].parentElement;
 		const wrap = document.getElementById( 'tnbu-progress-wrap' );
 		const message = document.getElementById( 'tnbu-progress-message' );
+		const messageText = message ? message.querySelector( 'span' ) : null;
 		const spinner = document.getElementById( 'tnbu-progress-spinner' );
 		let timer = null;
 
@@ -202,6 +205,21 @@ import { __ } from '@wordpress/i18n';
 			} );
 		}
 
+		function setProgressText( text ) {
+			if ( messageText ) {
+				messageText.textContent = text;
+			}
+		}
+
+		function stopPolling() {
+			if ( timer ) {
+				clearInterval( timer );
+				timer = null;
+			}
+		}
+
+		// 進捗の文言だけを更新する。成否は開始リクエストの応答で判定する
+		// （サーバーは失敗時や、ファイルの圧縮を終えた時点でもdone=trueを書くため、ここでは判定できない）
 		function poll() {
 			const url =
 				window.ajaxurl + '?action=tnbu_progress&_=' + Date.now();
@@ -210,46 +228,77 @@ import { __ } from '@wordpress/i18n';
 					return r.json();
 				} )
 				.then( function ( responseData ) {
-					if ( ! responseData ) {
+					// 開始リクエストの応答が先に届いていたら、結果の表示を古い進捗で上書きしない
+					if ( ! timer || ! responseData || ! responseData.message ) {
 						return;
 					}
-					const done = !! responseData.done;
-					const statusMessage = responseData.message || '';
-
-					if ( message && statusMessage ) {
-						if ( spinner ) {
-							spinner.classList.add( 'tnbu-visible' );
-						}
-						const textSpan = message.querySelector( 'span' );
-						if ( textSpan ) {
-							textSpan.textContent = statusMessage;
-						} else {
-							message.innerHTML =
-								'<div id="tnbu-progress-spinner" class="tnbu-progress-spinner tnbu-visible"></div><span>' +
-								statusMessage +
-								'</span>';
-						}
-					}
-
-					if ( done ) {
-						clearInterval( timer );
-						timer = null;
-						setAllButtonsDisabled( false );
-						if ( spinner ) {
-							spinner.classList.remove( 'tnbu-visible' );
-						}
-						if ( message ) {
-							message.innerHTML =
-								'<span>✓ ' + statusMessage + '</span>';
-						}
-						setTimeout( function () {
-							window.location.reload();
-						}, 1200 );
-					}
+					setProgressText( responseData.message );
 				} )
 				.catch( function () {
-					/* ignore */
+					// 取れなかった回は次のポーリングで取り直す。成否の通知は開始リクエストの応答で出す
 				} );
+		}
+
+		function removeNotice() {
+			const previous = document.getElementById( 'tnbu-backup-notice' );
+			if ( previous ) {
+				previous.remove();
+			}
+		}
+
+		/**
+		 * バックアップの結果を管理画面標準の通知で、ボタンのすぐ下に出す
+		 *
+		 * @param {string} text 文言。textContentで入れる（HTMLとして解釈させない）。
+		 * @param {string} type 'error' | 'warning'
+		 */
+		function showNotice( text, type ) {
+			removeNotice();
+
+			const notice = document.createElement( 'div' );
+			notice.id = 'tnbu-backup-notice';
+			notice.className =
+				'notice notice-' + type + ' inline is-dismissible';
+			const paragraph = document.createElement( 'p' );
+			paragraph.textContent = text;
+			notice.append( paragraph );
+			buttonRow.after( notice );
+
+			// common.jsが閉じるボタンを付ける
+			if ( window.jQuery ) {
+				window.jQuery( document ).trigger( 'wp-notice-added' );
+			}
+			// 目で追っていなくても気づけるよう、スクリーンリーダーにも読み上げさせる
+			speak( text, 'error' === type ? 'assertive' : 'polite' );
+		}
+
+		// サーバーが文言を返さなかったとき（通信断、PHPの致命的エラー、ゲートウェイのタイムアウトなど）の文言
+		function getFallbackMessage( status ) {
+			if ( ! status ) {
+				return __(
+					'Could not connect to the server. Check your network connection, then reload the page and try again.',
+					'tiny-backup'
+				);
+			}
+			// 504と524（Cloudflare）はゲートウェイが待ちきれなかっただけで、バックアップは続いていることがある
+			if ( 504 === status || 524 === status ) {
+				return sprintf(
+					/* translators: %d: HTTP status code */
+					__(
+						'The server did not respond in time (HTTP %d). The backup may still be running. Wait a few minutes, then reload the page and check the backup files.',
+						'tiny-backup'
+					),
+					status
+				);
+			}
+			return sprintf(
+				/* translators: %d: HTTP status code */
+				__(
+					'The server returned an unexpected response (HTTP %d). Reload the page, check the backup files, and try again if needed.',
+					'tiny-backup'
+				),
+				status
+			);
 		}
 
 		function startBackup( backupType, clickedBtn ) {
@@ -257,6 +306,7 @@ import { __ } from '@wordpress/i18n';
 			setAllButtonsDisabled( true );
 			const backing = __( 'Backing up', 'tiny-backup' ) + '...';
 			clickedBtn.textContent = backing;
+			removeNotice();
 
 			if ( wrap ) {
 				wrap.classList.add( 'tnbu-visible' );
@@ -264,23 +314,9 @@ import { __ } from '@wordpress/i18n';
 			if ( spinner ) {
 				spinner.classList.add( 'tnbu-visible' );
 			}
-			if ( message ) {
-				const textSpan = message.querySelector( 'span' );
-				const starting = __( 'Starting backup', 'tiny-backup' ) + '...';
-				if ( textSpan ) {
-					textSpan.textContent = starting;
-				} else {
-					message.innerHTML =
-						'<div id="tnbu-progress-spinner" class="tnbu-progress-spinner tnbu-visible"></div><span>' +
-						starting +
-						'</span>';
-				}
-			}
+			setProgressText( __( 'Starting backup', 'tiny-backup' ) + '...' );
 
-			if ( timer ) {
-				clearInterval( timer );
-				timer = null;
-			}
+			stopPolling();
 			timer = setInterval( poll, 500 );
 
 			const requestData = new FormData();
@@ -302,58 +338,50 @@ import { __ } from '@wordpress/i18n';
 				credentials: 'same-origin',
 			} )
 				.then( function ( r ) {
-					return r.json();
-				} )
-				.then( function ( responseData ) {
-					if ( ! responseData || responseData.success !== true ) {
-						if ( timer ) {
-							clearInterval( timer );
-							timer = null;
+					// JSONでない応答（PHPの致命的エラーやゲートウェイのエラー画面）でもステータスは残す
+					return r.json().then(
+						function ( responseData ) {
+							return { status: r.status, responseData };
+						},
+						function () {
+							return { status: r.status, responseData: null };
 						}
-						setAllButtonsDisabled( false );
-						clickedBtn.textContent = originalText;
-						if ( spinner ) {
-							spinner.classList.remove( 'tnbu-visible' );
-						}
-						if ( message ) {
-							const failed = __( 'Backup failed', 'tiny-backup' );
-							// サーバから返却されたエラーメッセージを優先表示
-							const detail =
-								responseData &&
-								responseData.data &&
-								responseData.data.message
-									? responseData.data.message
-									: '';
-							const text = detail
-								? failed + ': ' + detail
-								: failed;
-							message.innerHTML =
-								'<span style="color: #d63638; font-weight: bold;">✗ ' +
-								text.replace( /</g, '&lt;' ) +
-								'</span>';
-						}
-					}
+					);
 				} )
 				.catch( function () {
-					if ( timer ) {
-						clearInterval( timer );
-						timer = null;
-					}
-					setAllButtonsDisabled( false );
-					clickedBtn.textContent = originalText;
+					// 応答そのものが届かなかった（通信断など）
+					return { status: 0, responseData: null };
+				} )
+				.then( function ( result ) {
+					stopPolling();
 					if ( spinner ) {
 						spinner.classList.remove( 'tnbu-visible' );
 					}
-					if ( message ) {
-						const neterr = __(
-							'Network error occurred',
-							'tiny-backup'
-						);
-						message.innerHTML =
-							'<span style="color: #d63638; font-weight: bold;">✗ ' +
-							neterr +
-							'</span>';
+					const responseData = result.responseData;
+					const data =
+						responseData && responseData.data
+							? responseData.data
+							: {};
+
+					if ( responseData && responseData.success === true ) {
+						// 一覧と完了の通知（フラッシュメッセージ）を出すために再読み込みする
+						setProgressText( '✓ ' + ( data.message || '' ) );
+						setTimeout( function () {
+							window.location.reload();
+						}, 1200 );
+						return;
 					}
+
+					setAllButtonsDisabled( false );
+					clickedBtn.textContent = originalText;
+					if ( wrap ) {
+						wrap.classList.remove( 'tnbu-visible' );
+					}
+					// サーバーが返した文言を優先する
+					showNotice(
+						data.message || getFallbackMessage( result.status ),
+						data.type === 'warning' ? 'warning' : 'error'
+					);
 				} );
 		}
 

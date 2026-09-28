@@ -28,7 +28,7 @@ class TNBU_Admin_Interface {
 				'dependencies' => array(),
 				'version'      => TNBU_Utilities::get_version(),
 			);
-			$deps       = array_unique( array_merge( $asset['dependencies'], array( 'wp-i18n' ) ) );
+			$deps       = array_unique( array_merge( $asset['dependencies'], array( 'wp-i18n', 'wp-a11y' ) ) );
 
 			wp_enqueue_style(
 				'tnbu-style',

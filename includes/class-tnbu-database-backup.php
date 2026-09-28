@@ -70,14 +70,14 @@ class TNBU_Database_Backup {
 			}
 			if ( ! class_exists( 'ZipArchive' ) ) {
 				wp_delete_file( $sql_path );
-				return new WP_Error( 'tnbu_zip', __( 'ZIP extension is not available', 'tiny-backup' ) );
+				return new WP_Error( 'tnbu_zip', __( 'The PHP Zip extension is not available on this server. Ask your hosting provider to enable it.', 'tiny-backup' ) );
 			}
 			$zip_path = $base_path . $base_filename . '.sql.zip';
 			$tmp_path = $zip_path . '.part';
 			$zip      = new ZipArchive();
 			if ( true !== $zip->open( $tmp_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
 				wp_delete_file( $sql_path );
-				return new WP_Error( 'tnbu_zip_open', __( 'Failed to create ZIP file', 'tiny-backup' ) );
+				return new WP_Error( 'tnbu_zip_open', __( 'Could not create the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
 			}
 			$zip->addFile( $sql_path, basename( $sql_path ) );
 			$zip->setCompressionIndex( 0, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
@@ -86,7 +86,7 @@ class TNBU_Database_Backup {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- wp_move_file() は存在しない。失敗しても警告は出さず戻り値で判定する
 			if ( ! @rename( $tmp_path, $zip_path ) ) {
 				wp_delete_file( $tmp_path );
-				return new WP_Error( 'tnbu_zip_rename', __( 'Failed to finalize ZIP file', 'tiny-backup' ) );
+				return new WP_Error( 'tnbu_zip_rename', __( 'Could not finish writing the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
 			}
 			TNBU_Progress_Manager::set_progress( __( 'ZIP compression completed', 'tiny-backup' ), false, null );
 			$final_path = $zip_path;
@@ -106,7 +106,7 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- SQL ダンプを逐次書き出すため直接扱う。開けない場合は警告を出さず戻り値で判定する
 		$handle = @fopen( $sql_path, 'wb' );
 		if ( ! $handle ) {
-			return new WP_Error( 'tnbu_phpdump_open', __( 'Unable to write SQL file', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_phpdump_open', __( 'Could not write the SQL file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
 		$site    = site_url();
 		$header  = "-- Tiny Backup PHP dump\n";
@@ -121,7 +121,7 @@ class TNBU_Database_Backup {
 		if ( empty( $tables ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 			fclose( $handle );
-			return new WP_Error( 'tnbu_phpdump_tables', __( 'No tables found', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_phpdump_tables', __( 'Could not get the list of database tables. Check the permissions of the database user, or ask your hosting provider.', 'tiny-backup' ) );
 		}
 
 		$total_tables  = count( $tables );
@@ -206,7 +206,7 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 		fclose( $handle );
 		if ( ! file_exists( $sql_path ) || filesize( $sql_path ) === 0 ) {
-			return new WP_Error( 'tnbu_phpdump_empty', __( 'PHP dump failed (empty file)', 'tiny-backup' ) );
+			return new WP_Error( 'tnbu_phpdump_empty', __( 'The database export produced an empty file. Make sure the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
 		return true;
 	}

@@ -7,17 +7,20 @@
         "lang": "ja",
         "plural-forms": "nplurals=1; plural=0;"
       },
+      "Could not connect to the server. Check your network connection, then reload the page and try again.": [
+        "サーバーに接続できませんでした。ネットワーク接続を確認し、ページを再読み込みして、もう一度お試しください。"
+      ],
+      "The server did not respond in time (HTTP %d). The backup may still be running. Wait a few minutes, then reload the page and check the backup files.": [
+        "サーバーが時間内に応答しませんでした (HTTP %d)。バックアップはまだ実行中の可能性があります。数分待ってからページを再読み込みして、バックアップファイルを確認してください。"
+      ],
+      "The server returned an unexpected response (HTTP %d). Reload the page, check the backup files, and try again if needed.": [
+        "サーバーから予期しない応答がありました (HTTP %d)。ページを再読み込みしてバックアップファイルを確認し、必要であればもう一度お試しください。"
+      ],
       "Backing up": [
         "バックアップ中"
       ],
       "Starting backup": [
         "バックアップを開始しています"
-      ],
-      "Backup failed": [
-        "バックアップに失敗しました"
-      ],
-      "Network error occurred": [
-        "ネットワークエラーが発生しました"
       ]
     }
   }

@@ -233,7 +233,7 @@ class TNBU_Utilities {
 			$targets
 		);
 
-		// 長いパスから短いパスへソート（親が先に処理されるように）
+		// 短いパスから長いパスへソート（親が先に処理されるように）
 		usort(
 			$normalized_targets,
 			function ( $a, $b ) {
@@ -242,7 +242,7 @@ class TNBU_Utilities {
 				if ( $len_a === $len_b ) {
 					return strcmp( $a, $b );
 				}
-				return $len_b - $len_a; // 長いパス（子）を先に
+				return $len_a - $len_b; // 短いパス（親）を先に
 			}
 		);
 

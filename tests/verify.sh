@@ -115,6 +115,10 @@ run_case list-uploads.php require-symlinked-content-dir.php
 docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
 
 echo
+echo "=== 選択した項目の親子 ==="
+run_case optimize-targets.php
+
+echo
 echo "=== ZIP内の名前 ==="
 run_case zip-names.php
 docker exec "$CONTAINER" ln -sfn "$WP_PATH" "$LINKED_ROOT"

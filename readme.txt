@@ -102,11 +102,12 @@ A database backup contains every site in the network, so database backups (manua
 
 = 1.5.1 =
 
+- Change: Database backups now include only the tables whose names start with your WordPress table prefix (`wp_` by default). Previously, tables of other sites or applications in the same database were also included, and restoring the backup overwrote them with old data
 - Bug fix: Symbolic links to folders inside the selected folders were skipped without any warning, so their files were missing from the backup. They are now followed, and each folder is included only once
 - Bug fix: When the uploads folder or a selected item was a symbolic link to a location outside `wp-content`, file names inside the ZIP file were broken, and files that ended up with the same name overwrote each other
 - Bug fix: Sites that keep uploads outside `wp-content/uploads` (the `UPLOADS` constant, the `upload_path` option, or the `upload_dir` filter) now list and back up their real uploads folder. Previously the unused `wp-content/uploads` folder was used, or the backup failed because no files were found
 - Change: On multisite, a subsite now backs up only its own uploads folder under `uploads/sites/` instead of the uploads of every site. The main site is unchanged
-- Bug fix: A folder that cannot be read no longer stops the whole files backup. It is skipped and recorded in the PHP error log
+- Bug fix: A folder that cannot be read, including one that is deleted or whose permissions change while the backup is running, no longer stops the whole files backup. It is skipped and recorded in the PHP error log
 - Bug fix: The folder list for files backups stayed empty when the uploads folder or one of its parent folders was a symbolic link. If the list cannot be loaded, an error message now explains what to check
 - Bug fix: When a manual backup failed, the page could show a check mark and reload, so the error was never seen. The error now stays below the backup buttons as a standard WordPress notice and is announced to screen readers
 - Error messages now say what went wrong and what to do next, instead of internal codes such as `bad_nonce`. This includes the failure email for automatic backups. If only the Dropbox upload fails, a warning explains that the backup file is still saved on the server

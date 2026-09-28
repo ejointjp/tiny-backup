@@ -504,12 +504,7 @@ class TNBU_File_Backup {
 			}
 		}
 
-		if ( $gone ) {
-			$paths = array_values( $gone );
-			$more  = count( $paths ) > 20 ? sprintf( ' (and %d more)', count( $paths ) - 20 ) : '';
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- バックアップから外したファイルを黙って落とさず、サーバーのログに残す
-			error_log( 'Tiny Backup files backup left out files that were deleted or could not be read during the backup: ' . implode( ', ', array_slice( $paths, 0, 20 ) ) . $more );
-		}
+		self::log_skipped( 'files that were deleted or could not be read during the backup', $gone );
 		if ( $written ) {
 			return true;
 		}

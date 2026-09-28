@@ -148,4 +148,8 @@ run_case uploads-dir.php require-uploads-const.php
 docker exec "$CONTAINER" rm -rf "$UPLOADS_LINK" "$UPLOADS_TARGET"
 
 echo
+echo "=== DBのダンプの対象 ==="
+run_case db-table-prefix.php
+
+echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

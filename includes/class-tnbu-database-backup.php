@@ -116,8 +116,11 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 		fwrite( $handle, $header );
 
+		// テーブル接頭辞で始まるテーブルだけを対象にする。同じDBにある別のサイトやアプリのデータは渡さず、
+		// 復元したときに上書きもしない。マルチサイトでは全サイトのテーブルと共有テーブルが入る。
+		// strpos()ではなくLIKEで絞り、大文字と小文字の扱いをMySQL自身の比較（lower_case_table_names）に合わせる
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
-		$tables = $wpdb->get_col( 'SHOW TABLES' );
+		$tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->base_prefix ) . '%' ) );
 		if ( empty( $tables ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
 			fclose( $handle );

@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * バックアップ処理から共通で使うユーティリティクラス
  *
- * 除外判定、シンボリックリンクの循環検出、ファイル名テンプレートの展開、
- * サイズ表記の整形など、特定の機能に属さない補助処理を提供する。
+ * 除外判定、ファイル名テンプレートの展開、サイズ表記の整形など、
+ * 特定の機能に属さない補助処理を提供する。
  */
 class TNBU_Utilities {
 
@@ -72,45 +72,6 @@ class TNBU_Utilities {
 	}
 
 	/**
-	 * シンボリックリンクの循環参照をチェック
-	 */
-	public static function is_symlink_cycle( $path, $visited = array() ) {
-		if ( ! is_link( $path ) ) {
-			return false;
-		}
-
-		$real_path = realpath( $path );
-		if ( false === $real_path ) {
-			return false; // 破損リンク
-		}
-
-		// 既に訪問済みのパスかチェック
-		if ( in_array( $real_path, $visited, true ) ) {
-			return true; // 循環参照発見
-		}
-
-		$visited[] = $real_path;
-
-		// ディレクトリの場合、さらに深くチェック
-		if ( is_dir( $real_path ) ) {
-			$iterator = new RecursiveIteratorIterator(
-				new RecursiveDirectoryIterator( $real_path, FilesystemIterator::SKIP_DOTS ),
-				RecursiveIteratorIterator::SELF_FIRST
-			);
-
-			foreach ( $iterator as $item ) {
-				if ( is_link( $item ) ) {
-					if ( self::is_symlink_cycle( $item, $visited ) ) {
-						return true;
-					}
-				}
-			}
-		}
-
-		return false;
-	}
-
-	/**
 	 * ファイルアクセス権限をチェック
 	 */
 	public static function can_access_file( $file_path ) {
@@ -121,11 +82,6 @@ class TNBU_Utilities {
 
 		// 読み取り権限チェック
 		if ( ! is_readable( $file_path ) ) {
-			return false;
-		}
-
-		// シンボリックリンクの循環参照チェック
-		if ( self::is_symlink_cycle( $file_path ) ) {
 			return false;
 		}
 

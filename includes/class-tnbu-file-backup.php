@@ -136,7 +136,7 @@ class TNBU_File_Backup {
 			if ( TNBU_Utilities::should_exclude_file( $real_path, $base_root ) ) {
 				continue; }
 
-			// シンボリックリンクの循環参照チェック
+			// 同じファイルを指すリンクは1回だけ数える（ディレクトリの循環はenter_directory()が止める）
 			if ( is_link( $path ) ) {
 				if ( in_array( $real_path, $visited_paths, true ) ) {
 					continue; }
@@ -329,7 +329,7 @@ class TNBU_File_Backup {
 		$files    = array();
 		$iterator = self::directory_files( $dir, $walk );
 
-		// シンボリックリンクの循環参照チェック用
+		// 同じファイルを指すリンクを1回だけ入れるため、リンク先の実パスを記録する
 		$visited_paths = array();
 
 		// バッチ処理でメモリ節約
@@ -342,7 +342,7 @@ class TNBU_File_Backup {
 			if ( TNBU_Utilities::should_exclude_file( $real_path, $base_root ) ) {
 				continue; }
 
-			// シンボリックリンクの循環参照チェック
+			// 同じファイルを指すリンクは1回だけ入れる（ディレクトリの循環はenter_directory()が止める）
 			if ( is_link( $path ) ) {
 				if ( in_array( $real_path, $visited_paths, true ) ) {
 					++$skipped_count;

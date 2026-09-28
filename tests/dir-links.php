@@ -124,7 +124,7 @@ tnbu_check(
 tnbu_check( "{$label}外へのリンク: 中身はリンク先のファイル", 'b' === ( $r['contents']['uploads/tnbutest-dl/ext-link/b.txt'] ?? null ) );
 tnbu_test_dir_links_clean( $cleanup );
 
-// 2. 選んだフォルダー自身を指すリンク（self -> .）: 循環せず、実体の1回だけ入る
+// 2. 選んだフォルダー自身を指すリンク（self -> .）: 循環せず、実体の位置に1回だけ入る
 tnbu_test_dir_links_make(
 	array(
 		"$sel/a.txt"     => 'a',

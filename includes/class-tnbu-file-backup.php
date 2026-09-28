@@ -66,8 +66,8 @@ class TNBU_File_Backup {
 			$compressed,
 			$base,
 			$backup_dir,
-			function ( $abs_file ) use ( $zip, $base, &$added_any, &$file_count, $total_files ) {
-				self::zip_add_single_file( $zip, $abs_file, $base, $added_any );
+			function ( $abs_file, $zip_name ) use ( $zip, $base, &$added_any, &$file_count, $total_files ) {
+				self::zip_add_single_file( $zip, $abs_file, $zip_name, $base, $added_any );
 				$file_count++;
 				if ( 0 === $file_count % 100 || $total_files === $file_count ) {
 					/* translators: 1: processed file count, 2: total files */
@@ -172,26 +172,30 @@ class TNBU_File_Backup {
 			if ( $real_backup_dir && 0 === strpos( wp_normalize_path( $real_abs ), wp_normalize_path( $real_backup_dir ) ) ) {
 				continue; }
 
+			// ZIP内の名前は選択された項目（wp-contentからの相対パス）から付ける。
+			// 解決後のパスから作ると、wp-contentの外を指すシンボリックリンクで名前が壊れる
+			$zip_name = trim( $rel, '/' );
 			if ( is_file( $real_abs ) ) {
 				if ( TNBU_Utilities::should_exclude_file( $real_abs, $real_base ) ) {
 					continue; }
 				if ( ! TNBU_Utilities::can_access_file( $real_abs ) ) {
 					continue; }
-				$on_file( $real_abs );
+				$on_file( $real_abs, $zip_name );
 			} elseif ( is_dir( $real_abs ) ) {
 				// ディレクトリアクセス権限チェック
 				if ( ! is_readable( $real_abs ) ) {
 					continue;
 				}
-				self::iterate_directory_optimized( $real_abs, $real_base, $on_file, $batch_size );
+				self::iterate_directory_optimized( $real_abs, $zip_name, $real_base, $on_file, $batch_size );
 			}
 		}
 	}
 
 	/**
 	 * ディレクトリを最適化して走査（大規模対応）
+	 * $zip_dirはZIP内でこのディレクトリに当たる名前。中のファイルには、リンクを解決する前の位置で名前を付ける
 	 */
-	private static function iterate_directory_optimized( $dir, $base_root, callable $on_file, $batch_size = 1000 ) {
+	private static function iterate_directory_optimized( $dir, $zip_dir, $base_root, callable $on_file, $batch_size = 1000 ) {
 		$files    = array();
 		$iterator = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
@@ -226,7 +230,9 @@ class TNBU_File_Backup {
 				continue;
 			}
 
-			$files[] = $real_path;
+			// $pathはリンクを解決する前のパスで、必ず$dirから始まる
+			$sub     = ltrim( str_replace( '\\', '/', substr( $path, strlen( $dir ) ) ), '/' );
+			$files[] = array( $real_path, ltrim( $zip_dir . '/' . $sub, '/' ) );
 			++$count;
 
 			// バッチサイズに達したら処理
@@ -243,8 +249,8 @@ class TNBU_File_Backup {
 		}
 	}
 
-	/** 1ファイルをZipに追加 */
-	private static function zip_add_single_file( ZipArchive $zip, $abs_file, $base_root, &$added_any ) {
+	/** 1ファイルをZipに追加（$abs_fileを読み、$zip_nameの名前で入れる） */
+	private static function zip_add_single_file( ZipArchive $zip, $abs_file, $zip_name, $base_root, &$added_any ) {
 		$real_base = realpath( $base_root );
 		$real_file = realpath( $abs_file );
 		if ( ! $real_base || ! $real_file ) {
@@ -261,11 +267,9 @@ class TNBU_File_Backup {
 			return;
 		}
 
-		$rel = ltrim( str_replace( '\\', '/', substr( $real_file, strlen( $real_base ) ) ), '/' );
-
 		// ZIPに追加
-		if ( $zip->addFile( $real_file, $rel ) ) {
-			$zip->setCompressionName( $rel, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
+		if ( $zip->addFile( $real_file, $zip_name ) ) {
+			$zip->setCompressionName( $zip_name, ZipArchive::CM_DEFLATE, TNBU_Core::get_zip_level() );
 			$added_any = true;
 		}
 	}

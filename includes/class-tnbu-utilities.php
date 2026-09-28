@@ -312,19 +312,20 @@ class TNBU_Utilities {
 
 	/**
 	 * ファイルバッチを安定ソートして処理
+	 * 各要素はarray( 読むファイルの実パス, ZIP内の名前 )。ZIP内の名前の順に$on_file( 実パス, 名前 )を呼ぶ
 	 */
 	public static function process_file_batch( array $files, callable $on_file ) {
 		// 自然順序ソート（安定ソート）
 		usort(
 			$files,
 			function ( $a, $b ) {
-				return strnatcasecmp( $a, $b );
+				return strnatcasecmp( $a[1], $b[1] );
 			}
 		);
 
 		// バッチ内のファイルを処理
 		foreach ( $files as $file ) {
-			$on_file( $file );
+			$on_file( $file[0], $file[1] );
 		}
 	}
 

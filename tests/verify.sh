@@ -102,4 +102,11 @@ run_case list-uploads.php require-symlinked-content-dir.php
 docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
 
 echo
+echo "=== ZIP内の名前 ==="
+run_case zip-names.php
+docker exec "$CONTAINER" ln -sfn "$WP_PATH" "$LINKED_ROOT"
+run_case zip-names.php require-symlinked-content-dir.php
+docker exec "$CONTAINER" rm -f "$LINKED_ROOT"
+
+echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

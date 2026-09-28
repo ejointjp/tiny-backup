@@ -164,6 +164,10 @@ echo "=== マルチサイト ==="
 if ms_setup; then
   run_case_ms ms-access.php "$MS_URL"
   run_case_ms ms-access.php "$MS_SUB_URL"
+  run_case_ms ms-db-backup.php "$MS_URL"
+  run_case_ms ms-db-backup.php "$MS_SUB_URL"
+  run_case_ms ms-cron.php "$MS_URL"
+  run_case_ms ms-cron.php "$MS_SUB_URL"
 else
   echo "NG 検証用のマルチサイトを作れない"
   FAIL=$((FAIL+1))

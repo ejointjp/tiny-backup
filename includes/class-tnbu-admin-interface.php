@@ -161,7 +161,10 @@ JS;
 
 		// 自動バックアップセクション
 		add_settings_section( 'tnbu_section_auto', __( 'Auto Backup', 'tiny-backup' ), array( __CLASS__, 'section_auto_description' ), 'tnbu' );
-		add_settings_field( 'auto_backup_db', __( 'Database', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_db' ), 'tnbu', 'tnbu_section_auto' );
+		// マルチサイトのサブサイトではDBバックアップを実行しないので、自動バックアップの行も出さない
+		if ( TNBU_Core::is_db_backup_available() ) {
+			add_settings_field( 'auto_backup_db', __( 'Database', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_db' ), 'tnbu', 'tnbu_section_auto' );
+		}
 		add_settings_field( 'auto_backup_files', _x( 'Files', 'auto backup setting', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_files' ), 'tnbu', 'tnbu_section_auto' );
 		add_settings_field( 'auto_backup_email', __( 'Email notification', 'tiny-backup' ), array( __CLASS__, 'field_auto_backup_email' ), 'tnbu', 'tnbu_section_auto' );
 
@@ -285,6 +288,9 @@ JS;
 	 */
 	public static function section_auto_description() {
 		echo '<p class="description">' . esc_html__( 'Automatic backups use the same targets as manual backups. Actual execution timing may vary depending on site traffic.', 'tiny-backup' ) . '</p>';
+		if ( ! TNBU_Core::is_db_backup_available() ) {
+			echo '<p class="description">' . esc_html( TNBU_Core::get_db_backup_unavailable_message() ) . '</p>';
+		}
 	}
 
 	/**
@@ -720,9 +726,14 @@ JS;
 			
 			<h2><?php echo esc_html( __( 'Run backup now', 'tiny-backup' ) ); ?></h2>
 			<p class="tnbu-backup-buttons">
-				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="db"><?php echo esc_html( __( 'Database backup', 'tiny-backup' ) ); ?></button>
+				<?php if ( TNBU_Core::is_db_backup_available() ) : ?>
+					<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="db"><?php echo esc_html( __( 'Database backup', 'tiny-backup' ) ); ?></button>
+				<?php endif; ?>
 				<button type="button" class="button button-primary tnbu-backup-trigger" data-backup-type="files"><?php echo esc_html( __( 'Files backup', 'tiny-backup' ) ); ?></button>
 			</p>
+			<?php if ( ! TNBU_Core::is_db_backup_available() ) : ?>
+				<p class="description"><?php echo esc_html( TNBU_Core::get_db_backup_unavailable_message() ); ?></p>
+			<?php endif; ?>
 			<div id="tnbu-progress-wrap" class="tnbu-progress-wrap">
 				<div id="tnbu-progress-message" class="tnbu-progress-message">
 					<div id="tnbu-progress-spinner" class="tnbu-progress-spinner"></div>

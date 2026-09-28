@@ -36,6 +36,14 @@ class TNBU_Cron {
 	 * DB自動バックアップを実行
 	 */
 	public static function run_db_backup() {
+		if ( ! TNBU_Core::is_db_backup_available() ) {
+			// マルチサイトのサブサイトに以前の予定が残っていた。ダンプは作らず、次回以降の予定も消す
+			// （WP-Cronは繰り返しの予定を、このフックを呼ぶ前に次回へ登録し直している）
+			wp_clear_scheduled_hook( self::HOOK_DB );
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Cron context, no admin UI available
+			error_log( 'Tiny Backup: database backups run only on the main site of a multisite network. Removed the automatic database backup schedule on this site.' );
+			return;
+		}
 		$opts = TNBU_Core::get_options( true );
 		if ( empty( $opts['auto_backup_db_schedule'] ) ) {
 			return;
@@ -155,10 +163,10 @@ class TNBU_Cron {
 	public static function maybe_reschedule() {
 		$opts = TNBU_Core::get_options( true );
 
-		// DB スケジュール
+		// DB スケジュール（マルチサイトのサブサイトでは空として同期し、以前の予定を消す）
 		self::sync_schedule(
 			self::HOOK_DB,
-			$opts['auto_backup_db_schedule'] ?? '',
+			TNBU_Core::is_db_backup_available() ? ( $opts['auto_backup_db_schedule'] ?? '' ) : '',
 			$opts['auto_backup_db_time'] ?? '03:00',
 			$opts['auto_backup_db_day_of_week'] ?? '0',
 			$opts['auto_backup_db_day'] ?? '1'

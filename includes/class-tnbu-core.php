@@ -130,6 +130,27 @@ class TNBU_Core {
 	}
 
 	/**
+	 * このサイトでDBバックアップを実行できるか
+	 * DBのダンプはどのサイトで作ってもネットワーク全体を含むため、マルチサイトではメインネットワークのメインサイトでだけ実行する。
+	 * スーパー管理者はネットワークごとに決まるので、ほかのネットワークのスーパー管理者には取らせない。
+	 * サブサイトに以前の自動バックアップの予定が残っていても、ダンプを作らない
+	 *
+	 * @return bool
+	 */
+	public static function is_db_backup_available() {
+		return ! is_multisite() || is_main_site( null, get_main_network_id() );
+	}
+
+	/**
+	 * DBバックアップを実行できないサイト（マルチサイトのサブサイト）で出す文言
+	 *
+	 * @return string 翻訳済みの文言
+	 */
+	public static function get_db_backup_unavailable_message() {
+		return __( 'Database backups include every site in the network, so they can be run only on the main site.', 'tiny-backup' );
+	}
+
+	/**
 	 * プラグインを初期化し、必要なフックを登録する
 	 *
 	 * @return void

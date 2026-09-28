@@ -34,6 +34,10 @@ class TNBU_Ajax_Handler {
 		if ( ! in_array( $backup_type, array( 'db', 'files' ), true ) ) {
 			wp_send_json_error( array( 'message' => __( 'Unknown backup type. Reload the page and try again.', 'tiny-backup' ) ), 400 );
 		}
+		// マルチサイトのサブサイトでは、古い画面や直接の送信でもDBのダンプを作らない
+		if ( 'db' === $backup_type && ! TNBU_Core::is_db_backup_available() ) {
+			wp_send_json_error( array( 'message' => TNBU_Core::get_db_backup_unavailable_message() ), 403 );
+		}
 
 		TNBU_Progress_Manager::set_progress( __( 'Backup started', 'tiny-backup' ), false, null );
 

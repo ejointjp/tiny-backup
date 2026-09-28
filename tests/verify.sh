@@ -144,6 +144,7 @@ run_case dir-open-fails.php
 echo
 echo "=== バックアップ中に消えたファイル ==="
 run_case zip-vanished-files.php
+run_case_www zip-vanished-before-add.php
 
 echo
 echo "=== アップロード先を変えたサイト ==="

@@ -60,6 +60,10 @@ msgid "You can select the entire uploads folder or individual subfolders directl
 msgstr "uploads フォルダー全体か、その直下のサブフォルダーを個別に選択できます。サブフォルダーのさらに下の階層は選択できません。"
 
 #. Found in faq paragraph.
+msgid "Symbolic links inside the selected folders are followed, and the linked files are saved at the link's location in the ZIP file. Each folder is included only once, even if several links point to it or a link points back to a parent folder."
+msgstr "選択したフォルダー内のシンボリックリンクはリンク先までたどり、リンク先のファイルを ZIP ファイル内のリンクの位置に保存します。複数のリンクが同じフォルダーを指していても、リンクが親フォルダーを指していても、各フォルダーは一度だけ含めます。"
+
+#. Found in faq paragraph.
 msgid "WP-Cron is triggered by site visits, so the actual execution time may differ slightly from the configured time on low-traffic sites. The backup will run on the next page load after the scheduled time."
 msgstr "WP-Cron はサイトへのアクセスをきっかけに動くため、アクセスの少ないサイトでは実際の実行時刻が設定した時刻と多少ずれることがあります。バックアップは設定時刻を過ぎた最初のページ読み込み時に実行されます。"
 

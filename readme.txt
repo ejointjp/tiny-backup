@@ -78,6 +78,8 @@ WP-Cron is triggered by site visits, so the actual execution time may differ sli
 
 You can select the entire uploads folder or individual subfolders directly under it. Subfolders of subfolders are not selectable.
 
+Symbolic links inside the selected folders are followed, and the linked files are saved at the link's location in the ZIP file. Each folder is included only once, even if several links point to it or a link points back to a parent folder.
+
 == Screenshots ==
 
 1. Settings screen — Select backup items from the uploads folder

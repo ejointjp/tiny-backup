@@ -236,6 +236,10 @@ msgid "Bug fix: When a file was deleted or became unreadable while a files backu
 msgstr "バグ修正: ファイルバックアップの実行中にファイルが削除されたり読み取れなくなったりすると、ZIP ファイルが作成されず、エラーメッセージもバックアップフォルダーの権限と空き容量を確認するよう誤って案内していました。そのようなファイルは除外して PHP のエラーログに記録し、残りをバックアップします。ファイルが変わり続けてバックアップを完了できない場合は、もう一度実行するよう案内します"
 
 #. Found in changelog list item.
+msgid "Bug fix: A named pipe or another special file in the selected folders made the files backup hang. Such items are now skipped and recorded in the PHP error log"
+msgstr "バグ修正: 選択したフォルダーに名前付きパイプなどの特殊なファイルがあると、ファイルバックアップが止まったままになっていました。そのようなものは飛ばして PHP のエラーログに記録します"
+
+#. Found in changelog list item.
 msgid "Bug fix: The folder list for files backups stayed empty when the uploads folder or one of its parent folders was a symbolic link. If the list cannot be loaded, an error message now explains what to check"
 msgstr "バグ修正: uploads フォルダーやその親フォルダーがシンボリックリンクのとき、ファイルバックアップのフォルダー一覧が空のままでした。一覧を読み込めない場合は、確認すべき点をエラーメッセージで案内します"
 

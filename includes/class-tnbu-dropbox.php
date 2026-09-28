@@ -105,7 +105,7 @@ class TNBU_Dropbox {
 	 * code_verifier を生成・保存し、Dropbox の認可画面へリダイレクトする。
 	 */
 	public static function handle_connect() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tnbu_dropbox_connect_nonce'] ?? '' ) ), 'tnbu_dropbox_connect' ) ) {
@@ -159,7 +159,7 @@ class TNBU_Dropbox {
 		if ( empty( $_GET['code'] ) || empty( $_GET['state'] ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			return;
 		}
 		// 進行中の OAuth フローが無ければ無視（誤発火対策）
@@ -260,7 +260,7 @@ class TNBU_Dropbox {
 	 * 切断（保存トークンを破棄）
 	 */
 	public static function handle_disconnect() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tnbu_dropbox_disconnect_nonce'] ?? '' ) ), 'tnbu_dropbox_disconnect' ) ) {
@@ -650,7 +650,7 @@ class TNBU_Dropbox {
 	 * 一時 URL を取得して 302 リダイレクトする
 	 */
 	public static function handle_download() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['tnbu_dropbox_download_nonce'] ?? '' ) ), 'tnbu_dropbox_download' ) ) {
@@ -675,7 +675,7 @@ class TNBU_Dropbox {
 	 * Dropbox 上のファイル削除（チェックボックス選択）
 	 */
 	public static function handle_delete_selected() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tnbu_dropbox_delete_nonce'] ?? '' ) ), 'tnbu_dropbox_delete_selected' ) ) {

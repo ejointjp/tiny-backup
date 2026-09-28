@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiny Backup 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
-"POT-Creation-Date: 2026-09-28T00:47:31+00:00\n"
+"POT-Creation-Date: 2026-09-28T05:39:00+00:00\n"
 "PO-Revision-Date: 2026-03-20 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
@@ -37,325 +37,325 @@ msgstr "Takashi Fujisaki"
 msgid "https://yuiami.jp"
 msgstr "https://yuiami.jp"
 
-#: includes/class-tnbu-admin-interface.php:138
+#: includes/class-tnbu-admin-interface.php:142
 msgid "Settings"
 msgstr "設定"
 
-#: includes/class-tnbu-admin-interface.php:159
+#: includes/class-tnbu-admin-interface.php:163
 msgid "Auto Backup"
 msgstr "自動バックアップ"
 
-#: includes/class-tnbu-admin-interface.php:160 includes/class-tnbu-cron.php:418
+#: includes/class-tnbu-admin-interface.php:164 includes/class-tnbu-cron.php:418
 msgid "Database"
 msgstr "データベース"
 
-#: includes/class-tnbu-admin-interface.php:161 includes/class-tnbu-cron.php:419
+#: includes/class-tnbu-admin-interface.php:165 includes/class-tnbu-cron.php:419
 msgctxt "auto backup setting"
 msgid "Files"
 msgstr "ファイル"
 
-#: includes/class-tnbu-admin-interface.php:162
+#: includes/class-tnbu-admin-interface.php:166
 msgid "Email notification"
 msgstr "メール通知"
 
-#: includes/class-tnbu-admin-interface.php:165
-#: includes/class-tnbu-admin-interface.php:407 includes/class-tnbu-cron.php:421
+#: includes/class-tnbu-admin-interface.php:169
+#: includes/class-tnbu-admin-interface.php:411 includes/class-tnbu-cron.php:421
 msgid "Dropbox"
 msgstr "Dropbox"
 
-#: includes/class-tnbu-admin-interface.php:167
+#: includes/class-tnbu-admin-interface.php:171
 msgid "Use Dropbox"
 msgstr "Dropbox を使う"
 
-#: includes/class-tnbu-admin-interface.php:170
+#: includes/class-tnbu-admin-interface.php:174
 msgid "App key"
 msgstr "App key"
 
-#: includes/class-tnbu-admin-interface.php:171
+#: includes/class-tnbu-admin-interface.php:175
 msgid "Folder"
 msgstr "フォルダー"
 
-#: includes/class-tnbu-admin-interface.php:172
+#: includes/class-tnbu-admin-interface.php:176
 msgid "Options"
 msgstr "オプション"
 
-#: includes/class-tnbu-admin-interface.php:283
+#: includes/class-tnbu-admin-interface.php:287
 msgid "Automatic backups use the same targets as manual backups. Actual execution timing may vary depending on site traffic."
 msgstr "自動バックアップは手動バックアップと同じ対象を使用します。実際の実行タイミングはサイトへのアクセス状況により前後します。"
 
-#: includes/class-tnbu-admin-interface.php:293
+#: includes/class-tnbu-admin-interface.php:297
 msgid "Disabled"
 msgstr "無効"
 
-#: includes/class-tnbu-admin-interface.php:294
+#: includes/class-tnbu-admin-interface.php:298
 msgid "Daily"
 msgstr "毎日"
 
-#: includes/class-tnbu-admin-interface.php:295
+#: includes/class-tnbu-admin-interface.php:299
 msgid "Weekly"
 msgstr "毎週"
 
-#: includes/class-tnbu-admin-interface.php:296
+#: includes/class-tnbu-admin-interface.php:300
 msgid "Monthly"
 msgstr "毎月"
 
-#: includes/class-tnbu-admin-interface.php:299
+#: includes/class-tnbu-admin-interface.php:303
 msgid "Every Minute (debug)"
 msgstr "毎分 (デバッグ)"
 
-#: includes/class-tnbu-admin-interface.php:327
+#: includes/class-tnbu-admin-interface.php:331
 msgid "Sunday"
 msgstr "日曜日"
 
-#: includes/class-tnbu-admin-interface.php:328
+#: includes/class-tnbu-admin-interface.php:332
 msgid "Monday"
 msgstr "月曜日"
 
-#: includes/class-tnbu-admin-interface.php:329
+#: includes/class-tnbu-admin-interface.php:333
 msgid "Tuesday"
 msgstr "火曜日"
 
-#: includes/class-tnbu-admin-interface.php:330
+#: includes/class-tnbu-admin-interface.php:334
 msgid "Wednesday"
 msgstr "水曜日"
 
-#: includes/class-tnbu-admin-interface.php:331
+#: includes/class-tnbu-admin-interface.php:335
 msgid "Thursday"
 msgstr "木曜日"
 
-#: includes/class-tnbu-admin-interface.php:332
+#: includes/class-tnbu-admin-interface.php:336
 msgid "Friday"
 msgstr "金曜日"
 
-#: includes/class-tnbu-admin-interface.php:333
+#: includes/class-tnbu-admin-interface.php:337
 msgid "Saturday"
 msgstr "土曜日"
 
-#: includes/class-tnbu-admin-interface.php:371
+#: includes/class-tnbu-admin-interface.php:375
 msgid "day"
 msgstr "日"
 
-#: includes/class-tnbu-admin-interface.php:393
+#: includes/class-tnbu-admin-interface.php:397
 msgid "Max files to keep"
 msgstr "保存ファイル数"
 
-#: includes/class-tnbu-admin-interface.php:396 includes/class-tnbu-cron.php:422
+#: includes/class-tnbu-admin-interface.php:400 includes/class-tnbu-cron.php:422
 msgid "Server"
 msgstr "サーバー"
 
-#: includes/class-tnbu-admin-interface.php:458
+#: includes/class-tnbu-admin-interface.php:462
 msgid "Email me when a backup fails"
 msgstr "バックアップに失敗したらメールで通知"
 
 #. translators: %s: admin email address
-#: includes/class-tnbu-admin-interface.php:465
+#: includes/class-tnbu-admin-interface.php:469
 #, php-format
 msgid "Notifications go to %s"
 msgstr "通知先: %s"
 
-#: includes/class-tnbu-admin-interface.php:491
+#: includes/class-tnbu-admin-interface.php:495
 msgid "How to set up Dropbox (click to expand)"
 msgstr "Dropbox のセットアップ手順 (クリックで開く)"
 
-#: includes/class-tnbu-admin-interface.php:493
+#: includes/class-tnbu-admin-interface.php:497
 msgid "Send backups to your own Dropbox account. Setup is free and requires no review by Dropbox."
 msgstr "バックアップを自分の Dropbox アカウントに保存します。セットアップは無料で、Dropbox の審査も不要です。"
 
 #. translators: %s: Dropbox App Console URL
-#: includes/class-tnbu-admin-interface.php:502
+#: includes/class-tnbu-admin-interface.php:506
 #, php-format
 msgid "Open the <a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">Dropbox App Console</a> and click <strong>Create app</strong>."
 msgstr "<a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">Dropbox App Console</a> を開き、<strong>Create app</strong> をクリックします。"
 
-#: includes/class-tnbu-admin-interface.php:510
+#: includes/class-tnbu-admin-interface.php:514
 msgid "Choose the following options:"
 msgstr "以下の項目を選択します:"
 
-#: includes/class-tnbu-admin-interface.php:512
+#: includes/class-tnbu-admin-interface.php:516
 msgid "Choose an API: <strong>Scoped access</strong>"
 msgstr "Choose an API: <strong>Scoped access</strong>"
 
-#: includes/class-tnbu-admin-interface.php:513
+#: includes/class-tnbu-admin-interface.php:517
 msgid "Type of access: <strong>App folder</strong>"
 msgstr "Type of access: <strong>App folder</strong>"
 
-#: includes/class-tnbu-admin-interface.php:514
+#: includes/class-tnbu-admin-interface.php:518
 msgid "Name: anything you like (e.g. \"MySite Backup\")"
 msgstr "Name: 任意の名前 (例: \"MySite Backup\")"
 
-#: includes/class-tnbu-admin-interface.php:518
+#: includes/class-tnbu-admin-interface.php:522
 msgid "On the app's <strong>Settings</strong> tab, paste the URL below into <strong>OAuth 2 Redirect URIs</strong> and click <strong>Add</strong>:"
 msgstr "アプリの <strong>Settings</strong> タブで、下記 URL を <strong>OAuth 2 Redirect URIs</strong> に貼り付け、<strong>Add</strong> をクリックします:"
 
-#: includes/class-tnbu-admin-interface.php:521
+#: includes/class-tnbu-admin-interface.php:525
 msgid "Tip: To reuse one Dropbox app across multiple WordPress sites, repeat this step for each site's redirect URI. Each site uploads to its own subfolder inside the app folder, so backups never collide."
 msgstr "ヒント: 同じ Dropbox アプリを複数の WordPress サイトで使い回す場合は、サイトごとの Redirect URI をすべて追加してください。各サイトはアプリフォルダー内の個別サブフォルダーにアップロードされるため、バックアップが衝突することはありません。"
 
-#: includes/class-tnbu-admin-interface.php:525
+#: includes/class-tnbu-admin-interface.php:529
 msgid "Open the <strong>Permissions</strong> tab and tick the following scopes, then click <strong>Submit</strong>:"
 msgstr "<strong>Permissions</strong> タブを開き、以下のスコープにチェックを入れて <strong>Submit</strong> をクリックします:"
 
-#: includes/class-tnbu-admin-interface.php:534
+#: includes/class-tnbu-admin-interface.php:538
 msgid "Back on the <strong>Settings</strong> tab, copy the <strong>App key</strong>, paste it below, and click <strong>Save Settings</strong>."
 msgstr "<strong>Settings</strong> タブに戻り、<strong>App key</strong> をコピーして下の入力欄に貼り付け、<strong>設定を保存</strong> をクリックします。"
 
-#: includes/class-tnbu-admin-interface.php:537
+#: includes/class-tnbu-admin-interface.php:541
 msgid "Finally, click <strong>Connect to Dropbox</strong> below and authorize the app on Dropbox."
 msgstr "最後に下の <strong>Connect to Dropbox</strong> をクリックして、Dropbox 上でアプリを認可します。"
 
-#: includes/class-tnbu-admin-interface.php:555
+#: includes/class-tnbu-admin-interface.php:559
 msgid "Send backups to Dropbox"
 msgstr "Dropbox にバックアップを送信する"
 
-#: includes/class-tnbu-admin-interface.php:558
+#: includes/class-tnbu-admin-interface.php:562
 msgid "Disabling this keeps your Dropbox app key and connection, but stops uploading new backups."
 msgstr "チェックを外すと App key や接続情報は保持されたまま、新しいバックアップの送信のみ停止します。"
 
-#: includes/class-tnbu-admin-interface.php:575
+#: includes/class-tnbu-admin-interface.php:579
 msgid "Paste the App key shown in your Dropbox app settings."
 msgstr "Dropbox アプリの設定画面に表示されている App key を貼り付けます。"
 
-#: includes/class-tnbu-admin-interface.php:593
+#: includes/class-tnbu-admin-interface.php:597
 msgid "Subfolder name inside your Dropbox app folder. Defaults to your site host so that the same Dropbox app can be safely shared across multiple sites."
 msgstr "Dropbox アプリフォルダー内のサブフォルダー名。サイトホスト名を初期値とするため、同じアプリを複数サイトで安全に共有できます。"
 
-#: includes/class-tnbu-admin-interface.php:609
+#: includes/class-tnbu-admin-interface.php:613
 msgid "Also keep a local copy on the server"
 msgstr "サーバー側にもバックアップを残す"
 
-#: includes/class-tnbu-admin-interface.php:611
+#: includes/class-tnbu-admin-interface.php:615
 msgid "When unchecked, local backup files are deleted right after they are uploaded to Dropbox."
 msgstr "チェックを外すと、Dropbox にアップロード後すぐにサーバー側のバックアップファイルが削除されます。"
 
-#: includes/class-tnbu-admin-interface.php:626
-#: includes/class-tnbu-admin-interface.php:648
+#: includes/class-tnbu-admin-interface.php:630
+#: includes/class-tnbu-admin-interface.php:652
 msgid "Status:"
 msgstr "ステータス:"
 
 #. translators: %s: Dropbox account email
-#: includes/class-tnbu-admin-interface.php:632
+#: includes/class-tnbu-admin-interface.php:636
 #, php-format
 msgid "Connected as %s"
 msgstr "%s として接続済み"
 
-#: includes/class-tnbu-admin-interface.php:633
+#: includes/class-tnbu-admin-interface.php:637
 msgid "(unknown)"
 msgstr "(不明)"
 
-#: includes/class-tnbu-admin-interface.php:642
+#: includes/class-tnbu-admin-interface.php:646
 msgid "Disconnect from Dropbox?"
 msgstr "Dropbox から切断しますか ?"
 
-#: includes/class-tnbu-admin-interface.php:643
+#: includes/class-tnbu-admin-interface.php:647
 msgid "Disconnect from Dropbox"
 msgstr "Dropbox から切断"
 
-#: includes/class-tnbu-admin-interface.php:649
+#: includes/class-tnbu-admin-interface.php:653
 msgid "Not connected"
 msgstr "未接続"
 
-#: includes/class-tnbu-admin-interface.php:655
+#: includes/class-tnbu-admin-interface.php:659
 msgid "Connect to Dropbox"
 msgstr "Dropbox に接続"
 
-#: includes/class-tnbu-admin-interface.php:658
+#: includes/class-tnbu-admin-interface.php:662
 msgid "Save the App key first."
 msgstr "先に App key を保存してください。"
 
-#: includes/class-tnbu-admin-interface.php:682
+#: includes/class-tnbu-admin-interface.php:686
 msgid "Enter a relative path under wp-content (e.g. "
 msgstr "wp-content 配下の相対パスを入力してください (例: "
 
-#: includes/class-tnbu-admin-interface.php:701
+#: includes/class-tnbu-admin-interface.php:705
 msgid "Choose what to backup from your uploads folder."
 msgstr "uploads フォルダーからバックアップする対象を選択してください。"
 
-#: includes/class-tnbu-admin-interface.php:706
+#: includes/class-tnbu-admin-interface.php:710
 msgid "Save Settings"
 msgstr "設定を保存"
 
-#: includes/class-tnbu-admin-interface.php:717
+#: includes/class-tnbu-admin-interface.php:721
 msgid "Run backup now"
 msgstr "今すぐバックアップ"
 
-#: includes/class-tnbu-admin-interface.php:719
+#: includes/class-tnbu-admin-interface.php:723
 msgid "Database backup"
 msgstr "データベースバックアップ"
 
-#: includes/class-tnbu-admin-interface.php:720
+#: includes/class-tnbu-admin-interface.php:724
 msgid "Files backup"
 msgstr "ファイルバックアップ"
 
-#: includes/class-tnbu-admin-interface.php:725
+#: includes/class-tnbu-admin-interface.php:729
 msgid "Preparing"
 msgstr "準備中"
 
-#: includes/class-tnbu-admin-interface.php:733
+#: includes/class-tnbu-admin-interface.php:737
 msgctxt "section title"
 msgid "Backup files"
 msgstr "バックアップファイル"
 
-#: includes/class-tnbu-admin-interface.php:737
+#: includes/class-tnbu-admin-interface.php:741
 msgid "Backup destination: "
 msgstr "バックアップ保存先: "
 
-#: includes/class-tnbu-admin-interface.php:744
+#: includes/class-tnbu-admin-interface.php:748
 msgid "Backup files on Dropbox"
 msgstr "Dropbox 上のバックアップファイル"
 
 #. translators: %s: configured folder name
-#: includes/class-tnbu-admin-interface.php:753
+#: includes/class-tnbu-admin-interface.php:757
 #, php-format
 msgid "Saved in the Apps folder in your Dropbox, under the subfolder: %s"
 msgstr "Dropbox の「アプリ」フォルダー内のサブフォルダー %s に保存されます"
 
-#: includes/class-tnbu-admin-interface.php:775
-#: includes/class-tnbu-admin-interface.php:783
+#: includes/class-tnbu-admin-interface.php:779
+#: includes/class-tnbu-admin-interface.php:787
 msgid "No backup files found"
 msgstr "バックアップファイルが見つかりません"
 
-#: includes/class-tnbu-admin-interface.php:801
+#: includes/class-tnbu-admin-interface.php:805
 msgid "Delete the selected files. Are you sure?"
 msgstr "選択したファイルを削除します。よろしいですか ?"
 
-#: includes/class-tnbu-admin-interface.php:807
-#: includes/class-tnbu-admin-interface.php:875
+#: includes/class-tnbu-admin-interface.php:811
+#: includes/class-tnbu-admin-interface.php:879
 msgid "File name"
 msgstr "ファイル名"
 
-#: includes/class-tnbu-admin-interface.php:808
-#: includes/class-tnbu-admin-interface.php:876
+#: includes/class-tnbu-admin-interface.php:812
+#: includes/class-tnbu-admin-interface.php:880
 msgid "Modified"
 msgstr "更新日時"
 
-#: includes/class-tnbu-admin-interface.php:809
-#: includes/class-tnbu-admin-interface.php:877
+#: includes/class-tnbu-admin-interface.php:813
+#: includes/class-tnbu-admin-interface.php:881
 msgid "Size"
 msgstr "サイズ"
 
-#: includes/class-tnbu-admin-interface.php:810
-#: includes/class-tnbu-admin-interface.php:828
-#: includes/class-tnbu-admin-interface.php:878
-#: includes/class-tnbu-admin-interface.php:901
+#: includes/class-tnbu-admin-interface.php:814
+#: includes/class-tnbu-admin-interface.php:832
+#: includes/class-tnbu-admin-interface.php:882
+#: includes/class-tnbu-admin-interface.php:905
 msgid "Download"
 msgstr "ダウンロード"
 
-#: includes/class-tnbu-admin-interface.php:834
-#: includes/class-tnbu-admin-interface.php:907
+#: includes/class-tnbu-admin-interface.php:838
+#: includes/class-tnbu-admin-interface.php:911
 msgid "Delete selected files"
 msgstr "選択したファイルを削除"
 
 #. translators: %s: error message
-#: includes/class-tnbu-admin-interface.php:850
+#: includes/class-tnbu-admin-interface.php:854
 #, php-format
 msgid "Could not load Dropbox files: %s"
 msgstr "Dropbox のファイル一覧を取得できませんでした: %s"
 
-#: includes/class-tnbu-admin-interface.php:857
+#: includes/class-tnbu-admin-interface.php:861
 msgid "No backup files found on Dropbox"
 msgstr "Dropbox にバックアップファイルがありません"
 
-#: includes/class-tnbu-admin-interface.php:869
+#: includes/class-tnbu-admin-interface.php:873
 msgid "Delete the selected files from Dropbox. Are you sure?"
 msgstr "選択したファイルを Dropbox から削除します。よろしいですか ?"
 
@@ -441,49 +441,53 @@ msgstr "このフォルダーは一覧表示できません。ページを再読
 msgid "Could not read the uploads folder. Reload the page and try again."
 msgstr "uploads フォルダーを読み込めませんでした。ページを再読み込みして、もう一度お試しください。"
 
-#: includes/class-tnbu-ajax-handler.php:246
-#: includes/class-tnbu-ajax-handler.php:360 includes/class-tnbu-dropbox.php:109
+#: includes/class-tnbu-ajax-handler.php:247
+#: includes/class-tnbu-ajax-handler.php:365 includes/class-tnbu-dropbox.php:109
 #: includes/class-tnbu-dropbox.php:264 includes/class-tnbu-dropbox.php:654
 #: includes/class-tnbu-dropbox.php:679
 msgid "You do not have permission."
 msgstr "権限がありません。"
 
-#: includes/class-tnbu-ajax-handler.php:251
-#: includes/class-tnbu-ajax-handler.php:363 includes/class-tnbu-dropbox.php:112
+#: includes/class-tnbu-ajax-handler.php:252
+#: includes/class-tnbu-ajax-handler.php:368 includes/class-tnbu-dropbox.php:112
 #: includes/class-tnbu-dropbox.php:267 includes/class-tnbu-dropbox.php:657
 #: includes/class-tnbu-dropbox.php:682
 msgid "Security check failed."
 msgstr "セキュリティチェックに失敗しました。"
 
-#: includes/class-tnbu-ajax-handler.php:256
+#: includes/class-tnbu-ajax-handler.php:257
 msgid "No file name specified."
 msgstr "ファイル名が指定されていません。"
 
-#: includes/class-tnbu-ajax-handler.php:261 includes/class-tnbu-dropbox.php:661
+#: includes/class-tnbu-ajax-handler.php:262 includes/class-tnbu-dropbox.php:661
 msgid "Invalid file name."
 msgstr "ファイル名が不正です。"
 
-#: includes/class-tnbu-ajax-handler.php:269
+#: includes/class-tnbu-ajax-handler.php:270
 msgid "File not found."
 msgstr "ファイルが見つかりません。"
 
-#: includes/class-tnbu-ajax-handler.php:276
+#: includes/class-tnbu-ajax-handler.php:277
 msgid "Invalid file path."
 msgstr "ファイルパスが不正です。"
 
-#: includes/class-tnbu-ajax-handler.php:333
+#: includes/class-tnbu-ajax-handler.php:336
+msgid "You do not have permission to manage backups. Log in as a super admin and try again."
+msgstr "バックアップを管理する権限がありません。特権管理者としてログインして、もう一度お試しください。"
+
+#: includes/class-tnbu-ajax-handler.php:338
 msgid "You do not have permission to manage backups. Log in as an administrator and try again."
 msgstr "バックアップを管理する権限がありません。管理者としてログインして、もう一度お試しください。"
 
-#: includes/class-tnbu-ajax-handler.php:343
+#: includes/class-tnbu-ajax-handler.php:348
 msgid "This page has expired. Reload the page and try again."
 msgstr "このページは期限が切れています。ページを再読み込みして、もう一度お試しください。"
 
-#: includes/class-tnbu-ajax-handler.php:352
+#: includes/class-tnbu-ajax-handler.php:357
 msgid "Could not read the uploads folder. Make sure the folder exists and the web server can read it, then reload the page."
 msgstr "uploads フォルダーを読み込めませんでした。フォルダーが存在し、Web サーバーから読み取れることを確認してから、ページを再読み込みしてください。"
 
-#: includes/class-tnbu-ajax-handler.php:381
+#: includes/class-tnbu-ajax-handler.php:386
 msgid "Selected files have been deleted."
 msgstr "選択したファイルを削除しました。"
 
@@ -562,23 +566,23 @@ msgstr "ZIP 圧縮が完了しました"
 msgid "Could not write the SQL file. Make sure the backup folder is writable and the server has enough free disk space, then try again."
 msgstr "SQL ファイルを書き込めませんでした。バックアップフォルダーが書き込み可能で、サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
-#: includes/class-tnbu-database-backup.php:124
+#: includes/class-tnbu-database-backup.php:127
 msgid "Could not get the list of database tables. Check the permissions of the database user, or ask your hosting provider."
 msgstr "データベーステーブルの一覧を取得できませんでした。データベースユーザーの権限を確認するか、ホスティングサービスにお問い合わせください。"
 
 #. translators: 1: table name, 2: current index, 3: total tables
-#: includes/class-tnbu-database-backup.php:133
+#: includes/class-tnbu-database-backup.php:136
 #, php-format
 msgid "Processing table: %1$s (%2$d/%3$d)"
 msgstr "テーブルを処理中: %1$s (%2$d/%3$d)"
 
 #. translators: 1: table name, 2: processed rows, 3: total rows
-#: includes/class-tnbu-database-backup.php:201
+#: includes/class-tnbu-database-backup.php:204
 #, php-format
 msgid "Processing table: %1$s (%2$d/%3$d rows)"
 msgstr "テーブルを処理中: %1$s (%2$d/%3$d行)"
 
-#: includes/class-tnbu-database-backup.php:209
+#: includes/class-tnbu-database-backup.php:212
 msgid "The database export produced an empty file. Make sure the server has enough free disk space, then try again."
 msgstr "データベースをエクスポートしたファイルが空でした。サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
@@ -725,7 +729,7 @@ msgid "Or define %s in wp-config.php to store backups outside the public folder:
 msgstr "または wp-config.php で %s を定義し、公開フォルダーの外にバックアップを保存してください:"
 
 #. translators: %s: directory path
-#: includes/class-tnbu-utilities.php:185
+#: includes/class-tnbu-utilities.php:141
 #, php-format
 msgid "Cannot write to the backup folder. Make sure %s exists and the web server can write to it."
 msgstr "バックアップフォルダーに書き込めません。%s が存在し、Web サーバーから書き込めることを確認してください。"

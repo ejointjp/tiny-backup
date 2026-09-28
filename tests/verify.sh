@@ -73,6 +73,10 @@ check_http() {
   printf '%s %-50s expect=%s got=%s\n' "$mark" "$label" "$expect" "$actual"
 }
 
+# 検証用の一時的なマルチサイト
+# shellcheck source=tests/ms-env.sh
+. "$(dirname "$0")/ms-env.sh"
+
 ensure_wp
 
 echo "=== 保存先の解決 ==="
@@ -150,6 +154,21 @@ docker exec "$CONTAINER" rm -rf "$UPLOADS_LINK" "$UPLOADS_TARGET"
 echo
 echo "=== DBのダンプの対象 ==="
 run_case db-table-prefix.php
+
+echo
+echo "=== 権限（単一サイト） ==="
+run_case access-single.php
+
+echo
+echo "=== マルチサイト ==="
+if ms_setup; then
+  run_case_ms ms-access.php "$MS_URL"
+  run_case_ms ms-access.php "$MS_SUB_URL"
+else
+  echo "NG 検証用のマルチサイトを作れない"
+  FAIL=$((FAIL+1))
+fi
+ms_teardown
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "ALL OK"; else echo "FAILED: $FAIL"; exit 1; fi

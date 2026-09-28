@@ -119,6 +119,17 @@ class TNBU_Core {
 	}
 
 	/**
+	 * Tiny Backupを使うのに要る権限
+	 * マルチサイトではネットワーク全体のDBと全サイトのバックアップを扱うため、スーパー管理者だけに許す。
+	 * manage_network_optionsはどのロールにも入っておらず、スーパー管理者だけが持つ
+	 *
+	 * @return string 権限名
+	 */
+	public static function get_capability() {
+		return is_multisite() ? 'manage_network_options' : 'manage_options';
+	}
+
+	/**
 	 * プラグインを初期化し、必要なフックを登録する
 	 *
 	 * @return void
@@ -126,6 +137,8 @@ class TNBU_Core {
 	public static function init() {
 		add_action( 'admin_menu', array( 'TNBU_Admin_Interface', 'add_menu' ) );
 		add_action( 'admin_init', array( 'TNBU_Admin_Interface', 'register_settings' ) );
+		// 設定の保存（options.php）にも画面と同じ権限を求める
+		add_filter( 'option_page_capability_tnbu_settings_group', array( 'TNBU_Core', 'get_capability' ) );
 		add_action( 'admin_enqueue_scripts', array( 'TNBU_Admin_Interface', 'enqueue_admin_assets' ) );
 		add_action( 'admin_post_tnbu_download_backup', array( 'TNBU_Ajax_Handler', 'handle_download_backup' ) );
 		add_action( 'admin_post_tnbu_delete_selected_backups', array( 'TNBU_Ajax_Handler', 'handle_delete_selected_backups' ) );

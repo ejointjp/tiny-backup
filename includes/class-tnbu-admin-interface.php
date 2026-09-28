@@ -119,7 +119,7 @@ JS;
 		add_management_page(
 			'Tiny Backup',
 			'Tiny Backup',
-			'manage_options',
+			TNBU_Core::get_capability(),
 			'tnbu',
 			array( __CLASS__, 'render_page' )
 		);
@@ -132,6 +132,10 @@ JS;
 	 * @return array 更新されたアクションリンク
 	 */
 	public static function add_plugin_action_links( $links ) {
+		// 開けないページへのリンクは出さない（マルチサイトのサイトの管理者など）
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
+			return $links;
+		}
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( admin_url( 'tools.php?page=tnbu' ) ),
@@ -689,7 +693,7 @@ JS;
 	 * @return void
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			return;
 		}
 

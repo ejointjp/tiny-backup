@@ -21,7 +21,7 @@ class TNBU_Ajax_Handler {
 	 * バックアップ開始のAJAX処理
 	 */
 	public static function ajax_start_backup() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_send_json_error( array( 'message' => self::forbidden_message() ), 403 );
 		}
 		$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
@@ -153,7 +153,7 @@ class TNBU_Ajax_Handler {
 	 * バックアップ処理の進捗状況を取得するAJAX処理
 	 */
 	public static function ajax_progress() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_send_json_error( array( 'message' => self::forbidden_message() ), 403 );
 		}
 		$payload = TNBU_Progress_Manager::get_progress();
@@ -164,7 +164,7 @@ class TNBU_Ajax_Handler {
 	 * アップロード先（wp_upload_dir()のbasedir）直下の項目を列挙する（AJAX）
 	 */
 	public static function ajax_list_wpcontent() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_send_json_error( array( 'message' => self::forbidden_message() ), 403 );
 		}
 		$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
@@ -243,7 +243,7 @@ class TNBU_Ajax_Handler {
 	 * @return void
 	 */
 	public static function handle_download_backup() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 
@@ -327,10 +327,14 @@ class TNBU_Ajax_Handler {
 
 	/**
 	 * 権限がないときに返す文言
+	 * マルチサイトのサイトの管理者は「管理者」なので、スーパー管理者でログインするよう案内する
 	 *
 	 * @return string 翻訳済みの文言
 	 */
 	private static function forbidden_message() {
+		if ( is_multisite() ) {
+			return __( 'You do not have permission to manage backups. Log in as a super admin and try again.', 'tiny-backup' );
+		}
 		return __( 'You do not have permission to manage backups. Log in as an administrator and try again.', 'tiny-backup' );
 	}
 
@@ -357,7 +361,7 @@ class TNBU_Ajax_Handler {
 	 * 選択されたバックアップファイルを削除する
 	 */
 	public static function handle_delete_selected_backups() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TNBU_Core::get_capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'tiny-backup' ) );
 		}
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['tnbu_delete_selected_nonce'] ?? '' ) ), 'tnbu_delete_selected_backups' ) ) {

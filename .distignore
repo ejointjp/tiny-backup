@@ -17,4 +17,5 @@ vite.config.js
 test/
 tests/
 docs/
+bin/
 languages/readme/

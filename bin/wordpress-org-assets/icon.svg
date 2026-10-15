@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- 地（作者のほかのプラグインのアイコンと同じ色） -->
+  <rect width="256" height="256" fill="#f4f4f5"/>
+  <!-- 時計の文字盤 -->
+  <circle cx="128" cy="128" r="68" fill="#fff"/>
+  <!-- 左側だけ切れた円と、切れ目を指す矢印（履歴に戻る）。中心(128,128)、半径68、
+       210度から時計回りに300度。矢印は210度の端に置く -->
+  <g fill="none" stroke="#52525b" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M69 94A68 68 0 1 1 69 162"/>
+    <path d="M96 87L69 94L62 67"/>
+  </g>
+  <!-- 時計の針（定期実行）。差し色（yuiami.jpの#0094bc） -->
+  <path d="M128 128V98M128 128l22 14" fill="none" stroke="#0094bc" stroke-width="14" stroke-linecap="round"/>
+</svg>

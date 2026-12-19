@@ -200,6 +200,14 @@ msgid "No external services required; everything runs on your server unless you 
 msgstr "外部サービスは不要。オプションの Dropbox 連携を有効にしない限り、すべてサーバー内で完結"
 
 #. Found in changelog list item.
+msgid "Bug fix: Some database backups could not be restored correctly. Create a new backup after updating, because existing backups are not corrected"
+msgstr "バグ修正: データベースのバックアップを正しく復元できないことがある問題を修正しました。既存のバックアップは修正されないため、更新後に新しく作成してください"
+
+#. Found in changelog list item.
+msgid "Confirmed compatibility with WordPress 7.2"
+msgstr "WordPress 7.2との互換性を確認しました"
+
+#. Found in changelog list item.
 msgid "Security: On multisite, site administrators could download a database backup of the whole network, including the email addresses and password hashes of all users. Only super admins can now use Tiny Backup, and database backups run only on the main site"
 msgstr "セキュリティ: マルチサイトで、サイト管理者がサイトネットワーク全体のデータベースのバックアップをダウンロードできる状態でした。このバックアップには全ユーザーのメールアドレスとパスワードハッシュが含まれていました。Tiny Backup を特権管理者だけが使えるようにし、データベースのバックアップはメインサイトでのみ実行するようにしました"
 

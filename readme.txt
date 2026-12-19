@@ -2,9 +2,9 @@
 Contributors: ejointjp
 Tags: backup, database, files, zip, admin
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,11 @@ A database backup contains every site in the network, so database backups (manua
 
 == Changelog ==
 
+= 1.5.2 =
+
+- Bug fix: Some database backups could not be restored correctly. Create a new backup after updating, because existing backups are not corrected
+- Confirmed compatibility with WordPress 7.2
+
 = 1.5.1 =
 
 - Security: On multisite, site administrators could download a database backup of the whole network, including the email addresses and password hashes of all users. Only super admins can now use Tiny Backup, and database backups run only on the main site
@@ -162,6 +167,10 @@ A database backup contains every site in the network, so database backups (manua
 - Initial Release.
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+
+Fixes database backups that could not be restored correctly. Create a new backup after updating.
 
 = 1.5.1 =
 

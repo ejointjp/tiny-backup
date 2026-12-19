@@ -5,7 +5,7 @@
 #   tests/verify.sh
 #
 # 前提:
-#   - wpdockerのコンテナ（wpdocker-wordpress-1）が起動していて、http://localhost:8080で開ける
+#   - wpdockerのコンテナ（wpdocker-wordpress-1とwpdocker-mysql-1）が起動していて、http://localhost:8080で開ける
 #   - このプラグインがコンテナ内で有効化されている
 #   - ホストにwp（WP-CLI）とcurlがある
 #
@@ -15,6 +15,7 @@
 set -u
 
 CONTAINER=wpdocker-wordpress-1
+MYSQL_CONTAINER=wpdocker-mysql-1
 WP_PATH=/var/www/html
 TESTS_DIR=$WP_PATH/wp-content/plugins/tiny-backup/tests
 BACKUP_DIR=$WP_PATH/wp-content/uploads/tiny-backup-datas
@@ -25,6 +26,8 @@ LINKED_ROOT=/tmp/tnbutest-wproot
 # UPLOADS定数で移すアップロード先と、そのリンク先（wp-contentの外）。require-uploads-const.phpと同じパスにすること
 UPLOADS_LINK=$WP_PATH/tnbutest-uploads-link
 UPLOADS_TARGET=/tmp/tnbutest-uploads-ext
+# 値の往復の検証で書き出すSQL。db-values-lib.phpと同じパスにすること
+VALUES_SQL=/tmp/tnbutest-values.sql
 
 FAIL=0
 
@@ -72,6 +75,19 @@ check_http() {
   actual=$(curl -s -o /dev/null -w '%{http_code}' "$url")
   if [ "$expect" = "$actual" ]; then mark="OK "; else mark="NG "; FAIL=$((FAIL+1)); fi
   printf '%s %-50s expect=%s got=%s\n' "$mark" "$label" "$expect" "$actual"
+}
+
+# 値の往復の検証で書き出したSQLを、mysqlクライアントで取り込む。復元のときに使われる道具で確かめるため、PHPからは取り込まない。
+# 文字コードもsql_modeも--binary-modeも指定しない（コンテナ内のクライアントの既定はlatin1、サーバーの既定はstrictモード）
+import_values() {
+  echo "== mysqlクライアントで取り込む"
+  if docker exec "$CONTAINER" cat "$VALUES_SQL" | docker exec -i "$MYSQL_CONTAINER" sh -c \
+    'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'; then
+    echo "OK  最後までエラーなく取り込める"
+  else
+    echo "NG  最後までエラーなく取り込める"
+    FAIL=$((FAIL+1))
+  fi
 }
 
 # 検証用の一時的なマルチサイト
@@ -160,6 +176,12 @@ docker exec "$CONTAINER" rm -rf "$UPLOADS_LINK" "$UPLOADS_TARGET"
 echo
 echo "=== DBのダンプの対象 ==="
 run_case db-table-prefix.php
+
+echo
+echo "=== DBの値の往復（書き出す→取り込む→比べる） ==="
+run_case db-values-dump.php
+import_values
+run_case db-values-check.php
 
 echo
 echo "=== 権限（単一サイト） ==="

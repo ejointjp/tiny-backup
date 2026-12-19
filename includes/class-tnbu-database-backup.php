@@ -113,6 +113,15 @@ class TNBU_Database_Backup {
 		$header .= "-- Site: {$site}\n";
 		$header .= '-- Generation Time: ' . current_time( 'Y-m-d H:i:s' ) . "\n";
 		$header .= '-- Timezone: ' . get_option( 'timezone_string', 'UTC' ) . "\n\n";
+		// 取り込む側の設定に左右されずに戻せるよう、接続の設定を先頭で決める。値は、この接続の文字コードのまま書き出している。
+		// sql_modeはmysqldumpと同じ。strictモードではWordPressの日時の既定値（0000-00-00 00:00:00）でテーブルを作れず、
+		// NO_AUTO_VALUE_ON_ZEROがないとidの0が連番に変わる。外部キーは、親のテーブルより先に子を作れるよう、確認を止める。
+		// 末尾で元に戻すことはしない（分割して取り込む道具では、途中で接続が変わり、控えた値がなくなってエラーになるため）
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires the character set of the current connection
+		$charset = $wpdb->get_var( 'SELECT @@character_set_client' );
+		$header .= "SET NAMES {$charset};\n";
+		$header .= "SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';\n";
+		$header .= "SET SESSION foreign_key_checks = 0;\n\n";
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
 		fwrite( $handle, $header );
 
@@ -156,11 +165,12 @@ class TNBU_Database_Backup {
 			$batch_size = 500;
 			$offset     = 0;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Database dump requires direct queries with table identifier
-			$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table_quoted}", 0 );
-			if ( empty( $columns ) ) {
+			$column_types = wp_list_pluck( $wpdb->get_results( "SHOW COLUMNS FROM {$table_quoted}", ARRAY_A ), 'Type', 'Field' );
+			if ( empty( $column_types ) ) {
 				// カラムが取得できないテーブルはスキップ
 				continue;
 			}
+			$columns     = array_keys( $column_types );
 			$column_list = '`' . implode( '`, `', array_map( 'esc_sql', $columns ) ) . '`';
 
 			// テーブルの行数を取得（プログレス計算用）
@@ -181,14 +191,8 @@ class TNBU_Database_Backup {
 				foreach ( $rows as $row ) {
 					$vals = array();
 					foreach ( $columns as $col ) {
-						$val = array_key_exists( $col, $row ) ? $row[ $col ] : null;
-						if ( is_null( $val ) ) {
-							$vals[] = 'NULL';
-						} elseif ( is_numeric( $val ) && ! preg_match( '/^0[0-9]+$/', (string) $val ) ) {
-							$vals[] = (string) $val;
-						} else {
-							$vals[] = "'" . str_replace( array( '\\', "'" ), array( '\\\\', "\\'" ), (string) $val ) . "'";
-						}
+						$val    = array_key_exists( $col, $row ) ? $row[ $col ] : null;
+						$vals[] = self::to_sql_literal( $val, $column_types[ $col ] );
 					}
 					$values_sql_parts[] = '(' . implode( ', ', $vals ) . ')';
 				}
@@ -212,5 +216,30 @@ class TNBU_Database_Backup {
 			return new WP_Error( 'tnbu_phpdump_empty', __( 'The database export produced an empty file. Make sure the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
 		return true;
+	}
+
+	/**
+	 * 値をSQLのリテラルにする
+	 *
+	 * 値の見た目ではなく列の型で決める。数字に見える文字列（1e5、+5など）を引用符なしで書くと、
+	 * 取り込むときに別の値へ変わるか、桁あふれでエラーになる。数値の列は、引用符で囲んでも同じ値が入る。
+	 * BITの列だけは、引用符で囲むと数値ではなく文字のバイトとして入るため、囲まない
+	 *
+	 * @param string|null $value       値
+	 * @param string      $column_type SHOW COLUMNSで得た列の型（例: bigint(20) unsigned）
+	 * @return string SQLのリテラル
+	 */
+	protected static function to_sql_literal( $value, $column_type ) {
+		if ( is_null( $value ) ) {
+			return 'NULL';
+		}
+		if ( 0 === stripos( $column_type, 'bit(' ) && ctype_digit( (string) $value ) ) {
+			return (string) $value;
+		}
+		// バックスラッシュを最初に置き換える。mysqlクライアントは、生のNULバイトがあると取り込みを止め、
+		// 生のCRLFをLFに変えるため、mysqldumpと同じ文字をエスケープする
+		$search  = array( '\\', "\0", "\n", "\r", "\x1a", "'" );
+		$replace = array( '\\\\', '\\0', '\\n', '\\r', '\\Z', "\\'" );
+		return "'" . str_replace( $search, $replace, (string) $value ) . "'";
 	}
 }

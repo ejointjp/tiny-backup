@@ -28,6 +28,10 @@ You can create and download the bare minimum backup with just one click, stress-
 - Manage retention: set max generations for database and files independently
 - Email notifications on failure (sent to the admin email address)
 
+**WP-CLI**
+
+- Create and list backups from the command line with `wp tiny-backup`
+
 **General**
 
 - No external services required; everything runs on your server unless you enable the optional Dropbox integration
@@ -73,6 +77,19 @@ Yes. As of version 1.3.0, you can configure automatic backups for database and f
 = Does scheduled backup run at the exact time I set? =
 
 WP-Cron is triggered by site visits, so the actual execution time may differ slightly from the configured time on low-traffic sites. The backup will run on the next page load after the scheduled time.
+
+= Can I run backups with WP-CLI? =
+
+Yes. Use the following commands:
+
+- `wp tiny-backup db` - Back up the database
+- `wp tiny-backup files` - Back up the items selected on the settings page
+- `wp tiny-backup files uploads/2026` - Back up only the files and folders you specify
+- `wp tiny-backup list` - List backup files
+
+Add `--porcelain` to `db` or `files` to output only the path of the backup file. If a backup fails, the command exits with status 1.
+
+Run the commands as the same user as the web server, so that you can also manage the backup files on the settings page.
 
 = What folders can I select for file backup? =
 

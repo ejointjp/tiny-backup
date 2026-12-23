@@ -109,6 +109,10 @@ run_case manual-backup.php
 run_case cron-generations.php
 
 echo
+echo "=== WP-CLIコマンド ==="
+run_case cli.php
+
+echo
 echo "=== 保護ファイル ==="
 run_case storage-protect.php
 docker exec "$CONTAINER" sh -c "echo dummy > $BACKUP_DIR/tnbutest-http-check.zip"
@@ -194,6 +198,8 @@ if ms_setup; then
   run_case_ms ms-access.php "$MS_SUB_URL"
   run_case_ms ms-db-backup.php "$MS_URL"
   run_case_ms ms-db-backup.php "$MS_SUB_URL"
+  run_case_ms ms-cli.php "$MS_URL"
+  run_case_ms ms-cli.php "$MS_SUB_URL"
   run_case_ms ms-cron.php "$MS_URL"
   run_case_ms ms-cron.php "$MS_SUB_URL"
   run_case_ms ms-dropbox-reset.php "$MS_URL"

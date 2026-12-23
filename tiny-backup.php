@@ -32,6 +32,12 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-cron.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-dropbox.php';
 
 
+// WP-CLIコマンド（wp tiny-backup）
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once plugin_dir_path( __FILE__ ) . 'includes/class-tnbu-cli-command.php';
+	WP_CLI::add_command( 'tiny-backup', 'TNBU_CLI_Command' );
+}
+
 // プラグイン初期化
 TNBU_Core::init();
 TNBU_Storage::init();

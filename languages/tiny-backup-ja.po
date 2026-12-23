@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiny Backup 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
-"POT-Creation-Date: 2026-09-28T05:46:17+00:00\n"
+"POT-Creation-Date: 2026-12-23T06:14:13+00:00\n"
 "PO-Revision-Date: 2026-03-20 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
@@ -311,6 +311,7 @@ msgstr "Dropbox の「アプリ」フォルダー内のサブフォルダー %s 
 
 #: includes/class-tnbu-admin-interface.php:790
 #: includes/class-tnbu-admin-interface.php:798
+#: includes/class-tnbu-cli-command.php:132
 msgid "No backup files found"
 msgstr "バックアップファイルが見つかりません"
 
@@ -368,6 +369,7 @@ msgid "Backup started"
 msgstr "バックアップを開始しました"
 
 #: includes/class-tnbu-ajax-handler.php:48
+#: includes/class-tnbu-cli-command.php:55
 msgid "Starting database backup"
 msgstr "データベースのバックアップを開始"
 
@@ -382,10 +384,12 @@ msgid "Database backup completed"
 msgstr "データベースのバックアップが完了しました"
 
 #: includes/class-tnbu-ajax-handler.php:61
+#: includes/class-tnbu-cli-command.php:89
 msgid "Starting files backup"
 msgstr "ファイルのバックアップを開始"
 
 #: includes/class-tnbu-ajax-handler.php:82
+#: includes/class-tnbu-cli-command.php:85
 msgid "Nothing is selected for backup. Select at least one item from the uploads folder and try again."
 msgstr "バックアップの対象が選択されていません。uploads フォルダーから1つ以上の対象を選択して、もう一度お試しください。"
 
@@ -407,6 +411,7 @@ msgstr "エラー: %s"
 
 #. translators: %s: error message
 #: includes/class-tnbu-ajax-handler.php:105
+#: includes/class-tnbu-cli-command.php:157
 #, php-format
 msgid "Backup failed: %s"
 msgstr "バックアップに失敗しました: %s"
@@ -419,12 +424,14 @@ msgstr "Dropbox アップロードエラー: %s"
 
 #. translators: 1: backup file name, 2: error message
 #: includes/class-tnbu-ajax-handler.php:128
+#: includes/class-tnbu-cli-command.php:167
 #, php-format
 msgid "The backup file (%1$s) was saved on this server, but uploading it to Dropbox failed. Check the Dropbox connection, then try again. Error: %2$s"
 msgstr "バックアップファイル (%1$s) はこのサーバーに保存しましたが、Dropbox へのアップロードに失敗しました。Dropbox との接続を確認して、もう一度お試しください。エラー: %2$s"
 
 #. translators: %s: backup file name
 #: includes/class-tnbu-ajax-handler.php:138
+#: includes/class-tnbu-cli-command.php:180
 #, php-format
 msgid "Backup completed: %s"
 msgstr "バックアップが完了しました: %s"
@@ -442,16 +449,16 @@ msgid "Could not read the uploads folder. Reload the page and try again."
 msgstr "uploads フォルダーを読み込めませんでした。ページを再読み込みして、もう一度お試しください。"
 
 #: includes/class-tnbu-ajax-handler.php:251
-#: includes/class-tnbu-ajax-handler.php:369 includes/class-tnbu-dropbox.php:109
-#: includes/class-tnbu-dropbox.php:264 includes/class-tnbu-dropbox.php:654
-#: includes/class-tnbu-dropbox.php:679
+#: includes/class-tnbu-ajax-handler.php:369 includes/class-tnbu-dropbox.php:113
+#: includes/class-tnbu-dropbox.php:268 includes/class-tnbu-dropbox.php:676
+#: includes/class-tnbu-dropbox.php:701
 msgid "You do not have permission."
 msgstr "権限がありません。"
 
 #: includes/class-tnbu-ajax-handler.php:256
-#: includes/class-tnbu-ajax-handler.php:372 includes/class-tnbu-dropbox.php:112
-#: includes/class-tnbu-dropbox.php:267 includes/class-tnbu-dropbox.php:657
-#: includes/class-tnbu-dropbox.php:682
+#: includes/class-tnbu-ajax-handler.php:372 includes/class-tnbu-dropbox.php:116
+#: includes/class-tnbu-dropbox.php:271 includes/class-tnbu-dropbox.php:679
+#: includes/class-tnbu-dropbox.php:704
 msgid "Security check failed."
 msgstr "セキュリティチェックに失敗しました。"
 
@@ -459,7 +466,7 @@ msgstr "セキュリティチェックに失敗しました。"
 msgid "No file name specified."
 msgstr "ファイル名が指定されていません。"
 
-#: includes/class-tnbu-ajax-handler.php:266 includes/class-tnbu-dropbox.php:661
+#: includes/class-tnbu-ajax-handler.php:266 includes/class-tnbu-dropbox.php:683
 msgid "Invalid file name."
 msgstr "ファイル名が不正です。"
 
@@ -490,6 +497,22 @@ msgstr "uploads フォルダーを読み込めませんでした。フォルダ�
 #: includes/class-tnbu-ajax-handler.php:390
 msgid "Selected files have been deleted."
 msgstr "選択したファイルを削除しました。"
+
+#: includes/class-tnbu-cli-command.php:160 includes/class-tnbu-dropbox.php:343
+msgid "Uploading to Dropbox"
+msgstr "Dropbox にアップロード中"
+
+#. translators: %s: path given on the command line
+#: includes/class-tnbu-cli-command.php:215
+#, php-format
+msgid "Cannot back up %s. Specify \"uploads\" or a path under it, such as uploads/2026."
+msgstr "%s はバックアップできません。「uploads」またはその中のパス (例: uploads/2026) を指定してください。"
+
+#. translators: %s: path given on the command line
+#: includes/class-tnbu-cli-command.php:219
+#, php-format
+msgid "%s was not found. Check the path and try again."
+msgstr "%s が見つかりません。パスを確認して、もう一度お試しください。"
 
 #: includes/class-tnbu-core.php:150
 msgid "Database backups include every site in the network, so they can be run only on the main site."
@@ -558,8 +581,8 @@ msgid "Could not create the ZIP file. Make sure the backup folder is writable an
 msgstr "ZIP ファイルを作成できませんでした。バックアップフォルダーが書き込み可能で、サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
 #: includes/class-tnbu-database-backup.php:89
-#: includes/class-tnbu-file-backup.php:90
-#: includes/class-tnbu-file-backup.php:513
+#: includes/class-tnbu-file-backup.php:91
+#: includes/class-tnbu-file-backup.php:533
 msgid "Could not finish writing the ZIP file. Make sure the backup folder is writable and the server has enough free disk space, then try again."
 msgstr "ZIP ファイルの書き込みを完了できませんでした。バックアップフォルダーが書き込み可能で、サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
@@ -571,141 +594,137 @@ msgstr "ZIP 圧縮が完了しました"
 msgid "Could not write the SQL file. Make sure the backup folder is writable and the server has enough free disk space, then try again."
 msgstr "SQL ファイルを書き込めませんでした。バックアップフォルダーが書き込み可能で、サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
-#: includes/class-tnbu-database-backup.php:127
+#: includes/class-tnbu-database-backup.php:136
 msgid "Could not get the list of database tables. Check the permissions of the database user, or ask your hosting provider."
 msgstr "データベーステーブルの一覧を取得できませんでした。データベースユーザーの権限を確認するか、ホスティングサービスにお問い合わせください。"
 
 #. translators: 1: table name, 2: current index, 3: total tables
-#: includes/class-tnbu-database-backup.php:136
+#: includes/class-tnbu-database-backup.php:145
 #, php-format
 msgid "Processing table: %1$s (%2$d/%3$d)"
 msgstr "テーブルを処理中: %1$s (%2$d/%3$d)"
 
 #. translators: 1: table name, 2: processed rows, 3: total rows
-#: includes/class-tnbu-database-backup.php:204
+#: includes/class-tnbu-database-backup.php:208
 #, php-format
 msgid "Processing table: %1$s (%2$d/%3$d rows)"
 msgstr "テーブルを処理中: %1$s (%2$d/%3$d行)"
 
-#: includes/class-tnbu-database-backup.php:212
+#: includes/class-tnbu-database-backup.php:216
 msgid "The database export produced an empty file. Make sure the server has enough free disk space, then try again."
 msgstr "データベースをエクスポートしたファイルが空でした。サーバーのディスクに十分な空き容量があることを確認して、もう一度お試しください。"
 
-#: includes/class-tnbu-dropbox.php:118 includes/class-tnbu-dropbox.php:769
+#: includes/class-tnbu-dropbox.php:122 includes/class-tnbu-dropbox.php:791
 msgid "Dropbox App key is not set."
 msgstr "Dropbox の App key が設定されていません。"
 
-#: includes/class-tnbu-dropbox.php:183
+#: includes/class-tnbu-dropbox.php:187
 msgid "Dropbox connection failed: invalid state."
 msgstr "Dropbox 接続に失敗しました: state が不正です。"
 
-#: includes/class-tnbu-dropbox.php:188
+#: includes/class-tnbu-dropbox.php:192
 msgid "Dropbox connection failed: PKCE verifier missing."
 msgstr "Dropbox 接続に失敗しました: PKCE verifier が見つかりません。"
 
 #. translators: %s: error message
-#: includes/class-tnbu-dropbox.php:215 includes/class-tnbu-dropbox.php:230
+#: includes/class-tnbu-dropbox.php:219 includes/class-tnbu-dropbox.php:234
 #, php-format
 msgid "Dropbox connection failed: %s"
 msgstr "Dropbox 接続に失敗しました: %s"
 
-#: includes/class-tnbu-dropbox.php:225
+#: includes/class-tnbu-dropbox.php:229
 msgid "unknown error"
 msgstr "不明なエラー"
 
-#: includes/class-tnbu-dropbox.php:254
+#: includes/class-tnbu-dropbox.php:258
 msgid "Connected to Dropbox."
 msgstr "Dropbox に接続しました。"
 
-#: includes/class-tnbu-dropbox.php:271
+#: includes/class-tnbu-dropbox.php:275
 msgid "Disconnected from Dropbox."
 msgstr "Dropbox から切断しました。"
 
-#: includes/class-tnbu-dropbox.php:289
+#: includes/class-tnbu-dropbox.php:311
 msgid "Local backup file not found for upload."
 msgstr "アップロード対象のローカルファイルが見つかりません。"
 
-#: includes/class-tnbu-dropbox.php:321
-msgid "Uploading to Dropbox"
-msgstr "Dropbox にアップロード中"
-
-#: includes/class-tnbu-dropbox.php:326
+#: includes/class-tnbu-dropbox.php:348
 msgid "Dropbox upload completed"
 msgstr "Dropbox へのアップロードが完了しました"
 
-#: includes/class-tnbu-dropbox.php:347 includes/class-tnbu-dropbox.php:392
+#: includes/class-tnbu-dropbox.php:369 includes/class-tnbu-dropbox.php:414
 msgid "Failed to read local backup file."
 msgstr "ローカルバックアップファイルの読み込みに失敗しました。"
 
-#: includes/class-tnbu-dropbox.php:385
+#: includes/class-tnbu-dropbox.php:407
 msgid "Failed to open local backup file."
 msgstr "ローカルバックアップファイルを開けませんでした。"
 
-#: includes/class-tnbu-dropbox.php:415
+#: includes/class-tnbu-dropbox.php:437
 msgid "Dropbox upload session could not be created."
 msgstr "Dropbox のアップロードセッションを作成できませんでした。"
 
 #. translators: 1: uploaded bytes, 2: total bytes
-#: includes/class-tnbu-dropbox.php:430
+#: includes/class-tnbu-dropbox.php:452
 #, php-format
 msgid "Uploading to Dropbox: %1$s / %2$s"
 msgstr "Dropbox にアップロード中: %1$s / %2$s"
 
-#: includes/class-tnbu-dropbox.php:643
+#: includes/class-tnbu-dropbox.php:665
 msgid "Dropbox did not return a download link."
 msgstr "Dropbox からダウンロードリンクを取得できませんでした。"
 
-#: includes/class-tnbu-dropbox.php:701
+#: includes/class-tnbu-dropbox.php:723
 msgid "Selected Dropbox files have been deleted."
 msgstr "Dropbox 上の選択したファイルを削除しました。"
 
 #. translators: 1: deleted count, 2: failed count
-#: includes/class-tnbu-dropbox.php:704
+#: includes/class-tnbu-dropbox.php:726
 #, php-format
 msgid "Dropbox deletion: %1$d succeeded, %2$d failed."
 msgstr "Dropbox からの削除: 成功%1$d件 / 失敗%2$d件"
 
-#: includes/class-tnbu-dropbox.php:759
+#: includes/class-tnbu-dropbox.php:781
 msgid "Dropbox is not connected."
 msgstr "Dropbox に接続されていません。"
 
 #. translators: %s: error message
-#: includes/class-tnbu-dropbox.php:793
+#: includes/class-tnbu-dropbox.php:815
 #, php-format
 msgid "Dropbox token refresh failed: %s"
 msgstr "Dropbox のトークン更新に失敗しました: %s"
 
 #. translators: 1: endpoint name, 2: HTTP status code, 3: error message
-#: includes/class-tnbu-dropbox.php:1036
+#: includes/class-tnbu-dropbox.php:1058
 #, php-format
 msgid "Dropbox API error (%1$s, HTTP %2$d): %3$s"
 msgstr "Dropbox API エラー (%1$s, HTTP %2$d): %3$s"
 
-#: includes/class-tnbu-file-backup.php:59
+#: includes/class-tnbu-file-backup.php:60
 msgid "Starting file scan"
 msgstr "ファイルのスキャンを開始"
 
 #. translators: %d: number of files
-#: includes/class-tnbu-file-backup.php:63
+#: includes/class-tnbu-file-backup.php:64
 #, php-format
 msgid "File scan completed: %d files"
 msgstr "ファイルスキャンが完了: %d件"
 
 #. translators: 1: processed file count, 2: total files
-#: includes/class-tnbu-file-backup.php:74
+#: includes/class-tnbu-file-backup.php:75
 #, php-format
 msgid "Compressing files: %1$d/%2$d"
 msgstr "ファイルを圧縮中: %1$d/%2$d"
 
-#: includes/class-tnbu-file-backup.php:86
+#: includes/class-tnbu-file-backup.php:87
 msgid "No files were found in the selected items. Select other items from the uploads folder and try again."
 msgstr "選択した対象にファイルが見つかりませんでした。uploads フォルダーから別の対象を選択して、もう一度お試しください。"
 
-#: includes/class-tnbu-file-backup.php:92
+#: includes/class-tnbu-file-backup.php:93
 msgid "Files compression completed"
 msgstr "ファイル圧縮が完了しました"
 
-#: includes/class-tnbu-file-backup.php:511
+#: includes/class-tnbu-file-backup.php:531
 msgid "Some files were deleted or became unreadable while the backup was running, so the ZIP file could not be written. Run the backup again."
 msgstr "バックアップの実行中に一部のファイルが削除されたか読めなくなったため、ZIP ファイルを書き込めませんでした。もう一度バックアップを実行してください。"
 

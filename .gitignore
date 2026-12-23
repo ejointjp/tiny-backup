@@ -59,3 +59,6 @@ wp-content/cache/
 
 # phpcs
 .phpcs-cache
+
+# Internal docs (the files already committed stay tracked)
+/docs

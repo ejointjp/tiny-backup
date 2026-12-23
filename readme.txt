@@ -39,6 +39,10 @@ You can create and download the bare minimum backup with just one click, stress-
 
 This plugin is ideal for small to medium sites that need simple, low-overhead backups.
 
+= Source code =
+
+The source code, including the unminified JavaScript and CSS and the build instructions, is available on GitHub: https://github.com/ejointjp/tiny-backup
+
 == Installation ==
 
 1. Upload the plugin to the `/wp-content/plugins/` directory or install via the WordPress Plugins screen.

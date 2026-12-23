@@ -102,12 +102,46 @@ class TNBU_Database_Backup {
 	 * @return true|WP_Error 成功時はtrue、失敗時はWP_Error
 	 */
 	protected static function dump_database_with_php( $sql_path ) {
-		global $wpdb;
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- SQL ダンプを逐次書き出すため直接扱う。開けない場合は警告を出さず戻り値で判定する
 		$handle = @fopen( $sql_path, 'wb' );
 		if ( ! $handle ) {
 			return new WP_Error( 'tnbu_phpdump_open', __( 'Could not write the SQL file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
+		$result = self::write_dump( $handle );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- SQL ダンプを閉じる
+		$closed = fclose( $handle );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		if ( ! $result || ! $closed ) {
+			return new WP_Error( 'tnbu_phpdump_write', __( 'Could not write the SQL file. Make sure the backup folder is writable and the server has enough free disk space, then try again.', 'tiny-backup' ) );
+		}
+		if ( ! file_exists( $sql_path ) || filesize( $sql_path ) === 0 ) {
+			return new WP_Error( 'tnbu_phpdump_empty', __( 'The database export produced an empty file. Make sure the server has enough free disk space, then try again.', 'tiny-backup' ) );
+		}
+		return true;
+	}
+
+	/**
+	 * 空き容量が尽きると、途中まで書いたバイト数が返ることがある。
+	 *
+	 * @param resource $handle SQLファイル
+	 * @param string   $sql    書き込む内容
+	 * @return bool 全バイトを書き込めたか
+	 */
+	private static function write_sql( $handle, $sql ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite, WordPress.PHP.NoSilencedErrors.Discouraged -- 書き込み失敗は戻り値で判定する
+		return strlen( $sql ) === @fwrite( $handle, $sql );
+	}
+
+	/**
+	 * SQLを順に書き出し、書き込めなければそこで止める。
+	 *
+	 * @param resource $handle SQLファイル
+	 * @return bool|WP_Error 書き込みに失敗したらfalse、テーブルを取得できなければWP_Error
+	 */
+	private static function write_dump( $handle ) {
+		global $wpdb;
 		$site    = site_url();
 		$header  = "-- Tiny Backup PHP dump\n";
 		$header .= "-- Site: {$site}\n";
@@ -122,8 +156,9 @@ class TNBU_Database_Backup {
 		$header .= "SET NAMES {$charset};\n";
 		$header .= "SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';\n";
 		$header .= "SET SESSION foreign_key_checks = 0;\n\n";
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
-		fwrite( $handle, $header );
+		if ( ! self::write_sql( $handle, $header ) ) {
+			return false;
+		}
 
 		// テーブル接頭辞で始まるテーブルだけを対象にする。同じDBにある別のサイトやアプリのデータは渡さず、
 		// 復元したときに上書きもしない。マルチサイトでは全サイトのテーブルと共有テーブルが入る。
@@ -131,8 +166,6 @@ class TNBU_Database_Backup {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Database dump requires direct queries
 		$tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->base_prefix ) . '%' ) );
 		if ( empty( $tables ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
-			fclose( $handle );
 			return new WP_Error( 'tnbu_phpdump_tables', __( 'Could not get the list of database tables. Check the permissions of the database user, or ask your hosting provider.', 'tiny-backup' ) );
 		}
 
@@ -148,20 +181,24 @@ class TNBU_Database_Backup {
 			$table_quoted = '`' . str_replace( '`', '``', (string) $table ) . '`';
 
 			// DROP + CREATE
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
-			fwrite( $handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n" );
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
-			fwrite( $handle, "DROP TABLE IF EXISTS `{$table}`;\n" );
+			if ( ! self::write_sql( $handle, "\n--\n-- Table structure for table `{$table}`\n--\n\n" ) ) {
+				return false;
+			}
+			if ( ! self::write_sql( $handle, "DROP TABLE IF EXISTS `{$table}`;\n" ) ) {
+				return false;
+			}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Database dump requires direct queries with table identifier
 			$create = $wpdb->get_row( "SHOW CREATE TABLE {$table_quoted}", ARRAY_N );
 			if ( ! empty( $create[1] ) ) {
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
-				fwrite( $handle, $create[1] . ";\n\n" );
+				if ( ! self::write_sql( $handle, $create[1] . ";\n\n" ) ) {
+					return false;
+				}
 			}
 
 			// Data
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
-			fwrite( $handle, "--\n-- Dumping data for table `{$table}`\n--\n" );
+			if ( ! self::write_sql( $handle, "--\n-- Dumping data for table `{$table}`\n--\n" ) ) {
+				return false;
+			}
 			$batch_size = 500;
 			$offset     = 0;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Database dump requires direct queries with table identifier
@@ -197,8 +234,9 @@ class TNBU_Database_Backup {
 					$values_sql_parts[] = '(' . implode( ', ', $vals ) . ')';
 				}
 				$insert_sql = "INSERT INTO `{$table}` ({$column_list}) VALUES\n" . implode( ",\n", $values_sql_parts ) . ";\n";
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Direct file writing for SQL dump
-				fwrite( $handle, $insert_sql );
+				if ( ! self::write_sql( $handle, $insert_sql ) ) {
+					return false;
+				}
 				$offset         += $batch_size;
 				$processed_rows += count( $rows );
 
@@ -208,12 +246,6 @@ class TNBU_Database_Backup {
 					TNBU_Progress_Manager::set_progress( sprintf( __( 'Processing table: %1$s (%2$d/%3$d rows)', 'tiny-backup' ), $table, $processed_rows, $total_rows ), false, null );
 				}
 			}
-		}
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Direct file writing for SQL dump
-		fclose( $handle );
-		if ( ! file_exists( $sql_path ) || filesize( $sql_path ) === 0 ) {
-			return new WP_Error( 'tnbu_phpdump_empty', __( 'The database export produced an empty file. Make sure the server has enough free disk space, then try again.', 'tiny-backup' ) );
 		}
 		return true;
 	}

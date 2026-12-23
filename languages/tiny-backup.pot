@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tiny Backup 1.5.2\n"
+"Project-Id-Version: Tiny Backup 1.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T06:14:13+00:00\n"
+"POT-Creation-Date: 2026-12-23T06:18:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: tiny-backup\n"
@@ -317,7 +317,7 @@ msgstr ""
 
 #: includes/class-tnbu-admin-interface.php:790
 #: includes/class-tnbu-admin-interface.php:798
-#: includes/class-tnbu-cli-command.php:132
+#: includes/class-tnbu-cli-command.php:134
 msgid "No backup files found"
 msgstr ""
 
@@ -375,7 +375,7 @@ msgid "Backup started"
 msgstr ""
 
 #: includes/class-tnbu-ajax-handler.php:48
-#: includes/class-tnbu-cli-command.php:55
+#: includes/class-tnbu-cli-command.php:57
 msgid "Starting database backup"
 msgstr ""
 
@@ -390,12 +390,12 @@ msgid "Database backup completed"
 msgstr ""
 
 #: includes/class-tnbu-ajax-handler.php:61
-#: includes/class-tnbu-cli-command.php:89
+#: includes/class-tnbu-cli-command.php:91
 msgid "Starting files backup"
 msgstr ""
 
 #: includes/class-tnbu-ajax-handler.php:82
-#: includes/class-tnbu-cli-command.php:85
+#: includes/class-tnbu-cli-command.php:87
 msgid "Nothing is selected for backup. Select at least one item from the uploads folder and try again."
 msgstr ""
 
@@ -418,7 +418,7 @@ msgstr ""
 
 #. translators: %s: error message
 #: includes/class-tnbu-ajax-handler.php:105
-#: includes/class-tnbu-cli-command.php:157
+#: includes/class-tnbu-cli-command.php:159
 #, php-format
 msgid "Backup failed: %s"
 msgstr ""
@@ -431,14 +431,14 @@ msgstr ""
 
 #. translators: 1: backup file name, 2: error message
 #: includes/class-tnbu-ajax-handler.php:128
-#: includes/class-tnbu-cli-command.php:167
+#: includes/class-tnbu-cli-command.php:169
 #, php-format
 msgid "The backup file (%1$s) was saved on this server, but uploading it to Dropbox failed. Check the Dropbox connection, then try again. Error: %2$s"
 msgstr ""
 
 #. translators: %s: backup file name
 #: includes/class-tnbu-ajax-handler.php:138
-#: includes/class-tnbu-cli-command.php:180
+#: includes/class-tnbu-cli-command.php:182
 #, php-format
 msgid "Backup completed: %s"
 msgstr ""
@@ -510,19 +510,19 @@ msgstr ""
 msgid "Selected files have been deleted."
 msgstr ""
 
-#: includes/class-tnbu-cli-command.php:160
+#: includes/class-tnbu-cli-command.php:162
 #: includes/class-tnbu-dropbox.php:343
 msgid "Uploading to Dropbox"
 msgstr ""
 
 #. translators: %s: path given on the command line
-#: includes/class-tnbu-cli-command.php:215
+#: includes/class-tnbu-cli-command.php:217
 #, php-format
 msgid "Cannot back up %s. Specify \"uploads\" or a path under it, such as uploads/2026."
 msgstr ""
 
 #. translators: %s: path given on the command line
-#: includes/class-tnbu-cli-command.php:219
+#: includes/class-tnbu-cli-command.php:221
 #, php-format
 msgid "%s was not found. Check the path and try again."
 msgstr ""

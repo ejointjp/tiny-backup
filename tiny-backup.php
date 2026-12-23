@@ -2,7 +2,7 @@
 /**
 Plugin Name: Tiny Backup
 Description: Create database and files backups with minimal setup.
-Version: 1.5.2
+Version: 1.6.0
 Author: Takashi Fujisaki
 Plugin URI: https://wordpress.org/plugins/tiny-backup/
 Author URI: https://yuiami.jp

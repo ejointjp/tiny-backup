@@ -4,7 +4,7 @@ Tags: backup, database, files, zip, admin
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.2
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,16 +80,7 @@ WP-Cron is triggered by site visits, so the actual execution time may differ sli
 
 = Can I run backups with WP-CLI? =
 
-Yes. Use the following commands:
-
-- `wp tiny-backup db` - Back up the database
-- `wp tiny-backup files` - Back up the items selected on the settings page
-- `wp tiny-backup files uploads/2026` - Back up only the files and folders you specify
-- `wp tiny-backup list` - List backup files
-
-Add `--porcelain` to `db` or `files` to output only the path of the backup file. If a backup fails, the command exits with status 1.
-
-Run the commands as the same user as the web server, so that you can also manage the backup files on the settings page.
+Yes. Use `wp tiny-backup db` or `wp tiny-backup files` to create a backup, and `wp tiny-backup list` to list backup files. Run `wp help tiny-backup` for details.
 
 = What folders can I select for file backup? =
 
@@ -116,6 +107,10 @@ A database backup contains every site in the network, so database backups (manua
 3. Backup screen — Run manual backups and manage backup files
 
 == Changelog ==
+
+= 1.6.0 =
+
+- Added WP-CLI commands to create and list backups: `wp tiny-backup db`, `wp tiny-backup files`, and `wp tiny-backup list`
 
 = 1.5.2 =
 
@@ -184,6 +179,10 @@ A database backup contains every site in the network, so database backups (manua
 - Initial Release.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+
+Adds WP-CLI commands to create and list backups.
 
 = 1.5.2 =
 

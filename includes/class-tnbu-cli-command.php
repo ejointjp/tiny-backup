@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Backups are saved to the same folder, with the same file names, as manual backups in Tools > Tiny Backup. If Dropbox is enabled in the settings, they are uploaded there too.
  *
+ * Run these commands as the same user as the web server, so that you can also manage the backup files in Tools > Tiny Backup.
+ *
  * ## EXAMPLES
  *
  *     # Back up the database.

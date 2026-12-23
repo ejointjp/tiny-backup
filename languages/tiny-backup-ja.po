@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiny Backup 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tiny-backup\n"
-"POT-Creation-Date: 2026-12-23T06:14:13+00:00\n"
+"POT-Creation-Date: 2026-12-23T06:18:38+00:00\n"
 "PO-Revision-Date: 2026-03-20 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
@@ -311,7 +311,7 @@ msgstr "Dropbox の「アプリ」フォルダー内のサブフォルダー %s 
 
 #: includes/class-tnbu-admin-interface.php:790
 #: includes/class-tnbu-admin-interface.php:798
-#: includes/class-tnbu-cli-command.php:132
+#: includes/class-tnbu-cli-command.php:134
 msgid "No backup files found"
 msgstr "バックアップファイルが見つかりません"
 
@@ -369,7 +369,7 @@ msgid "Backup started"
 msgstr "バックアップを開始しました"
 
 #: includes/class-tnbu-ajax-handler.php:48
-#: includes/class-tnbu-cli-command.php:55
+#: includes/class-tnbu-cli-command.php:57
 msgid "Starting database backup"
 msgstr "データベースのバックアップを開始"
 
@@ -384,12 +384,12 @@ msgid "Database backup completed"
 msgstr "データベースのバックアップが完了しました"
 
 #: includes/class-tnbu-ajax-handler.php:61
-#: includes/class-tnbu-cli-command.php:89
+#: includes/class-tnbu-cli-command.php:91
 msgid "Starting files backup"
 msgstr "ファイルのバックアップを開始"
 
 #: includes/class-tnbu-ajax-handler.php:82
-#: includes/class-tnbu-cli-command.php:85
+#: includes/class-tnbu-cli-command.php:87
 msgid "Nothing is selected for backup. Select at least one item from the uploads folder and try again."
 msgstr "バックアップの対象が選択されていません。uploads フォルダーから1つ以上の対象を選択して、もう一度お試しください。"
 
@@ -411,7 +411,7 @@ msgstr "エラー: %s"
 
 #. translators: %s: error message
 #: includes/class-tnbu-ajax-handler.php:105
-#: includes/class-tnbu-cli-command.php:157
+#: includes/class-tnbu-cli-command.php:159
 #, php-format
 msgid "Backup failed: %s"
 msgstr "バックアップに失敗しました: %s"
@@ -424,14 +424,14 @@ msgstr "Dropbox アップロードエラー: %s"
 
 #. translators: 1: backup file name, 2: error message
 #: includes/class-tnbu-ajax-handler.php:128
-#: includes/class-tnbu-cli-command.php:167
+#: includes/class-tnbu-cli-command.php:169
 #, php-format
 msgid "The backup file (%1$s) was saved on this server, but uploading it to Dropbox failed. Check the Dropbox connection, then try again. Error: %2$s"
 msgstr "バックアップファイル (%1$s) はこのサーバーに保存しましたが、Dropbox へのアップロードに失敗しました。Dropbox との接続を確認して、もう一度お試しください。エラー: %2$s"
 
 #. translators: %s: backup file name
 #: includes/class-tnbu-ajax-handler.php:138
-#: includes/class-tnbu-cli-command.php:180
+#: includes/class-tnbu-cli-command.php:182
 #, php-format
 msgid "Backup completed: %s"
 msgstr "バックアップが完了しました: %s"
@@ -498,18 +498,18 @@ msgstr "uploads フォルダーを読み込めませんでした。フォルダ�
 msgid "Selected files have been deleted."
 msgstr "選択したファイルを削除しました。"
 
-#: includes/class-tnbu-cli-command.php:160 includes/class-tnbu-dropbox.php:343
+#: includes/class-tnbu-cli-command.php:162 includes/class-tnbu-dropbox.php:343
 msgid "Uploading to Dropbox"
 msgstr "Dropbox にアップロード中"
 
 #. translators: %s: path given on the command line
-#: includes/class-tnbu-cli-command.php:215
+#: includes/class-tnbu-cli-command.php:217
 #, php-format
 msgid "Cannot back up %s. Specify \"uploads\" or a path under it, such as uploads/2026."
 msgstr "%s はバックアップできません。「uploads」またはその中のパス (例: uploads/2026) を指定してください。"
 
 #. translators: %s: path given on the command line
-#: includes/class-tnbu-cli-command.php:219
+#: includes/class-tnbu-cli-command.php:221
 #, php-format
 msgid "%s was not found. Check the path and try again."
 msgstr "%s が見つかりません。パスを確認して、もう一度お試しください。"

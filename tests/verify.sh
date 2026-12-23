@@ -180,6 +180,7 @@ docker exec "$CONTAINER" rm -rf "$UPLOADS_LINK" "$UPLOADS_TARGET"
 echo
 echo "=== DBのダンプの対象 ==="
 run_case db-table-prefix.php
+run_case db-short-write.php
 
 echo
 echo "=== DBの値の往復（書き出す→取り込む→比べる） ==="
